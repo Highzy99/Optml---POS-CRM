@@ -155,23 +155,28 @@ end $$;
 revoke all on function public.attach_payment_proof(text, uuid, text) from public;
 grant execute on function public.attach_payment_proof(text, uuid, text) to anon, authenticated;
 
--- Telegram alert to your own chat (settings.telegram.alert_chat) for each new or changed web order (not for checkouts still in progress)
+-- Telegram alert (settings.telegram.alert_chat) for a web order once it's paid: the first payment screenshot, or a later
+-- change to an order that already has one. Unpaid orders never send anything; they wait in the POS as "pending payment".
+-- When the alert chat is the courier's orders group, the message says not to pack until the order message follows.
 create or replace function public.web_order_alert() returns trigger
 language plpgsql security definer set search_path = public as $$
-declare tg jsonb; v_lines text; v_msg text;
+declare tg jsonb; v_lines text; v_msg text; v_first boolean;
 begin
-  if TG_OP = 'UPDATE' and NEW.message is not distinct from OLD.message and NEW.proof_at is not distinct from OLD.proof_at and NEW.status is not distinct from OLD.status then return NEW; end if;
-  if NEW.status not in ('new','changed') then return NEW; end if;   -- nothing for a checkout that's still being filled in
+  if NEW.status not in ('new','changed') or NEW.proof_at is null then return NEW; end if;   -- unpaid, still being filled in, or already handled in the POS
+  v_first := TG_OP = 'INSERT' or OLD.proof_at is null;
+  if not v_first and NEW.message is not distinct from OLD.message and NEW.status is not distinct from OLD.status then return NEW; end if;   -- another screenshot or a POS note: no second ping
   select value into tg from public.settings where key = 'telegram';
   if coalesce(tg->>'token','') = '' or coalesce(tg->>'alert_chat','') = '' then return NEW; end if;
   select string_agg((i->>'qty') || '× ' || (i->>'name') || case when (i->>'pack')::int > 1 then ' (' || (i->>'pack') || '-pack)' else '' end, E'\n')
     into v_lines from jsonb_array_elements(NEW.items) i;
-  v_msg := case when TG_OP = 'INSERT' or OLD.status in ('started','dismissed') then '🛒 New web order (pending payment) ' when NEW.proof_at is distinct from OLD.proof_at then '💸 Payment screenshot received for ' else '✏️ Web order changed ' end || NEW.id
+  v_msg := case when v_first then '💸 Paid web order ' else '✏️ Paid web order changed ' end || NEW.id
     || case when NEW.wholesale then ' (wholesale)' else '' end || E'\n'
     || coalesce(NEW.name,'') || ' · ' || coalesce(NEW.phone,'') || E'\n\n' || coalesce(v_lines,'')
     || E'\n\nTotal $' || to_char(NEW.total,'FM999990.00')
     || case when not NEW.price_ok then E'\n⚠️ Check prices: ' || coalesce(NEW.price_note,'') else '' end
-    || E'\n\nOpen the POS to reply and make the sale: https://optml-crm.vercel.app';
+    || case when tg->>'alert_chat' = tg->>'chat'
+         then E'\n\n⏳ Payment screenshot is in, not confirmed yet. Don''t pack until the order message comes through.'
+         else E'\n\nPayment screenshot is in. Check the money has landed, then make the sale in the POS: https://optml-crm.vercel.app' end;
   perform net.http_post(url := 'https://api.telegram.org/bot' || (tg->>'token') || '/sendMessage',
     body := jsonb_build_object('chat_id', tg->>'alert_chat', 'text', v_msg, 'disable_web_page_preview', true),
     headers := '{"Content-Type":"application/json"}'::jsonb);
