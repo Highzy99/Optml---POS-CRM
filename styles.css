@@ -47,6 +47,7 @@ h1,h2,h3{font-weight:400}
 /* ---------- bottom nav ---------- */
 #nav{position:fixed;left:0;right:0;bottom:0;height:calc(var(--nav-h) + var(--safe-b));padding-bottom:var(--safe-b);background:rgba(255,255,255,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--rule);display:none;z-index:90}
 #nav.on{display:grid;grid-template-columns:1fr 1fr 1.3fr 1fr 1fr}
+@media(max-width:899px){html.typing #nav{display:none!important}}   /* out of the way while the keyboard is up; see Viewport in app.js */
 .nb{background:none;border:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--ink-3);font-size:10px;font-weight:500;letter-spacing:.02em;position:relative}
 .nb svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .nb.on{color:var(--ink)}

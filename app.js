@@ -290,7 +290,7 @@ const Auth = {
   saveConn(){ const url=$('s-url').value.trim().replace(/\/$/,''), key=$('s-key').value.trim(); if(!url||!key){ toast('Both fields required','err'); return; } localStorage.setItem('optml_conn',JSON.stringify({url,key})); localStorage.removeItem('optml_skip_setup'); location.reload(); },
   connectCloud(){ localStorage.removeItem('optml_skip_setup'); localStorage.setItem('optml_conn',JSON.stringify(DEFAULT_CONN)); location.reload(); },
   useLocal(){ localStorage.removeItem('optml_conn'); localStorage.setItem('optml_skip_setup','1'); location.reload(); },
-  async login(){ $('auth-err').style.display='none'; const {error}=await Store.sb.auth.signInWithPassword({email:$('a-email').value.trim(),password:$('a-pass').value}); if(error){ $('auth-err').textContent=error.message; $('auth-err').style.display='block'; return; } await App.start(); },
+  async login(){ $('auth-err').style.display='none'; const {error}=await Store.sb.auth.signInWithPassword({email:$('a-email').value.trim(),password:$('a-pass').value}); if(error){ $('auth-err').textContent=error.message; $('auth-err').style.display='block'; return; } Viewport.blur(); await App.start(); Viewport.settle(120); },
   async logout(){ if(!confirm('Sign out?')) return; if(Store.sb) await Store.sb.auth.signOut(); location.reload(); },
 };
 
@@ -301,6 +301,7 @@ const Nav = {
   cur:'home',
   go(s,keep){
     if(App.courier&&(s==='stock')) s='home';
+    if(s!==this.cur) Viewport.blur();   // a refresh of the same screen never takes the keyboard away
     this.cur=s; $$('.screen').forEach(e=>e.classList.toggle('on',e.id==='sc-'+s)); $$('.nb').forEach(b=>b.classList.toggle('on',b.dataset.s===s));
     $('more-btn').style.display = s==='more'?'none':'flex';
     if(!keep) window.scrollTo({top:0});
@@ -315,7 +316,41 @@ const Nav = {
   },
   sync(state,txt){ [['sync','sync-t'],['sync-home','sync-home-t']].forEach(([a,b])=>{ const s=$(a); if(!s) return; s.className='sync '+state; $(b).textContent=txt; }); },
 };
-const Sheet = { open(id){ $(id).classList.add('on'); }, close(id){ $(id).classList.remove('on'); } };
+// ---- iPhone keyboard vs the fixed bars ----
+// iOS can leave fixed things (the bottom nav, the ⋯ button, an open sheet) floating out of place once the keyboard closes,
+// most often when the field you were typing in disappears (signing in, closing a sheet) or you come back from another app.
+// The nav hides while you type; when typing ends, the screen resizes or the app comes back, everything fixed is laid out again.
+const Viewport = (()=>{
+  const root=document.documentElement; let timer=null, vvTimer=null, lastScroll=0;
+  window.addEventListener('scroll',()=>{ lastScroll=Date.now(); },{passive:true});
+  const isField=el=>!!el&&(el.tagName==='TEXTAREA'||el.isContentEditable||(el.tagName==='INPUT'&&!/^(checkbox|radio|file|button|submit|reset|range|color|date|month|week|time|datetime-local)$/i.test(el.type||'text')));
+  const typing=()=>{ const el=document.activeElement; return isField(el)&&el.getClientRects().length>0; };   // a hidden field isn't being typed in
+  // a one-pixel scroll and back makes iOS line the screen up with the page again; never while a finger is scrolling
+  const nudge=(tries=0)=>{ if(Date.now()-lastScroll<250&&tries<6){ setTimeout(()=>nudge(tries+1),300); return; }
+    const x=window.scrollX, y=window.scrollY, max=document.documentElement.scrollHeight-window.innerHeight;
+    if(max>0){ window.scrollTo(x, y<max?y+1:y-1); requestAnimationFrame(()=>window.scrollTo(x,y)); } };
+  const relay=withNudge=>{
+    document.querySelectorAll('#nav, #more-btn').forEach(el=>{ const d=el.style.display; el.style.display='none'; void el.offsetHeight; el.style.display=d; });
+    document.querySelectorAll('.sheet.on, .drawer-bg.on').forEach(el=>{ const t=el.style.transform; el.style.transform='translateZ(0)'; void el.offsetHeight; el.style.transform=t; });   // keeps their scroll position
+    if(withNudge) nudge();
+  };
+  const settle=(ms=350)=>{ clearTimeout(timer); timer=setTimeout(()=>{ if(typing()) return; root.classList.remove('typing'); relay(true); }, ms); };
+  document.addEventListener('focusin',e=>{ if(isField(e.target)){ clearTimeout(timer); root.classList.add('typing'); } });
+  document.addEventListener('focusout',()=>settle());
+  // a field that vanishes while focused never reports losing focus on iPhone: catch it on the next touch
+  document.addEventListener('touchend',()=>{ if(root.classList.contains('typing')&&!typing()) settle(60); },{passive:true});
+  if(window.visualViewport) window.visualViewport.addEventListener('resize',()=>{
+    if(root.classList.contains('typing')){ if(!typing()) settle(); return; }
+    clearTimeout(vvTimer); vvTimer=setTimeout(()=>relay(false),200);   // the browser's own bars resizing: no scroll nudge mid-swipe
+  });
+  window.addEventListener('pageshow',()=>settle(0));
+  document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') settle(150); });
+  window.addEventListener('orientationchange',()=>setTimeout(()=>relay(true),300));
+  return { settle,
+    // put the keyboard away properly before the screen changes under it
+    blur(){ const el=document.activeElement; if(isField(el)){ try{ el.blur(); }catch(e){} } settle(); } };
+})();
+const Sheet = { open(id){ Viewport.blur(); $(id).classList.add('on'); }, close(id){ Viewport.blur(); $(id).classList.remove('on'); } };
 $$('.drawer-bg').forEach(d=>d.addEventListener('click',e=>{ if(e.target===d) d.classList.remove('on'); }));
 document.addEventListener('click',e=>{ if(!e.target.closest('#c-sugg')&&!e.target.closest('#c-search')) $('c-sugg')?.classList.remove('on'); });
 
