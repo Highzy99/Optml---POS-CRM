@@ -85,7 +85,7 @@ const STATES = ['NSW', 'VIC', 'QLD', 'WA', 'SA', 'TAS', 'ACT', 'NT'];
 const NZ_REGIONS = ["Northland","Auckland","Waikato","Bay of Plenty","Gisborne","Hawke's Bay","Taranaki","Manawatū-Whanganui","Wellington","Tasman","Nelson","Marlborough","West Coast","Canterbury","Otago","Southland"];
 const FREE_SHIP_AT = 200;
 const SHIP_FLAT = 15;
-const DEFAULT_CODES = 'OPTML10:10, OPTML20:20, OPTML25:25, OPTML50:50';
+const DEFAULT_CODES = 'OPTML10:10, OPTML15:15, OPTML20:20, OPTML25:25, OPTML40:40, OPTML50:50';
 const SAVED_KEYS = ['cart', 'name', 'phone', 'email', 'street', 'suburb', 'region', 'postcode', 'notes', 'code', 'ref', 'sent', 'country', 'nzShip'];
 
 function stateFromPostcode(pc) {

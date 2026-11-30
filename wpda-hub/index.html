@@ -565,56 +565,153 @@ button.tier:active { transform: scale(.97); }
 .mixsteps .n { width: 28px; height: 28px; border-radius: 50%; background: var(--ink); color: #fff; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex: none; }
 .mixsteps b { color: var(--ink); }
 
-/* Order page: your box */
-.orderbox { background: var(--ink); color: #fff; border-radius: var(--r-xl); padding: clamp(20px, 4vw, 32px); display: flex; flex-direction: column; gap: 20px; }
-.orderbox h2 { color: #fff; font-size: clamp(32px, 8vw, 44px); letter-spacing: -.04em; line-height: 1; }
-.orderbox .ref { font-size: 13px; font-weight: 600; color: rgba(255,255,255,.8); font-variant-numeric: tabular-nums; }
-.ostep { display: flex; gap: 14px; list-style: none; padding: 0; margin: 0; font-size: 13px; font-weight: 500; color: rgba(255,255,255,.75); }
-.ostep li { display: flex; align-items: center; gap: 6px; }
-.ostep span { width: 22px; height: 22px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(255,255,255,.55); display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; }
-.ostep li.now { color: #fff; font-weight: 700; } .ostep li.now span { background: #fff; color: var(--ink); box-shadow: none; }
-.ostep li.done span { background: rgba(255,255,255,.22); color: #fff; box-shadow: none; }
-.oempty p { color: rgba(255,255,255,.9); margin-bottom: 14px; max-width: 40ch; }
-.olines { display: flex; flex-direction: column; }
-.oline { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 12px; padding: 14px 0; border-top: 1px solid rgba(255,255,255,.22); }
-.oline .on { font-size: 16px; font-weight: 600; }
-.oline .op { font-size: 16px; font-weight: 700; text-align: right; }
-.oline .ok { font-size: 13.5px; color: rgba(255,255,255,.88); }
-.oline .stepper { justify-self: end; }
+/* Order pages: cart → details → pay. Light pages, one ink bar for the next step, green for anything that's done. */
+.orderbox { max-width: 600px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+.ohead { display: flex; flex-direction: column; gap: 18px; margin-bottom: 2px; }
+.ohead h1 { font-size: clamp(30px, 8vw, 40px); letter-spacing: -.035em; line-height: 1.05; }
+.otag { align-self: flex-start; font-size: 12.5px; font-weight: 600; color: var(--ink); background: var(--paper); border-radius: var(--pill); padding: 4px 10px; margin-bottom: -8px; }
+.orail { display: flex; align-items: center; gap: 10px; list-style: none; margin: 0; padding: 0; font-size: 13.5px; font-weight: 500; color: var(--n500); }
+.orail li { display: flex; align-items: center; gap: 10px; flex: 1 1 auto; min-width: 0; }
+.orail li:last-child { flex: 0 0 auto; }
+.orail li:not(:last-child)::after { content: ''; flex: 1 1 auto; min-width: 10px; height: 2px; border-radius: 2px; background: var(--n200); }
+.orail li.done::after { background: var(--ok); }
+.orail .st, .orail a { display: inline-flex; align-items: center; gap: 8px; color: inherit; text-decoration: none; min-height: 36px; border-radius: var(--pill); }
+.orail .dot { width: 28px; height: 28px; flex: none; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; background: #fff; box-shadow: inset 0 0 0 1.5px var(--n300); color: var(--n500); font-variant-numeric: tabular-nums; }
+.orail li.now { color: var(--ink); font-weight: 700; }
+.orail li.now .dot { background: var(--ink); color: #fff; box-shadow: none; }
+.orail li.done { color: var(--ink); }
+.orail li.done .dot { background: var(--ok); color: #fff; box-shadow: none; }
+.tkc { width: 22px; height: 22px; flex: none; border-radius: 50%; background: var(--ok); color: #fff; display: inline-flex; align-items: center; justify-content: center; }
+.tkc.sm { width: 18px; height: 18px; } .tkc.lg { width: 38px; height: 38px; }
+@keyframes tkpop { from { transform: scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
+.tkc, .fok, .orail li.done .dot svg, .psteps li.done .pn svg { animation: tkpop .26s cubic-bezier(.2,.9,.3,1.25) both; }
+@media (prefers-reduced-motion: reduce) { .tkc, .fok, .orail li.done .dot svg, .psteps li.done .pn svg { animation: none; } }
 
-.shipbar .bar { height: 6px; border-radius: 6px; background: rgba(255,255,255,.25); overflow: hidden; margin-top: 8px; }
-.shipbar .bar i { display: block; height: 100%; background: #fff; border-radius: 6px; transition: width .3s cubic-bezier(.2,.7,.2,1); }
+.onote { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: var(--r-md); background: var(--paper); color: var(--ink); text-decoration: none; font-size: 14.5px; }
+.onote:hover { background: var(--sunken); }
+.onote > span:not(.tkc) { flex: 1; min-width: 0; }
+.onote.ok { background: var(--ok-soft); }
+.oempty { border: 1.5px dashed var(--n300); border-radius: var(--r-lg); padding: 24px 20px; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
+.oempty p { margin: 0; max-width: 40ch; }
+.oempty .btn { white-space: normal; text-align: left; padding-top: 8px; padding-bottom: 8px; }
+.oassure { font-size: 13px; line-height: 1.5; color: var(--n600); margin: 0; }
+.oerr { font-size: 14px; font-weight: 600; color: var(--bad); }
+.linkbtn { display: inline-flex; align-items: center; min-height: 32px; padding: 0; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 600; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+.olines { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.oline { display: grid; grid-template-columns: 60px minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; padding: 12px; border: 1px solid var(--n200); border-radius: var(--r-lg); background: #fff; }
+.oline .oth { grid-row: 1 / span 2; width: 60px; height: 60px; border-radius: 12px; object-fit: cover; background: var(--paper); display: block; }
+.oline .on { font-size: 16px; font-weight: 600; color: var(--ink); line-height: 1.25; align-self: end; }
+.oline .op { font-size: 16px; font-weight: 700; color: var(--ink); text-align: right; align-self: end; font-variant-numeric: tabular-nums; }
+.oline .ok { font-size: 13.5px; color: var(--n600); align-self: start; padding-top: 3px; }
+.oline .stepper { justify-self: end; align-self: start; }
+.oline .nudge { grid-column: 1 / -1; margin-top: 10px; }
+.stepper.lite button { width: 36px; height: 36px; background: var(--paper); color: var(--ink); }
+.stepper.lite button:hover { background: var(--sunken); }
+.stepper.lite b { color: var(--ink); }
+
+.oship { display: flex; flex-direction: column; gap: 8px; border-radius: var(--r-md); background: var(--paper); padding: 12px 14px; font-size: 14px; color: var(--n700); }
+.oship b { color: var(--ink); }
+.oship .bar { height: 6px; border-radius: 6px; background: var(--n200); overflow: hidden; }
+.oship .bar i { display: block; height: 100%; background: var(--ink); border-radius: 6px; transition: width .3s cubic-bezier(.2,.7,.2,1); }
+.oship.ok { flex-direction: row; align-items: center; gap: 10px; background: var(--ok-soft); }
+.oship.ok b { color: #1c5f33; font-weight: 600; }
+
+.ocard { background: var(--paper); border-radius: var(--r-lg); padding: 16px; display: flex; flex-direction: column; gap: 12px; }
 .otot { display: flex; flex-direction: column; gap: 8px; }
-.otot > div { display: flex; justify-content: space-between; font-size: 15px; color: rgba(255,255,255,.9); }
-.otot .grand { font-size: 22px; letter-spacing: -.02em; color: #fff; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.28); }
-.planlink { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: var(--r-md); background: rgba(255,255,255,.16); color: #fff; text-decoration: none; font-size: 14.5px; }
-.planlink:hover { background: rgba(255,255,255,.24); }
-.planlink span { flex: 1; }
-.linkbtn { background: none; border: 0; color: #fff; text-decoration: underline; text-underline-offset: 3px; font-size: 14px; cursor: pointer; padding: 0; min-height: 32px; }
-.odetails { display: flex; flex-direction: column; gap: 16px; margin-top: 28px; }
+.otot > div { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; color: var(--n700); }
+.otot > div b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.otot .free b, .otot .disc b, .otot .bfsave, .otot .bfsave b { color: var(--ok); }
+.otot .grand { align-items: baseline; font-size: 18px; font-weight: 700; letter-spacing: -.01em; color: var(--ink); padding-top: 12px; margin-top: 2px; border-top: 1px solid var(--n200); }
+.otot .grand b { font-size: 24px; font-weight: 700; letter-spacing: -.02em; }
+.otot .grand small { font-size: 13px; font-weight: 600; letter-spacing: 0; color: var(--n600); }
+.ocode { border-top: 1px solid var(--n200); padding-top: 10px; }
+.ocode .input { background: #fff; }
+.ocode .btn { min-height: 46px; }
+.ocode .oerr { margin-top: 6px; font-size: 13px; }
+.ocode-on { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--ink); }
+.ocode-on > span:not(.tkc) { flex: 1; min-width: 0; }
+
+.obar { position: sticky; bottom: calc(70px + env(safe-area-inset-bottom)); z-index: 40; margin-top: 2px; }
+.obar-in { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--ink); color: #fff; border-radius: var(--pill); padding: 9px 9px 9px 24px; box-shadow: var(--shadow-lg); }
+.obar-t { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; }
+.obar-t small { font-size: 12px; font-weight: 500; color: rgba(255,255,255,.75); }
+.obar-t b { font-size: 20px; font-weight: 700; letter-spacing: -.01em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.obar .btn { flex: none; min-height: 50px; padding: 0 22px; font-size: 16px; font-weight: 700; }
+.obar .btn[disabled] { opacity: .6; }
+.obar :focus-visible { outline-color: #fff; }
+html.typing .obar { position: static; }
+@media (min-width: 860px) { .obar { bottom: 20px; } }
+
+.osum { border: 1px solid var(--n200); border-radius: var(--r-lg); background: #fff; }
+.osum summary { list-style: none; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 16px; cursor: pointer; font-size: 15px; color: var(--ink); border-radius: var(--r-lg); }
+.osum summary::-webkit-details-marker { display: none; }
+.osum-k { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; font-weight: 600; white-space: nowrap; }
+.osum-k svg { flex: none; }
+.osum-k i { font-style: normal; font-weight: 400; color: var(--n600); overflow: hidden; text-overflow: ellipsis; }
+.osum summary b { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.osum-c { display: flex; color: var(--n500); transform: rotate(90deg); transition: transform .2s ease; }
+.osum[open] .osum-c { transform: rotate(-90deg); }
+.osum-b { display: flex; flex-direction: column; gap: 12px; padding: 0 16px 14px; border-top: 1px solid var(--n200); }
+.osum-l { list-style: none; margin: 0; padding: 14px 0 12px; display: flex; flex-direction: column; gap: 10px; border-bottom: 1px solid var(--n200); }
+.osum-l li { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; font-weight: 600; color: var(--ink); }
+.osum-l small { display: block; font-size: 13px; font-weight: 400; color: var(--n600); }
+.osum-l b { font-variant-numeric: tabular-nums; }
+.osum .otot .grand { border-top: 0; padding-top: 2px; }
+
+.odetails { display: flex; flex-direction: column; gap: 22px; margin-top: 6px; }
+.ofs { display: flex; flex-direction: column; gap: 14px; }
+.ofs h2 { font-size: 20px; letter-spacing: -.02em; }
+.ofs-h { display: flex; align-items: center; justify-content: space-between; gap: 10px 12px; flex-wrap: wrap; }
+.flab { display: inline-flex; align-items: center; gap: 6px; min-height: 18px; }
+.fok { width: 16px; height: 16px; flex: none; border-radius: 50%; background: var(--ok); color: #fff; display: inline-flex; align-items: center; justify-content: center; }
 .odetails .field small { color: var(--bad); font-weight: 600; }
 .fpair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
-.odetails .btn.block { min-height: 56px; font-size: 17px; font-weight: 700; }
-.orderbox .btn.on-dark { color: var(--ink); font-weight: 700; }
-.orderbox .btn.on-dark-outline { border-color: rgba(255,255,255,.6); }
-.orderbox .btn.on-dark-outline:hover { background: rgba(255,255,255,.14); }
-.orderbox .input { border-color: transparent; }
-.oline .stepper button { width: 30px; height: 30px; }
-.osent { display: flex; flex-direction: column; gap: 14px; } .osent p { color: rgba(255,255,255,.92); }
-.paybox { background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.28); border-radius: var(--r-lg, 16px); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
-.paybox .lbl { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: rgba(255,255,255,.8); }
-.paybox .payrow { display: flex; align-items: center; gap: 10px; font-size: 15px; color: rgba(255,255,255,.9); }
-.paybox .payrow span { width: 78px; flex: 0 0 auto; }
-.paybox .payrow b { flex: 1; min-width: 0; color: #fff; font-size: 16px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.paybox .payrow .btn { min-height: 34px; padding: 0 12px; }
-.paybox .tiny { color: rgba(255,255,255,.85); margin: 0; }
-.paylead { color: rgba(255,255,255,.92); font-size: 16px; }
-.upthumb { display: block; max-width: 160px; max-height: 240px; border-radius: 12px; border: 1px solid rgba(255,255,255,.4); object-fit: cover; }
-.orderbox label.btn { cursor: pointer; }
-.orderbox .btn.disabled { opacity: .6; pointer-events: none; }
-.guidecard { background: #fff; color: var(--n700); border-radius: var(--r-lg); padding: 18px; display: flex; flex-direction: column; gap: 8px; }
-.osent .guidecard p { color: var(--n700); }
-.osent .guidecard .row { margin-top: 6px; }
+
+.oplaced { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: var(--r-lg); background: var(--ok-soft); }
+.oplaced b { display: block; font-size: 17px; letter-spacing: -.01em; color: #14502a; line-height: 1.3; }
+.oplaced div span { display: block; font-size: 14px; line-height: 1.4; color: #1c5f33; }
+.psteps { list-style: none; margin: 6px 0 0; padding: 0; }
+.psteps > li { position: relative; display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 0 14px; padding-bottom: 28px; }
+.psteps > li:last-child { padding-bottom: 0; }
+.psteps > li:not(:last-child)::before { content: ''; position: absolute; left: 15px; top: 38px; bottom: 6px; width: 2px; border-radius: 2px; background: var(--n200); }
+.psteps > li.done:not(:last-child)::before { background: var(--ok); }
+.pn { width: 32px; height: 32px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; background: #fff; box-shadow: inset 0 0 0 1.5px var(--n300); color: var(--n500); font-variant-numeric: tabular-nums; }
+.psteps li.now .pn { background: var(--ink); color: #fff; box-shadow: none; }
+.psteps li.done .pn { background: var(--ok); color: #fff; box-shadow: none; }
+.pc { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding-top: 3px; }
+.pc h2 { font-size: 20px; letter-spacing: -.02em; line-height: 1.3; }
+.pc p { margin: 0; font-size: 15px; color: var(--n700); }
+.pc p.tiny { font-size: 13px; color: var(--n600); }
+.pc .btn { width: 100%; min-height: 50px; font-size: 16px; font-weight: 700; margin-top: 2px; }
+.pc label.btn { cursor: pointer; }
+.pc .btn.disabled { opacity: .6; pointer-events: none; }
+.paybox { background: var(--ink); color: #fff; border-radius: var(--r-lg); padding: 4px 16px; }
+.payrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 10px; padding: 11px 0; }
+.payrow + .payrow { border-top: 1px solid rgba(255,255,255,.16); }
+.payrow span { grid-column: 1; grid-row: 1; font-size: 12.5px; line-height: 1.3; color: rgba(255,255,255,.72); }
+.payrow b { grid-column: 1; grid-row: 2; color: #fff; font-size: 18px; line-height: 1.3; font-weight: 700; letter-spacing: .01em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.payrow .pcopy { grid-column: 2; grid-row: 1 / span 2; }
+.pcopy { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-width: 76px; min-height: 38px; padding: 0 12px; border-radius: var(--pill); border: 1px solid rgba(255,255,255,.5); background: transparent; color: #fff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.pcopy:hover { background: rgba(255,255,255,.14); }
+.pcopy.on { background: #92e8a6; border-color: #92e8a6; color: #123d22; }
+.paybox :focus-visible { outline-color: #fff; }
+.pdone { display: inline-flex; align-items: center; gap: 8px; font-size: 14.5px; font-weight: 600; color: #1c5f33; }
+.upthumb { display: block; max-width: 140px; max-height: 220px; border-radius: 12px; border: 1px solid var(--n200); object-fit: cover; }
+.osent { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; }
+.osent p { margin: 0; max-width: 52ch; }
+.osent .btn { min-height: 46px; }
+.guidecard { align-self: stretch; background: var(--paper); border-radius: var(--r-lg); padding: 18px; display: flex; flex-direction: column; gap: 8px; }
+.guidecard > b { font-size: 20px; letter-spacing: -.02em; color: var(--ink); }
+.guidecard p { margin: 0; color: var(--n700); }
+.guidecard .row { margin-top: 6px; }
+@media (max-width: 359px) {
+  .osum-k svg { display: none; }
+  .obar-in { padding-left: 20px; } .obar .btn { padding: 0 18px; }
+  .paybox { padding: 4px 12px; } .payrow b { font-size: 16px; } .pcopy { min-width: 66px; padding: 0 10px; }
+  .psteps > li { grid-template-columns: 28px minmax(0, 1fr); gap: 0 10px; } .pn { width: 28px; height: 28px; font-size: 13px; }
+  .psteps > li:not(:last-child)::before { left: 13px; top: 34px; }
+}
 .btn.disabled { opacity: .45; pointer-events: none; }
 .pgroup { margin-top: 26px; }
 .pgroup h2 { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; letter-spacing: 0; color: var(--ink); padding-bottom: 8px; border-bottom: 1px solid var(--n200); }
@@ -718,7 +815,6 @@ footer.foot { margin-top: 56px; }
 .pbuy .pp { display: inline-flex; align-items: baseline; gap: 6px; }
 .pbuy .pp s { font-size: 12px; font-weight: 500; color: rgba(255,255,255,.6); }
 .pbuy .pp b { color: #92e8a6; }
-.otot .bfsave { color: #92e8a6; } .otot .bfsave b { color: #92e8a6; }
 .plid-chip.bfchip { background: var(--ink); color: #fff; }
 @media (max-width: 639.98px) {
   .pgrid .pcard.bf .pflag i { display: none; }
@@ -1615,7 +1711,7 @@ const STATES = ['NSW', 'VIC', 'QLD', 'WA', 'SA', 'TAS', 'ACT', 'NT'];
 const NZ_REGIONS = ["Northland","Auckland","Waikato","Bay of Plenty","Gisborne","Hawke's Bay","Taranaki","Manawatū-Whanganui","Wellington","Tasman","Nelson","Marlborough","West Coast","Canterbury","Otago","Southland"];
 const FREE_SHIP_AT = 200;
 const SHIP_FLAT = 15;
-const DEFAULT_CODES = 'OPTML10:10, OPTML20:20, OPTML25:25, OPTML50:50';
+const DEFAULT_CODES = 'OPTML10:10, OPTML15:15, OPTML20:20, OPTML25:25, OPTML40:40, OPTML50:50';
 const SAVED_KEYS = ['cart', 'name', 'phone', 'email', 'street', 'suburb', 'region', 'postcode', 'notes', 'code', 'ref', 'sent', 'country', 'nzShip'];
 
 function stateFromPostcode(pc) {
@@ -1732,7 +1828,7 @@ function postToPos(p, keepalive) {
 }
 const REPLY_NOTE = 'We reply within 30 minutes, 8am–8pm AEST.';
 const SHOP_KEY = 'optml-shop-' + (WHOLESALE ? 'wholesale' : 'retail') + '-v1';
-const SHOP_SAVED = ['cart', 'name', 'phone', 'email', 'street', 'suburb', 'region', 'postcode', 'notes', 'code', 'ref', 'sent', 'country', 'nzShip', 'lastOrder', 'placed', 'proof', 'done'];
+const SHOP_SAVED = ['cart', 'name', 'phone', 'email', 'street', 'suburb', 'region', 'postcode', 'notes', 'code', 'ref', 'sent', 'country', 'nzShip', 'lastOrder', 'placed', 'proof', 'done', 'paid1'];
 const SHOP_BY_SKU = Object.fromEntries(SHOP_PRODUCTS.map(p => [p.sku, p]));
 const money = n => '$' + Math.round(n).toLocaleString('en-AU');
 
@@ -1753,7 +1849,7 @@ function splitName(name) {
 
 function defaultShop() {
   return { cart: {}, name: '', phone: '', email: '', street: '', suburb: '', region: '', postcode: '', notes: '', country: 'AU', nzShip: 'standard',
-    touched: {}, code: '', codeInput: '', codeOpen: false, codeError: '', ref: makeRef(), sent: false, lastOrder: null, q: '', goal: 'all', copied: false, toast: '' };
+    touched: {}, code: '', codeInput: '', codeOpen: false, codeError: '', ref: makeRef(), sent: false, lastOrder: null, paid1: false, q: '', goal: 'all', copied: false, toast: '' };
 }
 function loadShop() {
   const sh = defaultShop();
@@ -1761,7 +1857,7 @@ function loadShop() {
   // a finished order clears after 12 hours, an unpaid placed one after 3 days, so the next visit starts a fresh order
   const age = sh.lastOrder && sh.lastOrder.at ? Date.now() - sh.lastOrder.at : 0;
   if ((sh.done && age > 12 * 3600e3) || (sh.placed && !sh.done && age > 72 * 3600e3) || (sh.sent && !sh.placed && age > 12 * 3600e3))
-    Object.assign(sh, { cart: {}, sent: false, code: '', ref: makeRef(), placed: null, proof: null, done: false });
+    Object.assign(sh, { cart: {}, sent: false, code: '', ref: makeRef(), placed: null, proof: null, done: false, paid1: false });
   return sh;
 }
 
@@ -1999,7 +2095,7 @@ function copyPay(v, k, setSh) {
 }
 const fmtPayId = v => String(v).replace(/^(\d{4})(\d{3})(\d{3})$/, '$1 $2 $3');
 // a finished order (sent to WhatsApp) means the next thing added starts a fresh order with a new reference
-function freshOrder(s) { return s.done ? { ref: makeRef(), placed: null, proof: null, done: false, code: '', codeInput: '' } : {}; }
+function freshOrder(s) { return s.done ? { ref: makeRef(), placed: null, proof: null, done: false, paid1: false, code: '', codeInput: '' } : {}; }
 // phone screenshots are shrunk to a JPEG (~200 KB) before upload
 function shrinkImage(file) {
   return new Promise((resolve, reject) => {
@@ -2018,55 +2114,76 @@ function uploadProof(id, token, image) {
     .then(r => r.ok ? r.json() : null).then(j => !!(j && j.ok)).catch(() => false);
 }
 
-// Order flow: #/order cart → #/checkout summary + details → Confirm your order (saved in the POS as pending payment) → #/pay PayID, screenshot, WhatsApp
-function OrderSteps({ step }) {
-  return html`<ol class="ostep" aria-label="Order progress">${['Cart', 'Checkout', 'Pay'].map((l, i) => html`<li class=${i + 1 < step ? 'done' : i + 1 === step ? 'now' : ''}><span>${i + 1 < step ? '✓' : i + 1}</span>${l}</li>`)}</ol>`;
+// Order flow: #/order cart → #/checkout your details → Place order (saved in the POS as pending payment) → #/pay PayID, screenshot, WhatsApp
+// Green means done everywhere in the flow: a finished step, a filled-in field, unlocked shipping, a copied value, an uploaded screenshot.
+function Tick({ size = 12 }) {
+  return html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" /></svg>`;
 }
-function OrderHead({ refNo, step, title }) {
-  return html`<div class="row g12 wrapx" style="justify-content:space-between;align-items:flex-end"><div><div class="ref">${WHOLESALE ? 'Wholesale order ' : 'Order '}${refNo}</div><h2 id="h-order" style="margin-top:6px">${title}</h2></div><${OrderSteps} step=${step} /></div>`;
+const ORDER_STEPS = [['Cart', '#/order'], ['Details', '#/checkout'], ['Pay', '#/pay']];
+// The three steps across the top of every order page. On the details step, Cart links back.
+function OrderSteps({ step }) {
+  return html`<ol class="orail" aria-label="Order progress">${ORDER_STEPS.map((s, i) => {
+    const n = i + 1, done = n < step;
+    const body = html`<span class="dot" aria-hidden="true">${done ? html`<${Tick} size=${14} />` : n}</span><span class="lb">${s[0]}${done ? html`<span class="sr">, done</span>` : null}</span>`;
+    return html`<li class=${done ? 'done' : n === step ? 'now' : ''} aria-current=${n === step ? 'step' : null}>${done && step === 2 ? html`<a href=${s[1]}>${body}</a>` : html`<span class="st">${body}</span>`}</li>`; })}</ol>`;
+}
+function OrderHead({ step, title }) {
+  return html`<header class="ohead"><${OrderSteps} step=${step} />${WHOLESALE ? html`<span class="otag">Wholesale order</span>` : null}<h1 id="h-order">${title}</h1></header>`;
 }
 function OrderTotals({ o, sh }) {
   return html`<div class="otot">
     ${o.saleSaved ? html`<div class="bfsave"><span>${SALE.name} saving</span><b>−${money(o.saleSaved)}</b></div>` : null}
-    <div><span>Subtotal (AUD)</span><b>${money(o.subtotal)}</b></div>
-    ${o.discount ? html`<div><span>Discount · ${sh.code}</span><b>−${money(o.discount)}</b></div>` : null}
-    <div><span>${o.shipName}</span><b>${o.freeShip ? 'Free' : money(o.shipFee)}</b></div>
-    <div class="grand"><span>Total</span><b>${money(o.total)} AUD</b></div></div>`;
+    <div><span>Subtotal</span><b>${money(o.subtotal)}</b></div>
+    ${o.discount ? html`<div class="disc"><span>Discount (${sh.code})</span><b>−${money(o.discount)}</b></div>` : null}
+    <div class=${o.freeShip ? 'free' : ''}><span>${o.shipName}</span><b>${o.freeShip ? 'Free' : money(o.shipFee)}</b></div>
+    <div class="grand"><span>Total</span><b>${money(o.total)} <small>AUD</small></b></div></div>`;
 }
-const emptyCart = (sh, setSh, lastItems) => html`<div class="oempty"><p>Tap any price in the list to add a pack. Tap again for more, minus to take one off.</p>
-  ${lastItems.length ? html`<button type="button" class="btn on-dark sm" onClick=${() => { const c = {}; lastItems.forEach(it => { c[it.key] = it.qty; }); setSh(s => Object.assign(freshOrder(s), { cart: c, sent: false })); }}>Order again: ${lastItems.slice(0, 2).map(it => it.qty + '× ' + it.p.name).join(', ')}${lastItems.length > 2 ? ' + more' : ''}</button>` : html`<a class="btn on-dark sm" href="#/">Browse the price list</a>`}</div>`;
+// The next step, always in reach: sits just above the tab bar until the end of the page.
+function OrderBar({ total, children }) {
+  return html`<div class="obar"><div class="obar-in"><span class="obar-t"><small>Total (AUD)</small><b>${money(total)}</b></span>${children}</div></div>`;
+}
+const emptyCart = (sh, setSh, lastItems) => html`<div class="oempty"><p>Your cart is empty. Tap any price in the list to add a pack.</p>
+  ${lastItems.length ? html`<button type="button" class="btn" onClick=${() => { const c = {}; lastItems.forEach(it => { c[it.key] = it.qty; }); setSh(s => Object.assign(freshOrder(s), { cart: c, sent: false })); }}>Order again: ${lastItems.slice(0, 2).map(it => it.qty + '× ' + it.p.name).join(', ')}${lastItems.length > 2 ? ' + more' : ''}</button>` : html`<a class="btn" href="#/">Browse the price list</a>`}</div>`;
 
 // 1 · Cart
 function OrderSection({ sh, setSh, bump, o, planReady }) {
   const applyCode = () => { const c = sh.codeInput.trim().toUpperCase(); if (!c) return; const codes = parseCodes(DEFAULT_CODES); if (codes[c]) setSh({ code: c, codeError: '', codeOpen: false, codeInput: '' }); else setSh({ codeError: "That code isn't valid. Check the spelling and try again." }); };
   const lastItems = sh.lastOrder && sh.lastOrder.cart ? Object.keys(sh.lastOrder.cart).map(k => { const b = k.split(':'); const p = SHOP_BY_SKU[b[0]]; const n = parseInt(b[1], 10); return p && p.prices[n] ? { key: k, qty: sh.lastOrder.cart[k], p, n } : null; }).filter(Boolean) : [];
   const waiting = sh.placed && !sh.done;
-  return html`<div class="wrap page narrow" id="order">
-    <div class="orderbox">
-      <${OrderHead} refNo=${sh.ref} step=${1} title="Your cart" />
-      ${waiting ? html`<a class="planlink" href="#/pay"><${Icon} name="bag" size=${18} /><span>Order ${sh.placed.ref} is placed and waiting for payment. <b>Go to payment</b></span><${Icon} name="chev" size=${16} /></a>` : null}
-      ${sh.done && !o.items.length ? html`<a class="planlink" href="#/pay"><${Icon} name="check" size=${18} /><span>Order ${sh.placed ? sh.placed.ref : ''} is with us. We'll confirm on WhatsApp.</span><${Icon} name="chev" size=${16} /></a>` : null}
-      ${!o.items.length ? emptyCart(sh, setSh, lastItems) : html`
-        <div class="olines">${o.items.map(it => html`<div class="oline"><b class="on">${it.p.name}</b><b class="op">${money(it.amount)}</b><span class="ok">${it.pack}</span>
-          <span class="stepper dark"><button type="button" aria-label=${'One less ' + it.p.name + ' ' + it.pack} onClick=${() => bump(it.key, -1)}>−</button><b>${it.qty}</b><button type="button" aria-label=${'One more ' + it.p.name + ' ' + it.pack} onClick=${() => bump(it.key, 1)}>+</button></span>
-          ${it.key.split(':')[1] === '1' ? html`<${PackNudge} p=${it.p} sh=${sh} bump=${bump} dark />` : null}</div>`)}</div>
-        ${!o.nz ? html`<div class="shipbar"><div class="tiny">${o.freeShip ? 'Free express shipping unlocked' : 'Add ' + money(o.remaining) + ' more for free express shipping'}</div><div class="bar"><i style=${'width:' + Math.min(100, Math.round(o.afterDiscount / FREE_SHIP_AT * 100)) + '%'}></i></div></div>` : null}
+  return html`<div class="wrap page" id="order"><div class="orderbox">
+    <${OrderHead} step=${1} title="Your cart" />
+    ${waiting ? html`<a class="onote" href="#/pay"><${Icon} name="bag" size=${18} /><span>Order ${sh.placed.ref} is placed and waiting for payment. <b>Go to payment</b></span><${Icon} name="chev" size=${16} /></a>` : null}
+    ${sh.done && !o.items.length ? html`<a class="onote ok" href="#/pay"><span class="tkc"><${Tick} /></span><span>Order ${sh.placed ? sh.placed.ref : ''} is with us. We'll confirm on WhatsApp.</span><${Icon} name="chev" size=${16} /></a>` : null}
+    ${!o.items.length ? emptyCart(sh, setSh, lastItems) : html`
+      <ul class="olines" aria-label="In your cart">${o.items.map(it => html`<li class="oline">
+        ${PRODUCT_PHOTOS[it.p.sku] ? html`<img class="oth" src=${PRODUCT_PHOTOS[it.p.sku]} alt="" loading="lazy" />` : html`<span class="oth"></span>`}
+        <b class="on">${it.p.name}</b><b class="op">${money(it.amount)}</b>
+        <span class="ok">${it.pack}${it.qty > 1 ? ', ' + money(it.p.prices[it.n]) + ' each' : ''}</span>
+        <span class="stepper lite"><button type="button" aria-label=${(it.qty > 1 ? 'One less ' : 'Remove ') + it.p.name + ' ' + it.pack} onClick=${() => bump(it.key, -1)}>${it.qty > 1 ? '−' : html`<${Icon} name="trash" size=${15} />`}</button><b>${it.qty}</b><button type="button" aria-label=${'One more ' + it.p.name + ' ' + it.pack} onClick=${() => bump(it.key, 1)}>+</button></span>
+        ${it.key.split(':')[1] === '1' ? html`<${PackNudge} p=${it.p} sh=${sh} bump=${bump} />` : null}</li>`)}</ul>
+      ${!o.nz ? html`<div class=${'oship' + (o.freeShip ? ' ok' : '')}>${o.freeShip ? html`<span class="tkc"><${Tick} /></span><b>Free express shipping unlocked</b>`
+        : html`<span>Add <b>${money(o.remaining)}</b> more for free express shipping</span><div class="bar"><i style=${'width:' + Math.min(100, Math.round(o.afterDiscount / FREE_SHIP_AT * 100)) + '%'}></i></div>`}</div>` : null}
+      <div class="ocard">
         <${OrderTotals} o=${o} sh=${sh} />
-        <div>${sh.code && !SALE_ON ? html`<div class="row g8 wrapx tiny"><span>${o.codeNote}</span><button type="button" class="btn sm on-dark-outline" onClick=${() => setSh({ code: '', codeOpen: false, codeError: '' })}>Remove code</button></div>`
-          : sh.codeOpen ? html`<div class="row g8"><label class="grow"><span class="sr">Discount code</span><input class="input" placeholder="Discount code" value=${sh.codeInput} onInput=${e => setSh({ codeInput: e.target.value.toUpperCase(), codeError: '' })} onKeyDown=${e => { if (e.key === 'Enter') { e.preventDefault(); applyCode(); } }} /></label><button type="button" class="btn on-dark sm" onClick=${applyCode}>Apply</button></div>${sh.codeError ? html`<div class="tiny" style="color:#fff;font-weight:600;margin-top:6px">${sh.codeError}</div>` : null}`
-          : SALE_ON ? html`<span class="tiny" style="color:rgba(255,255,255,.8)">${SALE.name} prices are already applied. Codes are paused until it ends.</span>`
+        <div class="ocode">${sh.code && !SALE_ON ? html`<div class="ocode-on">${o.codeActive ? html`<span class="tkc sm"><${Tick} size=${10} /></span>` : null}<span>${o.codeNote}</span><button type="button" class="linkbtn" onClick=${() => setSh({ code: '', codeOpen: false, codeError: '' })}>Remove<span class="sr"> code</span></button></div>`
+          : sh.codeOpen ? html`<div class="row g8"><label class="grow"><span class="sr">Discount code</span><input class="input" placeholder="Discount code" autocapitalize="characters" autocomplete="off" value=${sh.codeInput} onInput=${e => setSh({ codeInput: e.target.value.toUpperCase(), codeError: '' })} onKeyDown=${e => { if (e.key === 'Enter') { e.preventDefault(); applyCode(); } }} /></label><button type="button" class="btn" onClick=${applyCode}>Apply</button></div>${sh.codeError ? html`<div class="oerr" role="alert">${sh.codeError}</div>` : null}`
+          : SALE_ON ? html`<span class="tiny muted">${SALE.name} prices are already applied. Codes are paused until it ends.</span>`
           : html`<button type="button" class="linkbtn" onClick=${() => setSh({ codeOpen: true, codeError: '' })}>Have a discount code?</button>`}</div>
-        <a class="btn on-dark block" href="#/checkout">${waiting ? 'Update order and checkout' : 'Checkout'} · ${money(o.total)} AUD</a>
-        ${planReady ? html`<a class="planlink" href="#/plan"><${Icon} name="plan" size=${18} /><span>The guide for these is ready in <b>My plan</b></span><${Icon} name="chev" size=${16} /></a>` : null}`}
-    </div>
-  </div>`;
+      </div>
+      ${planReady ? html`<a class="onote" href="#/plan"><${Icon} name="plan" size=${18} /><span>The guide for these is ready in <b>My plan</b></span><${Icon} name="chev" size=${16} /></a>` : null}
+      <p class="oassure">Nothing is charged on this site. You pay by PayID after you place the order.</p>
+      <${OrderBar} total=${o.total}><a class="btn on-dark" href="#/checkout">${waiting ? 'Update order' : 'Checkout'}<${Icon} name="arrow" size=${18} /></a></${OrderBar}>`}
+  </div></div>`;
 }
 
-// 2 · Checkout: order summary + details → Confirm your order
+// 2 · Your details: collapsed order summary + contact and address → Place order
 function CheckoutPage({ sh, setSh, o, onSent }) {
+  const [tried, setTried] = useState(false);
   const field = k => e => { const v = e.target.value; setSh(prev => { const next = { [k]: v }; if (k === 'postcode' && prev.country !== 'NZ' && /^\d{4}$/.test(v) && !prev.region) { const s = stateFromPostcode(v); if (s) next.region = s; } return next; }); };
   const blur = k => () => setSh(prev => ({ touched: Object.assign({}, prev.touched, { [k]: true }) }));
-  const inp = (k, label, extra = {}) => html`<label class="field"><span>${label}</span><input class="input" id=${'f-' + k} style=${o.err[k] ? 'border-color:var(--bad)' : ''} value=${sh[k]} onInput=${field(k)} onBlur=${blur(k)} aria-invalid=${o.err[k] ? 'true' : 'false'} ...${extra} />${o.err[k] ? html`<small>${o.err[k]}</small>` : null}</label>`;
+  // a green tick beside the label as soon as a field is filled in properly
+  const lab = (k, label) => html`<span class="flab">${label}${o.ok[k] && String(sh[k] || '').trim() ? html`<i class="fok"><${Tick} size=${10} /><span class="sr"> done</span></i>` : null}</span>`;
+  const inp = (k, label, extra = {}) => html`<label class="field">${lab(k, label)}<input class="input" id=${'f-' + k} style=${o.err[k] ? 'border-color:var(--bad)' : ''} value=${sh[k]} onInput=${field(k)} onBlur=${blur(k)} aria-invalid=${o.err[k] ? 'true' : 'false'} ...${extra} />${o.err[k] ? html`<small>${o.err[k]}</small>` : null}</label>`;
   // Save the checkout to the POS as "started" once there's a name and a mobile, and again whenever it changes, so an
   // order that never gets confirmed still reaches us. Sent a moment after typing stops, and when the page is left.
   const draftSig = o.items.length && o.ok.name && o.ok.phone && !sh.placed ? JSON.stringify([sh.ref, o.items.map(it => [it.key, it.qty]), sh.name.trim(), sh.phone.trim(), sh.email.trim(), sh.street.trim(), sh.suburb.trim(), sh.region, sh.postcode.trim(), sh.notes.trim(), sh.country, sh.nzShip, o.codeActive ? sh.code : '']) : '';
@@ -2080,10 +2197,11 @@ function CheckoutPage({ sh, setSh, o, onSent }) {
     window.addEventListener('pagehide', leave); document.addEventListener('visibilitychange', vis);
     return () => { window.removeEventListener('pagehide', leave); document.removeEventListener('visibilitychange', vis); leave(); };
   }, []);
-  if (!o.items.length) return html`<div class="wrap page narrow" id="order"><div class="orderbox"><${OrderHead} refNo=${sh.ref} step=${2} title="Checkout" /><div class="oempty"><p>Your cart is empty.</p><a class="btn on-dark sm" href="#/">Browse the price list</a></div></div></div>`;
+  if (!o.items.length) return html`<div class="wrap page" id="order"><div class="orderbox"><${OrderHead} step=${2} title="Your details" /><div class="oempty"><p>Your cart is empty.</p><a class="btn" href="#/">Browse the price list</a></div></div></div>`;
   const place = async () => {
     if (sh.busy) return;
     if (!o.detailsOk) {
+      setTried(true);
       setSh({ touched: { name: true, phone: true, email: true, street: true, suburb: true, region: true, postcode: true } });
       // take them to the first thing that's missing instead of leaving them at the button
       const first = ['name', 'phone', 'email', 'street', 'suburb', 'region', 'postcode'].find(k => !o.ok[k]);
@@ -2098,48 +2216,53 @@ function CheckoutPage({ sh, setSh, o, onSent }) {
     if (r && !r.ok && r.error === 'details') { draft.current.stop = false; setSh({ busy: false, placeError: 'Check your name and mobile number, then try again.' }); return; }
     // saved in the POS → pay page. If we couldn't reach it, carry on anyway: the pay page keeps retrying in the background
     // and the WhatsApp message at the end carries the whole order.
-    setSh({ busy: false, placed: { id: r && r.ok ? r.id : '', token: r && r.ok ? (r.token || '') : '', ref: sh.ref, total: o.total, payid: (r && r.payid) || PAYID, at: Date.now(), text: o.waText, offline: !(r && r.ok), payload: r ? null : payload }, proof: null, done: false, upState: '', upError: '', upPreview: '' });
+    setSh({ busy: false, placed: { id: r && r.ok ? r.id : '', token: r && r.ok ? (r.token || '') : '', ref: sh.ref, total: o.total, payid: (r && r.payid) || PAYID, at: Date.now(), text: o.waText, offline: !(r && r.ok), payload: r ? null : payload }, proof: null, done: false, paid1: false, upState: '', upError: '', upPreview: '' });
     onSent(o.items); location.hash = '#/pay';
   };
-  return html`<div class="wrap page narrow" id="order">
-    <div class="orderbox">
-      <${OrderHead} refNo=${sh.ref} step=${2} title="Checkout" />
-      <div class="olines">${o.items.map(it => html`<div class="oline"><b class="on">${it.qty}× ${it.p.name}</b><b class="op">${money(it.amount)}</b><span class="ok">${it.pack}</span></div>`)}</div>
-      <${OrderTotals} o=${o} sh=${sh} />
-      <a class="linkbtn" href="#/order">Edit cart</a>
-    </div>
+  const count = o.packCount;
+  return html`<div class="wrap page" id="order"><div class="orderbox">
+    <${OrderHead} step=${2} title="Your details" />
+    <details class="osum">
+      <summary><span class="osum-k"><${Icon} name="bag" size=${18} />Your order<i>${count} item${count === 1 ? '' : 's'}</i></span><b>${money(o.total)} AUD</b><span class="osum-c"><${Icon} name="chev" size=${16} /></span></summary>
+      <div class="osum-b">
+        <ul class="osum-l">${o.items.map(it => html`<li><span>${it.qty}× ${it.p.name}<small>${it.pack}</small></span><b>${money(it.amount)}</b></li>`)}</ul>
+        <${OrderTotals} o=${o} sh=${sh} />
+        <a class="linkbtn" href="#/order">Edit cart</a>
+      </div>
+    </details>
     <div class="odetails">
-      <div class="row g12 wrapx" style="justify-content:space-between"><h2 style="font-size:24px;letter-spacing:-.03em">Your details</h2>
-        <div class="seg" role="group" aria-label="Shipping country"><button type="button" aria-pressed=${String(!o.nz)} onClick=${() => setSh(p => p.country === 'NZ' ? { country: 'AU', region: '' } : {})}>Australia</button><button type="button" aria-pressed=${String(o.nz)} onClick=${() => setSh(p => p.country !== 'NZ' ? { country: 'NZ', region: '' } : {})}>New Zealand</button></div></div>
-      <div class="fgrid light">
-        ${inp('name', 'Full name', { autocomplete: 'name' })}
-        ${inp('phone', 'Mobile', { autocomplete: 'tel', inputmode: 'tel' })}
-        ${inp('email', 'Email (optional)', { autocomplete: 'email', inputmode: 'email' })}
-      </div>
-      <div class="fgrid light">
-        ${inp('street', 'Street address', { autocomplete: 'street-address' })}
-        ${inp('suburb', o.nz ? 'Suburb / town' : 'Suburb', { autocomplete: 'address-level2' })}
-        <div class="fpair"><label class="field"><span>${o.nz ? 'Region' : 'State'}</span><select class="select" id="f-region" style=${o.err.region ? 'border-color:var(--bad)' : ''} value=${sh.region} onChange=${field('region')} onBlur=${blur('region')}><option value="">Choose…</option>${(o.nz ? NZ_REGIONS : STATES).map(r => html`<option value=${r}>${r}</option>`)}</select>${o.err.region ? html`<small>${o.err.region}</small>` : null}</label>
-        ${inp('postcode', 'Postcode', { autocomplete: 'postal-code', inputmode: 'numeric' })}</div>
-      </div>
-      ${o.regionWarn ? html`<div class="warn">${o.regionWarn}</div>` : null}
-      ${o.nz ? html`<div class="seg" role="group" aria-label="NZ shipping"><button type="button" aria-pressed=${String(!o.nzExp)} onClick=${() => setSh({ nzShip: 'standard' })}>Standard · $20</button><button type="button" aria-pressed=${String(o.nzExp)} onClick=${() => setSh({ nzShip: 'express' })}>Express · $25</button></div>` : null}
-      <label class="field"><span>Delivery notes (optional)</span><textarea class="textarea" value=${sh.notes} onInput=${field('notes')}></textarea></label>
-      <div class="stack g8">
-        <button type="button" class="btn block" disabled=${!!sh.busy || SALE_PREVIEW} onClick=${place}>${sh.busy ? 'Placing your order…' : 'Confirm your order · ' + money(o.total) + ' AUD'}</button>
-        ${SALE_PREVIEW ? html`<div class="warn">Preview only: these ${SALE.name} prices aren't final, so orders are switched off here. Open the site with ?bf=0 to leave the preview.</div>` : null}
-        ${!o.detailsOk ? html`<div class="small" style="color:var(--ink);font-weight:600">Still needed: ${o.missing.join(', ')}</div>` : null}
-        ${sh.placeError ? html`<div class="warn">${sh.placeError}</div>` : null}
-        <p class="tiny muted">Next you'll see our PayID details. Nothing is charged on this site. Your details are saved as you fill them in, so we can help finish your order if you get stuck.</p>
-      </div>
+      <section class="ofs" aria-labelledby="h-contact"><h2 id="h-contact">Contact</h2>
+        <div class="fgrid light">
+          ${inp('name', 'Full name', { autocomplete: 'name' })}
+          ${inp('phone', 'Mobile', { autocomplete: 'tel', inputmode: 'tel' })}
+          ${inp('email', 'Email (optional)', { autocomplete: 'email', inputmode: 'email' })}
+        </div></section>
+      <section class="ofs" aria-labelledby="h-addr">
+        <div class="ofs-h"><h2 id="h-addr">Delivery address</h2>
+          <div class="seg" role="group" aria-label="Shipping country"><button type="button" aria-pressed=${String(!o.nz)} onClick=${() => setSh(p => p.country === 'NZ' ? { country: 'AU', region: '' } : {})}>Australia</button><button type="button" aria-pressed=${String(o.nz)} onClick=${() => setSh(p => p.country !== 'NZ' ? { country: 'NZ', region: '' } : {})}>New Zealand</button></div></div>
+        <div class="fgrid light">
+          ${inp('street', 'Street address', { autocomplete: 'street-address' })}
+          ${inp('suburb', o.nz ? 'Suburb / town' : 'Suburb', { autocomplete: 'address-level2' })}
+          <div class="fpair"><label class="field">${lab('region', o.nz ? 'Region' : 'State')}<select class="select" id="f-region" style=${o.err.region ? 'border-color:var(--bad)' : ''} value=${sh.region} onChange=${field('region')} onBlur=${blur('region')}><option value="">Choose…</option>${(o.nz ? NZ_REGIONS : STATES).map(r => html`<option value=${r}>${r}</option>`)}</select>${o.err.region ? html`<small>${o.err.region}</small>` : null}</label>
+          ${inp('postcode', 'Postcode', { autocomplete: 'postal-code', inputmode: 'numeric' })}</div>
+        </div>
+        ${o.regionWarn ? html`<div class="warn">${o.regionWarn}</div>` : null}
+        ${o.nz ? html`<div class="seg" role="group" aria-label="NZ shipping"><button type="button" aria-pressed=${String(!o.nzExp)} onClick=${() => setSh({ nzShip: 'standard' })}>Standard · $20</button><button type="button" aria-pressed=${String(o.nzExp)} onClick=${() => setSh({ nzShip: 'express' })}>Express · $25</button></div>` : null}
+        <label class="field"><span>Delivery notes (optional)</span><textarea class="textarea" value=${sh.notes} onInput=${field('notes')}></textarea></label>
+      </section>
+      ${SALE_PREVIEW ? html`<div class="warn">Preview only: these ${SALE.name} prices aren't final, so orders are switched off here. Open the site with ?bf=0 to leave the preview.</div>` : null}
+      ${tried && !o.detailsOk ? html`<div class="oerr" role="alert">Still needed: ${o.missing.join(', ')}</div>` : null}
+      ${sh.placeError ? html`<div class="warn" role="alert">${sh.placeError}</div>` : null}
+      <p class="oassure">Next you'll see our PayID details. Nothing is charged on this site. Your details are saved as you fill them in, so we can help finish your order if you get stuck.</p>
     </div>
-  </div>`;
+    <${OrderBar} total=${o.total}><button type="button" class="btn on-dark" disabled=${!!sh.busy || SALE_PREVIEW} onClick=${place}>${sh.busy ? 'Placing your order…' : html`Place order<${Icon} name="arrow" size=${18} />`}</button></${OrderBar}>
+  </div></div>`;
 }
 
-// 3 · Pay: PayID details → payment screenshot → WhatsApp
+// 3 · Pay: PayID details → payment screenshot → WhatsApp. One solid button at a time: the next thing to do.
 function PayPage({ sh, setSh, hasPlan }) {
   const pl = sh.placed;
-  // The POS couldn't be reached at Confirm: keep trying while this page is open (and as soon as the phone is back online).
+  // The POS couldn't be reached at Place order: keep trying while this page is open (and as soon as the phone is back online).
   useEffect(() => {
     if (!pl || !pl.offline || !pl.payload) return;
     let dead = false, n = 0, t = null;
@@ -2162,7 +2285,7 @@ function PayPage({ sh, setSh, hasPlan }) {
     setSh({ upState: 'busy' });
     uploadProof(pl.id, pl.token, sh.upPreview).then(ok => setSh(ok ? { upState: 'done', proof: { at: Date.now() } } : { upState: 'local' }));
   }, [pl && pl.token]);
-  if (!pl) return html`<div class="wrap page narrow" id="order"><div class="orderbox"><${OrderHead} refNo=${sh.ref} step=${3} title="Payment" /><div class="oempty"><p>There's no order waiting for payment.</p><a class="btn on-dark sm" href="#/order">Go to your cart</a></div></div></div>`;
+  if (!pl) return html`<div class="wrap page" id="order"><div class="orderbox"><${OrderHead} step=${3} title="Pay by PayID" /><div class="oempty"><p>There's no order waiting for payment.</p><a class="btn" href="#/order">Go to your cart</a></div></div></div>`;
   const payid = pl.payid || PAYID; const proof = !!sh.proof;
   const pick = async e => {
     const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
@@ -2178,38 +2301,52 @@ function PayPage({ sh, setSh, hasPlan }) {
   const waText = (proof ? 'Hi! I\'ve paid for order ' + pl.ref + ' (' + money(pl.total) + ' AUD) and uploaded the payment screenshot ✅' : sh.upState === 'local' ? 'Hi! I\'ve paid for order ' + pl.ref + ' (' + money(pl.total) + ' AUD). Sending the screenshot here 📎' : 'Hi! Here\'s my order ' + pl.ref + ' (' + money(pl.total) + ' AUD).') + '\n\n' + body;
   const waHref = 'https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(waText);
   const finish = () => { setSh({ done: true, cart: {}, code: '', codeInput: '', sent: true }); setTimeout(() => window.scrollTo({ top: 0, behavior: 'instant' }), 60); };
-  if (sh.done) return html`<div class="wrap page narrow" id="order"><div class="orderbox">
-      <${OrderHead} refNo=${pl.ref} step=${4} title="All done" />
-      <div class="osent"><p>${proof ? "We've got your order and payment screenshot. We'll check the payment, confirm on WhatsApp and send it out." : "We've got your order. Once your payment lands we'll confirm on WhatsApp and send it out."} ${REPLY_NOTE}</p>
-        <div class="row g8 wrapx"><a class="btn sm on-dark-outline" href=${waHref} target="_blank" rel="noopener">Open WhatsApp again</a><button type="button" class="btn sm on-dark-outline" onClick=${() => { setSh({ cart: {}, sent: false, code: '', codeInput: '', ref: makeRef(), placed: null, proof: null, done: false, upState: '', upPreview: '' }); location.hash = '#/'; }}>Start a new order</button></div>
-        ${hasPlan ? html`<div class="guidecard"><b style="font-size:20px;letter-spacing:-.02em;color:var(--ink)">Your guide is ready</b><p class="small">Exact units to draw for each compound, how to mix it with the bac water in the box, where to inject, and a daily tracker.</p><div class="row g8 wrapx"><a class="btn sm" href="#/plan">Open my tracker</a></div></div>` : null}
+  if (sh.done) return html`<div class="wrap page" id="order"><div class="orderbox">
+      <${OrderHead} step=${4} title="Order sent" />
+      <div class="oplaced"><span class="tkc lg"><${Tick} size=${18} /></span><div><b>Order ${pl.ref} is with us</b><span>${proof ? "We've got your order and your payment screenshot." : "We've got your order."}</span></div></div>
+      <div class="osent"><p>${proof ? "We'll check the payment, confirm on WhatsApp and send it out." : "Once your payment lands we'll confirm on WhatsApp and send it out."} ${REPLY_NOTE}</p>
+        <div class="row g8 wrapx"><a class="btn outline" href=${waHref} target="_blank" rel="noopener">Open WhatsApp again</a><button type="button" class="btn outline" onClick=${() => { setSh({ cart: {}, sent: false, code: '', codeInput: '', ref: makeRef(), placed: null, proof: null, done: false, paid1: false, upState: '', upPreview: '' }); location.hash = '#/'; }}>Start a new order</button></div>
+        ${hasPlan ? html`<div class="guidecard"><b>Your guide is ready</b><p class="small">Exact units to draw for each compound, how to mix it with the bac water in the box, where to inject, and a daily tracker.</p><div class="row g8 wrapx"><a class="btn sm" href="#/plan">Open my tracker</a></div></div>` : null}
       </div></div></div>`;
-  return html`<div class="wrap page narrow" id="order">
-    <div class="orderbox">
-      <${OrderHead} refNo=${pl.ref} step=${3} title="Pay by PayID" />
-      <p class="paylead">Your order is placed ✓ Pay <b>${money(pl.total)} AUD</b> by PayID, add your payment screenshot, then send it to us on WhatsApp.</p>
-      <div class="paybox" aria-label="Payment details">
-        <div class="lbl">1 · Pay by PayID</div>
-        <div class="payrow"><span>PayID</span><b>${fmtPayId(payid)}</b><button type="button" class="btn sm on-dark-outline" onClick=${() => copyPay(payid, 'PayID', setSh)}>${sh.copiedPay === 'PayID' ? 'Copied' : 'Copy'}</button></div>
-        <div class="payrow"><span>Reference</span><b>${pl.ref}</b><button type="button" class="btn sm on-dark-outline" onClick=${() => copyPay(pl.ref, 'ref', setSh)}>${sh.copiedPay === 'ref' ? 'Copied' : 'Copy'}</button></div>
-        <div class="payrow"><span>Amount</span><b>${money(pl.total)} AUD</b><button type="button" class="btn sm on-dark-outline" onClick=${() => copyPay(String(Math.round(pl.total)), 'amt', setSh)}>${sh.copiedPay === 'amt' ? 'Copied' : 'Copy'}</button></div>
-        <p class="tiny">Put the reference in the payment description so we can match it.</p>
-      </div>
-      <div class="paybox">
-        <div class="lbl">2 · Add your payment screenshot</div>
-        ${sh.upPreview ? html`<img class="upthumb" src=${sh.upPreview} alt="Your payment screenshot" />` : null}
-        <label class=${'btn block ' + (proof ? 'on-dark-outline' : 'on-dark') + (sh.upState === 'busy' ? ' disabled' : '')}>${sh.upState === 'busy' ? 'Uploading…' : proof || sh.upPreview ? 'Choose a different screenshot' : 'Choose screenshot'}<input type="file" accept="image/*" onChange=${pick} style="display:none" disabled=${sh.upState === 'busy'} /></label>
-        ${proof ? html`<div class="tiny" style="font-weight:700">✓ Screenshot received</div>` : null}
-        ${sh.upState === 'local' ? html`<div class="tiny">We couldn't save it here. Send this screenshot in WhatsApp after it opens.</div>` : null}
-        ${sh.upError ? html`<div class="tiny" style="font-weight:700">${sh.upError}</div>` : null}
-      </div>
-      <div class="stack g8">
-        <div class="lbl" style="font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.8)">3 · Send it to us</div>
-        <a class=${'btn block ' + (proof || sh.upState === 'local' ? 'on-dark' : 'on-dark-outline')} href=${waHref} target="_blank" rel="noopener" onClick=${finish}>Send to WhatsApp</a>
-        ${!proof && sh.upState !== 'local' ? html`<p class="tiny" style="color:rgba(255,255,255,.85)">Add your screenshot first so we can match the payment quickly. Paying later? You can still send the order now.</p>` : null}
-      </div>
-    </div>
-  </div>`;
+  // where they're up to: 1 pay, 2 screenshot, 3 send
+  const s1 = !!(sh.paid1 || proof || sh.upPreview), s2 = !!(proof || sh.upState === 'local');
+  const next = !s1 ? 1 : !s2 ? 2 : 3;
+  const cls = (n, done) => done ? 'done' : next === n ? 'now' : '';
+  const num = (n, done) => html`<span class="pn" aria-hidden="true">${done ? html`<${Tick} size=${15} />` : n}</span>`;
+  const copyBtn = (v, k, what) => html`<button type="button" class=${'pcopy' + (sh.copiedPay === k ? ' on' : '')} aria-label=${'Copy ' + what} onClick=${() => copyPay(v, k, setSh)}>${sh.copiedPay === k ? html`<${Tick} size=${12} />Copied` : 'Copy'}</button>`;
+  const paid = () => { setSh({ paid1: true }); setTimeout(() => { const el = document.getElementById('pay-shot'); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 80); };
+  return html`<div class="wrap page" id="order"><div class="orderbox">
+    <${OrderHead} step=${3} title="Pay by PayID" />
+    <div class="oplaced"><span class="tkc lg"><${Tick} size=${18} /></span><div><b>Your order is placed</b><span>Three steps left: pay, add your screenshot, send it to us.</span></div></div>
+    <ol class="psteps">
+      <li class=${cls(1, s1)}>${num(1, s1)}
+        <div class="pc"><h2>Make the payment</h2>
+          <p>Open your banking app and pay <b>${money(pl.total)} AUD</b> to this PayID.</p>
+          <div class="paybox" role="group" aria-label="Payment details">
+            <div class="payrow"><span>PayID</span><b>${fmtPayId(payid)}</b>${copyBtn(payid, 'PayID', 'PayID')}</div>
+            <div class="payrow"><span>Reference</span><b>${pl.ref}</b>${copyBtn(pl.ref, 'ref', 'reference')}</div>
+            <div class="payrow"><span>Amount</span><b>${money(pl.total)} AUD</b>${copyBtn(String(Math.round(pl.total)), 'amt', 'amount')}</div>
+          </div>
+          <p class="tiny">Put the reference in the payment description so we can match it.</p>
+          ${s1 ? html`<div class="pdone"><span class="tkc sm"><${Tick} size=${10} /></span>Paid</div>` : html`<button type="button" class="btn" onClick=${paid}>I've paid</button>`}
+        </div></li>
+      <li class=${cls(2, s2)} id="pay-shot">${num(2, s2)}
+        <div class="pc"><h2>Add your payment screenshot</h2>
+          <p>Screenshot the payment in your banking app and add it here.</p>
+          ${sh.upPreview ? html`<img class="upthumb" src=${sh.upPreview} alt="Your payment screenshot" />` : null}
+          ${proof ? html`<div class="pdone"><span class="tkc sm"><${Tick} size=${10} /></span>Screenshot received</div>` : null}
+          <label class=${'btn' + (next === 2 ? '' : ' outline') + (sh.upState === 'busy' ? ' disabled' : '')}>${sh.upState === 'busy' ? 'Uploading…' : proof || sh.upPreview ? 'Choose a different screenshot' : 'Choose screenshot'}<input type="file" accept="image/*" onChange=${pick} style="display:none" disabled=${sh.upState === 'busy'} /></label>
+          ${sh.upState === 'local' ? html`<p class="tiny">We couldn't save it here. Send this screenshot in WhatsApp after it opens.</p>` : null}
+          ${sh.upError ? html`<div class="oerr" role="alert">${sh.upError}</div>` : null}
+        </div></li>
+      <li class=${cls(3, false)}>${num(3, false)}
+        <div class="pc"><h2>Send it to us on WhatsApp</h2>
+          <p>This sends us your order so we can confirm it and pack it. ${REPLY_NOTE}</p>
+          <a class=${'btn' + (next === 3 ? '' : ' outline')} href=${waHref} target="_blank" rel="noopener" onClick=${finish}>Send to WhatsApp</a>
+          ${!s2 ? html`<p class="tiny">Add your screenshot first so we can match the payment quickly. Paying later? You can still send the order now.</p>` : null}
+        </div></li>
+    </ol>
+  </div></div>`;
 }
 
 function CartBar({ sh, o }) {
