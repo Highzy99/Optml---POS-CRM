@@ -38,7 +38,7 @@ const INTEL_DEFAULTS={
   prospect_template:"Hey {first_name}! 😊 Just a heads up — we're fully stocked at the moment. If you've got any questions or want the price list, just let me know 🙌",
   remind_template:"Hey {first_name}! Just a friendly reminder about your order #{sale_no} — {total} 😊\n\nPayID: {payid}\n\nAs soon as it comes through I'll get it packed and sent 📦",
   web_template:"Hey {first_name}! Thanks for your order {ref} 😊\n\n{items}\n\nTotal: {total}\n\nPayID: {payid}\nReference: {ref}\n\nAs soon as payment comes through I'll get it packed and sent 📦",
-  web_paid_template:"Thanks {first_name}! Payment received for {ref} 🙌\n\n{items}\n\nI'll get it packed and sent out, and you'll get your tracking as soon as it's dropped at the post office 📦",
+  web_paid_template:"Thanks {first_name}! Payment received for {ref} ✅\n\n{items}\n\nI'll get it packed and sent out, and you'll get your tracking as soon as it's dropped at the post office 📦",
   web_left_template:"Hey {first_name}! I saw you started an order on the price list 😊\n\n{items}\n\nTotal: {total}\n\nWant me to lock it in for you? Happy to answer any questions too.",
 };
 const Intel={
@@ -311,7 +311,7 @@ const IntelUI={
     const menu=document.querySelector('#sc-more .menu-list'); const item=(on,ic,t,u)=>`<div class="row tap owner-only" onclick="${on}"><div class="ic">${ic}</div><div class="m"><div class="t">${t}</div><div class="u">${u}</div></div><span class="chev">›</span></div>`;
     if(menu) menu.insertAdjacentHTML('afterbegin',item("Money.open()",'$','Money','Monthly profit &amp; loss, expenses, take-home, unpaid orders')+item("Radar.open()",'↻','Reorder radar','Who’s due, who’s slipping — message them in one tap')+item("Health.go()",'▦','Stock health','Run-out dates, what to order, what’s not selling')+item("Activity.open()",'≡','Activity log','Who did what, and when'));
     // Search button beside ⋯
-    document.body.insertAdjacentHTML('beforeend',`<button id="search-btn" onclick="Search.open()" aria-label="Search" style="position:fixed;top:calc(10px + var(--safe-t));right:58px;z-index:80;width:38px;height:38px;border-radius:50%;border:1px solid var(--rule-2);background:rgba(255,255,255,.85);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);display:none;align-items:center;justify-content:center;color:var(--ink-2)"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>`);
+    document.body.insertAdjacentHTML('beforeend',`<button id="search-btn" onclick="Search.open()" aria-label="Search" style="position:fixed;top:calc(10px + var(--safe-t));right:58px;z-index:80;width:38px;height:38px;border-radius:50%;border:1px solid var(--rule-2);background:var(--paper-2);display:none;align-items:center;justify-content:center;color:var(--ink-2)"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>`);
     document.querySelectorAll('.topbar,.sh').forEach(e=>e.style.paddingRight='96px');
     // Settings section
     const sb=document.querySelector('#sh-settings .sheet-b'); const ta=(id,l,r)=>`<div class="f"><label>${l}</label><textarea class="in" id="${id}" rows="${r}" style="font-size:13px"></textarea></div>`; const nf=(id,l,ph)=>`<div class="f"><label>${l}</label><input class="in" id="${id}" type="number" inputmode="decimal" placeholder="${ph}"></div>`;

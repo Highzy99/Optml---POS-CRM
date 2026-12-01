@@ -169,7 +169,7 @@ begin
   if coalesce(tg->>'token','') = '' or coalesce(tg->>'alert_chat','') = '' then return NEW; end if;
   select string_agg((i->>'qty') || '× ' || (i->>'name') || case when (i->>'pack')::int > 1 then ' (' || (i->>'pack') || '-pack)' else '' end, E'\n')
     into v_lines from jsonb_array_elements(NEW.items) i;
-  v_msg := case when v_first then '💸 Paid web order ' else '✏️ Paid web order changed ' end || NEW.id
+  v_msg := case when v_first then '✅ Paid web order ' else '✏️ Changed: paid ✅ web order ' end || NEW.id
     || case when NEW.wholesale then ' (wholesale)' else '' end || E'\n'
     || coalesce(NEW.name,'') || ' · ' || coalesce(NEW.phone,'') || E'\n\n' || coalesce(v_lines,'')
     || E'\n\nTotal $' || to_char(NEW.total,'FM999990.00')

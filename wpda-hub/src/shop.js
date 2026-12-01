@@ -533,8 +533,12 @@ function PayPage({ sh, setSh, hasPlan }) {
       setSh(ok ? { upState: 'done', proof: { at: Date.now() } } : { upState: 'error', upError: "The upload didn't go through. Try again, or send the screenshot in WhatsApp." });
     } catch (err) { setSh({ upState: 'error', upError: err.message || "We couldn't read that file." }); }
   };
-  const body = String(pl.text || '').replace('PayID — details sent on confirmation\nStatus: awaiting confirmation', proof ? 'PayID — paid, screenshot uploaded ✅' : 'PayID — paying now');
-  const waText = (proof ? 'Hi! I\'ve paid for order ' + pl.ref + ' (' + money(pl.total) + ' AUD) and uploaded the payment screenshot ✅' : sh.upState === 'local' ? 'Hi! I\'ve paid for order ' + pl.ref + ' (' + money(pl.total) + ' AUD). Sending the screenshot here 📎' : 'Hi! Here\'s my order ' + pl.ref + ' (' + money(pl.total) + ' AUD).') + '\n\n' + body;
+  // The order summary that goes to WhatsApp. Wherever it says paid, it carries a tick.
+  const shotLocal = sh.upState === 'local', saidPaid = proof || shotLocal || !!sh.paid1;
+  const payLine = proof ? 'PayID — paid ✅ (screenshot uploaded)' : shotLocal ? 'PayID — paid ✅ (screenshot sent here)' : sh.paid1 ? 'PayID — paid ✅ (screenshot to follow)' : 'PayID — paying now';
+  const body = String(pl.text || '').replace('PayID — details sent on confirmation\nStatus: awaiting confirmation', payLine);
+  const hello = 'Hi! ' + (saidPaid ? "I've paid for order " : "Here's my order ") + pl.ref + ' (' + money(pl.total) + ' AUD)';
+  const waText = (proof ? hello + ' ✅ Payment screenshot uploaded.' : shotLocal ? hello + ' ✅ Sending the screenshot here 📎' : sh.paid1 ? hello + ' ✅' : hello + '.') + '\n\n' + body;
   const waHref = 'https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(waText);
   const finish = () => { setSh({ done: true, cart: {}, code: '', codeInput: '', sent: true }); setTimeout(() => window.scrollTo({ top: 0, behavior: 'instant' }), 60); };
   if (sh.done) return html`<div class="wrap page" id="order"><div class="orderbox">
