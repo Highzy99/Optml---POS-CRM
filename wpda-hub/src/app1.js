@@ -92,7 +92,19 @@ function loadState() {
     else if (h.startsWith('plan=')) { Object.assign(st, stateFromPayload(decodePlan(h.slice(5))), { shared: true }); }
     else { const leg = legacyFromHash(h); if (leg) Object.assign(st, defaultState(), leg, { shared: true }); }
   } catch (e) {}
+  cleanState(st);
   if (!st.planId) st.planId = Math.random().toString(36).slice(2, 10);
+  return st;
+}
+// Saved or linked data of the wrong shape (an old version, a half-written save, a mangled link) is put right field by
+// field. Without this one bad value blanks the whole site, and it stays blank because the bad value is still saved.
+function cleanState(st) {
+  const obj = v => !!v && typeof v === 'object' && !Array.isArray(v);
+  ['sizeIdx', 'bac', 'customs', 'own', 'mode', 'inotes', 'cartAdded'].forEach(k => { if (!obj(st[k])) st[k] = {}; });
+  ['client', 'by', 'start', 'notes', 'planId'].forEach(k => { if (typeof st[k] !== 'string') st[k] = ''; });
+  ['customs', 'own'].forEach(k => Object.keys(st[k]).forEach(id => { const m = st[k][id]; if (!obj(m) || !Array.isArray(m.steps)) { delete st[k][id]; if (k === 'own') delete st.mode[id]; } }));
+  st.order = (Array.isArray(st.order) ? st.order : []).filter((k, i, a) => typeof k === 'string' && a.indexOf(k) === i);
+  if (!(st.nextId >= 1)) st.nextId = 1;
   return st;
 }
 

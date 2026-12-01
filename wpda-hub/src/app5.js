@@ -258,7 +258,7 @@ function ShopHero() {
       <figcaption class="sh-pill"><img src="assets/features/save.svg" alt="" />Packs up to ${Math.floor(best * 100)}% off</figcaption></figure>
     <div class="sh-copy">
       <h1>${WHOLESALE ? 'Wholesale price list' : 'Research‑grade peptides, properly tested.'}</h1>
-      <p class="lead">${WHOLESALE ? 'Your confirmed wholesale rates, boxed with bac water and a batch certificate.' : 'Boxed with free bac water and a batch certificate. Order before 2pm and it ships today.'}</p>
+      <p class="lead">${WHOLESALE ? 'Your confirmed wholesale rates, boxed with bac water and a batch certificate.' : 'Boxed with free bac water and a batch certificate. Order before 2pm AEST and it ships today.'}</p>
       <ul class="sh-feats">
         <li><a href="#/coa"><img src="assets/features/tested.svg" alt="" /><span><b>98%+ purity</b>View certificates</span></a></li>
         <li><div><img src="assets/features/auto.svg" alt="" /><span><b>Free bac water</b>In every box</span></div></li>
@@ -282,8 +282,8 @@ function AfterOrder() {
   return html`<section class="wrap" aria-labelledby="h-after"><div class="after">
     <h2 id="h-after">What happens after you order</h2>
     <ol class="flow">
-      <li><b>We confirm on WhatsApp</b><span>We check stock and reply with PayID details. Nothing is charged on this page.</span></li>
-      <li><b>Your box ships express</b><span>Every vial arrives with a vial of bac water to mix it, free.</span></li>
+      <li><b>Pay by PayID</b><span>Place your order and the PayID details show straight away. Nothing is charged on this page.</span></li>
+      <li><b>We confirm and ship express</b><span>Send your payment screenshot on WhatsApp. We confirm it, pack your box with free bac water and send it express.</span></li>
       <li><b>Your guide is ready</b><span>My plan shows what to draw, where to inject and what's due each day.</span></li>
     </ol>
   </div></section>`;
@@ -400,7 +400,15 @@ function App() {
   const [hasPrev, setHasPrev] = useState(() => { try { return !!localStorage.getItem('wpda-hub-prev'); } catch (e) { return false; } });
 
   useEffect(() => {
-    const on = () => { setRoute(parseRoute()); setPtab('use'); setExp(null); window.scrollTo({ top: 0, behavior: 'instant' }); };
+    // Coming back from a product page (Back, or the "Price list" link) returns to the same spot in the list, not the top.
+    let page = parseRoute().page, shopY = 0;
+    const onScroll = () => { if (page === 'shop') shopY = window.scrollY; };
+    const on = () => {
+      const r = parseRoute(); const back = r.page === 'shop' && page === 'product' ? shopY : 0; page = r.page;
+      setRoute(r); setPtab('use'); setExp(null); window.scrollTo({ top: 0, behavior: 'instant' });
+      if (back > 0) requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo({ top: back, behavior: 'instant' })));
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('hashchange', on);
     if (st.shared) {
       try {
@@ -409,7 +417,7 @@ function App() {
       } catch (e) {}
       location.replace('#/plan');
     } else if (st.fromHome) location.replace('#/plan');
-    return () => window.removeEventListener('hashchange', on);
+    return () => { window.removeEventListener('hashchange', on); window.removeEventListener('scroll', onScroll); };
   }, []);
   useEffect(() => { try { const x = {}; PERSIST.forEach(k => { x[k] = st[k]; }); localStorage.setItem(STORE_KEY, JSON.stringify(x)); } catch (e) {} }, PERSIST.map(k => st[k]));
   useEffect(() => { try { const x = {}; SHOP_SAVED.forEach(k => { x[k] = sh[k]; }); localStorage.setItem(SHOP_KEY, JSON.stringify(x)); } catch (e) {} }, SHOP_SAVED.map(k => sh[k]));
@@ -433,8 +441,8 @@ function App() {
 
   const flash = m => { setToast(m); clearTimeout(window.__tt); window.__tt = setTimeout(() => setToast(''), 1800); };
   const bump = (key, d) => {
-    setSh(s => { const base = freshOrder(s); const cart = Object.assign({}, base.ref ? {} : s.cart); cart[key] = (cart[key] || 0) + d; if (cart[key] <= 0) delete cart[key]; return Object.assign(base, { cart, sent: false }); });
-    if (d > 0) { const b = key.split(':'); const p = SHOP_BY_SKU[b[0]]; if (p) flash('Added ' + p.name + ' · ' + (b[1] === '1' ? '1 vial' : b[1] + ' vials')); }
+    setSh(s => { const base = freshOrder(s); const cart = Object.assign({}, base.ref ? {} : s.cart); cart[key] = Math.min(MAX_QTY, (cart[key] || 0) + d); if (cart[key] <= 0) delete cart[key]; return Object.assign(base, { cart, sent: false }); });
+    if (d > 0) { const b = key.split(':'); const p = SHOP_BY_SKU[b[0]]; if (p) flash('Added ' + p.name + ' · ' + b[1] + ' ' + unitWord(p.sku, +b[1])); }
   };
   const act = {
     flash,

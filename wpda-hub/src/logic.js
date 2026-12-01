@@ -32,7 +32,16 @@ const ORAL_IDS = ['slu', 'bpcarg', 'enclo'];
 
 function num(s) {
   if (s === null || s === undefined) return null;
-  const v = parseFloat(String(s).replace(/,/g, '').replace(/\s/g, ''));
+  let t = String(s).replace(/\s/g, '');
+  // A comma is a thousands separator in 1,000 but the decimal point on a phone set to a European region (0,25).
+  // Dropping it blindly would read 0,25 as 25: a hundred times the dose.
+  if (t.indexOf(',') > -1) {
+    if (t.indexOf('.') > -1) t = t.lastIndexOf(',') > t.lastIndexOf('.') ? t.replace(/\./g, '').replace(',', '.') : t.replace(/,/g, '');
+    else if (/^-?[1-9]\d{0,2}(,\d{3})+(?!\d)/.test(t)) t = t.replace(/,/g, '');
+    else if (t.split(',').length === 2) t = t.replace(',', '.');
+    else return null;
+  }
+  const v = parseFloat(t);
   return isFinite(v) ? v : null;
 }
 

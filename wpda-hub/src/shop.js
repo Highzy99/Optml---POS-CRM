@@ -65,7 +65,12 @@ function postToPos(p, keepalive) {
 const REPLY_NOTE = 'We reply within 30 minutes, 8am–8pm AEST.';
 const SHOP_KEY = 'optml-shop-' + (WHOLESALE ? 'wholesale' : 'retail') + '-v1';
 const SHOP_SAVED = ['cart', 'name', 'phone', 'email', 'street', 'suburb', 'region', 'postcode', 'notes', 'code', 'ref', 'sent', 'country', 'nzShip', 'lastOrder', 'placed', 'proof', 'done', 'paid1'];
+const SHOP_TYPES = { cart: 'object', lastOrder: 'object', placed: 'object', proof: 'object', sent: 'boolean', done: 'boolean', paid1: 'boolean' };   // every other saved field is text
+const MAX_QTY = 99;   // of one pack; the POS takes up to 100
 const SHOP_BY_SKU = Object.fromEntries(SHOP_PRODUCTS.map(p => [p.sku, p]));
+// The two capsule products come as a bottle, not a vial, and have no bac water in the box.
+const isCaps = sku => { const m = SKU_PROTOCOL[sku]; const p = m && PRODUCTS.find(x => x.id === m[0]); return !!p && isOral(p); };
+const unitWord = (sku, n) => (isCaps(sku) ? 'bottle' : 'vial') + (n === 1 ? '' : 's');
 const money = n => '$' + Math.round(n).toLocaleString('en-AU');
 
 // Price list SKU -> WPDA protocol (and which vial size it is)
@@ -89,7 +94,14 @@ function defaultShop() {
 }
 function loadShop() {
   const sh = defaultShop();
-  try { const saved = JSON.parse(localStorage.getItem(SHOP_KEY) || 'null'); if (saved) SHOP_SAVED.forEach(k => { if (saved[k] !== undefined && saved[k] !== null) sh[k] = saved[k]; }); } catch (e) {}
+  // Saved data of the wrong shape is dropped field by field; one bad value must never blank the site.
+  try { const saved = JSON.parse(localStorage.getItem(SHOP_KEY) || 'null');
+    if (saved && typeof saved === 'object') SHOP_SAVED.forEach(k => { const v = saved[k]; if (v !== undefined && v !== null && typeof v === (SHOP_TYPES[k] || 'string') && !Array.isArray(v)) sh[k] = v; }); } catch (e) {}
+  const cart = {}; Object.keys(sh.cart).forEach(k => { const q = Math.floor(Number(sh.cart[k])); if (/^[A-Z0-9]+:(1|3|5|10)$/.test(k) && q >= 1) cart[k] = Math.min(q, MAX_QTY); }); sh.cart = cart;
+  if (!/^OPT-[A-Z0-9]{4,10}$/.test(sh.ref)) sh.ref = makeRef();
+  if (sh.country !== 'NZ') sh.country = 'AU';
+  if (sh.nzShip !== 'express') sh.nzShip = 'standard';
+  if (sh.placed && !(typeof sh.placed.ref === 'string' && sh.placed.total >= 0)) { sh.placed = null; sh.proof = null; sh.done = false; sh.paid1 = false; }
   // a finished order clears after 12 hours, an unpaid placed one after 3 days, so the next visit starts a fresh order
   const age = sh.lastOrder && sh.lastOrder.at ? Date.now() - sh.lastOrder.at : 0;
   if ((sh.done && age > 12 * 3600e3) || (sh.placed && !sh.done && age > 72 * 3600e3) || (sh.sent && !sh.placed && age > 12 * 3600e3))
@@ -101,7 +113,8 @@ function loadShop() {
 function computeOrder(sh, now) {
   const items = Object.keys(sh.cart).filter(k => sh.cart[k] > 0 && SHOP_BY_SKU[k.split(':')[0]]).map(key => {
     const bits = key.split(':'); const p = SHOP_BY_SKU[bits[0]]; const n = parseInt(bits[1], 10); const qty = sh.cart[key];
-    return { key, p, n, qty, amount: (p.prices[n] || 0) * qty, pack: n === 1 ? 'single vial' : n + '-vial pack' };
+    const pack = n === 1 ? 'single vial' : n + '-vial pack';   // the words the POS reads in the WhatsApp message; never reword
+    return { key, p, n, qty, amount: (p.prices[n] || 0) * qty, pack, show: isCaps(p.sku) ? pack.replace('vial', 'bottle') : pack };
   }).filter(it => it.p.prices[it.n] && (WHOLESALE || it.n !== 10));
   const subtotal = items.reduce((s, it) => s + it.amount, 0);
   const packCount = items.reduce((s, it) => s + it.qty, 0);
@@ -162,7 +175,7 @@ function tierInfo(p, n, qty) {
   const saveAmt = n > 1 ? p.prices[1] * n - p.prices[n] : 0;
   const wasN = (p.was && p.was[n]) || 0;
   const onSale = wasN > p.prices[n];
-  return { n, qty, price: money(p.prices[n]), was: onSale ? money(wasN) : '', label: n === 1 ? '1 vial' : n + ' vials',
+  return { n, qty, price: money(p.prices[n]), was: onSale ? money(wasN) : '', label: n + ' ' + unitWord(p.sku, n),
     each: n > 1 ? money(Math.round(p.prices[n] / n)) + ' each' : '', saveAmt: SALE_ON && onSale ? 'Save ' + money(wasN - p.prices[n]) : saveAmt > 0 ? 'Save ' + money(saveAmt) : '',
     badge: onSale ? '−' + Math.round((1 - p.prices[n] / wasN) * 100) + '%' : (save >= 5 ? 'Save ' + save + '%' : '') };
 }
@@ -170,9 +183,10 @@ function tierInfo(p, n, qty) {
 function ShipCountdown() {
   const [now, setNow] = useState(Date.now());
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
-  const cutoff = new Date(now); cutoff.setHours(14, 0, 0, 0);
-  const ms = cutoff - now;
-  if (ms <= 0) return html`<span>Same-day dispatch before 2pm. Orders now ship next business day.</span>`;
+  // 2pm on the Gold Coast (UTC+10 all year), not 2pm on the customer's own clock: Perth is two hours behind, Sydney an hour ahead in summer.
+  const AEST = 10 * 3600e3; const here = new Date(now + AEST);
+  const ms = Date.UTC(here.getUTCFullYear(), here.getUTCMonth(), here.getUTCDate(), 14) - AEST - now;
+  if (ms <= 0) return html`<span>Same-day dispatch before 2pm AEST. Orders now ship next business day.</span>`;
   const h = Math.floor(ms / 3600000), m = Math.floor((ms % 3600000) / 60000), s = Math.floor((ms % 60000) / 1000);
   return html`<span>Same-day dispatch: order within <b style="font-variant-numeric:tabular-nums">${(h ? h + 'h ' : '') + m + 'm' + (h ? '' : ' ' + s + 's')}</b></span>`;
 }
@@ -261,9 +275,9 @@ function QuickAdd({ g, cur, setPick, sh, bump, o, onClose }) {
       ${g.items.length > 1 ? html`<div class="dose-row" role="group" aria-label=${g.base + ' strength'}>${g.items.map(x => html`<button type="button" class="dose-pill lg" aria-pressed=${String(x.p.sku === p.sku)} onClick=${() => setPick(g.key, x.p.sku)}>${x.strength}</button>`)}</div>` : null}
       <${Tiers} p=${p} sh=${sh} bump=${bump} sel=${selN} onSel=${setSel} />
       <${PackNudge} p=${p} sh=${sh} bump=${bump} />
-      <p class="qa-note"><img src="assets/features/auto.svg" alt="" />Bac water comes free in the box with every vial.</p>
+      ${isCaps(p.sku) ? null : html`<p class="qa-note"><img src="assets/features/auto.svg" alt="" />Bac water comes free in the box with every vial.</p>`}
       <div class="qa-foot">${selN
-        ? html`<button type="button" class="btn" aria-label=${'Add ' + (selN === 1 ? '1 vial' : selN + ' vials') + ' of ' + p.name + ' to cart, ' + money(p.prices[selN])} onClick=${add}>Add to cart<b>${money(p.prices[selN])}</b></button>`
+        ? html`<button type="button" class="btn" aria-label=${'Add ' + selN + ' ' + unitWord(p.sku, selN) + ' of ' + p.name + ' to cart, ' + money(p.prices[selN])} onClick=${add}>Add to cart<b>${money(p.prices[selN])}</b></button>`
         : o.packCount ? html`<a class="btn" href="#/order">View order, ${money(o.total)}</a>`
         : html`<button type="button" class="btn outline" onClick=${onClose}>Done</button>`}</div>
     </div>
@@ -315,7 +329,7 @@ function ShopSection({ sh, setSh, bump, o }) {
         </div>
       </div>
     </div>
-    <p class="taphint"><span aria-hidden="true">+</span>Tap a product to choose 1, 3 or 5 vials.</p>
+    <p class="taphint"><span aria-hidden="true">+</span>Tap a product to choose ${TIERS.slice(0, -1).join(', ')} or ${TIERS[TIERS.length - 1]} vials.</p>
     <div class="pgrid">
       ${groups.map(g => html`<${ProductCard} key=${g.key} g=${g} cur=${current(g)} sh=${sh} onOpen=${open} />`)}
     </div>
@@ -394,8 +408,8 @@ function OrderSection({ sh, setSh, bump, o, planReady }) {
       <ul class="olines" aria-label="In your cart">${o.items.map(it => html`<li class="oline">
         ${PRODUCT_PHOTOS[it.p.sku] ? html`<img class="oth" src=${PRODUCT_PHOTOS[it.p.sku]} alt="" loading="lazy" />` : html`<span class="oth"></span>`}
         <b class="on">${it.p.name}</b><b class="op">${money(it.amount)}</b>
-        <span class="ok">${it.pack}${it.qty > 1 ? ', ' + money(it.p.prices[it.n]) + ' each' : ''}</span>
-        <span class="stepper lite"><button type="button" aria-label=${(it.qty > 1 ? 'One less ' : 'Remove ') + it.p.name + ' ' + it.pack} onClick=${() => bump(it.key, -1)}>${it.qty > 1 ? '−' : html`<${Icon} name="trash" size=${15} />`}</button><b>${it.qty}</b><button type="button" aria-label=${'One more ' + it.p.name + ' ' + it.pack} onClick=${() => bump(it.key, 1)}>+</button></span>
+        <span class="ok">${it.show}${it.qty > 1 ? ', ' + money(it.p.prices[it.n]) + ' each' : ''}</span>
+        <span class="stepper lite"><button type="button" aria-label=${(it.qty > 1 ? 'One less ' : 'Remove ') + it.p.name + ' ' + it.show} onClick=${() => bump(it.key, -1)}>${it.qty > 1 ? '−' : html`<${Icon} name="trash" size=${15} />`}</button><b>${it.qty}</b><button type="button" aria-label=${'One more ' + it.p.name + ' ' + it.pack} onClick=${() => bump(it.key, 1)}>+</button></span>
         ${it.key.split(':')[1] === '1' ? html`<${PackNudge} p=${it.p} sh=${sh} bump=${bump} />` : null}</li>`)}</ul>
       ${!o.nz ? html`<div class=${'oship' + (o.freeShip ? ' ok' : '')}>${o.freeShip ? html`<span class="tkc"><${Tick} /></span><b>Free express shipping unlocked</b>`
         : html`<span>Add <b>${money(o.remaining)}</b> more for free express shipping</span><div class="bar"><i style=${'width:' + Math.min(100, Math.round(o.afterDiscount / FREE_SHIP_AT * 100)) + '%'}></i></div>`}</div>` : null}
@@ -461,7 +475,7 @@ function CheckoutPage({ sh, setSh, o, onSent }) {
     <details class="osum">
       <summary><span class="osum-k"><${Icon} name="bag" size=${18} />Your order<i>${count} item${count === 1 ? '' : 's'}</i></span><b>${money(o.total)} AUD</b><span class="osum-c"><${Icon} name="chev" size=${16} /></span></summary>
       <div class="osum-b">
-        <ul class="osum-l">${o.items.map(it => html`<li><span>${it.qty}× ${it.p.name}<small>${it.pack}</small></span><b>${money(it.amount)}</b></li>`)}</ul>
+        <ul class="osum-l">${o.items.map(it => html`<li><span>${it.qty}× ${it.p.name}<small>${it.show}</small></span><b>${money(it.amount)}</b></li>`)}</ul>
         <${OrderTotals} o=${o} sh=${sh} />
         <a class="linkbtn" href="#/order">Edit cart</a>
       </div>

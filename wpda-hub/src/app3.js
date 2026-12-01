@@ -87,7 +87,7 @@ function Builder({ st, set, items, act }) {
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(done, () => setCopied('Select and copy the link below'));
     else setCopied('Select and copy the link below');
   };
-  const share = () => { if (navigator.share) navigator.share({ title: 'Your protocol · WPDA', text: shareText, url: link }).catch(() => {}); else copy(); };
+  const share = () => { if (navigator.share) navigator.share({ title: 'Your protocol · optml', text: shareText, url: link }).catch(() => {}); else copy(); };
   return html`<section class="blk" id="build" aria-labelledby="h-build"><div class="wrap">
     <div class="sec-head"><h2 id="h-build">Build a protocol in three steps</h2>
       <p class="lead">Pick from the range or add anything that is not on the list, set weekly doses and titrations, then export a client-ready PDF or send a link with a built-in daily tracker.</p></div>
