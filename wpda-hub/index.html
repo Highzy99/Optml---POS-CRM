@@ -1894,9 +1894,12 @@ function computeOrder(sh, now) {
   const codes = parseCodes(DEFAULT_CODES);
   const rule = !SALE_ON && sh.code && codes[sh.code] ? codes[sh.code] : null;   // codes don't stack on sale prices
   const saleSaved = SALE_ON ? items.reduce((s, it) => s + Math.max(0, ((it.p.reg && it.p.reg[it.n]) || 0) * it.qty - it.amount), 0) : 0;
+  // Codes never discount wholesale 10-vial packs (standing rule); the POS works the discount out the same way.
+  const codeBase = items.reduce((s, it) => s + (it.n === 10 ? 0 : it.amount), 0);
   let discount = 0, codeNote = '', codeActive = false;
   if (rule) {
-    if (subtotal > 0 && subtotal >= rule.min) { discount = rule.fixed ? Math.min(rule.value, subtotal) : Math.round(subtotal * rule.value / 100); codeActive = true; codeNote = sh.code + ' applied: ' + (rule.fixed ? money(rule.value) : rule.value + '%') + ' off'; }
+    if (subtotal > 0 && codeBase === 0) codeNote = sh.code + " doesn't apply to 10-vial packs.";
+    else if (subtotal > 0 && subtotal >= rule.min) { discount = rule.fixed ? Math.min(rule.value, codeBase) : Math.round(codeBase * rule.value / 100); codeActive = true; codeNote = sh.code + ' applied: ' + (rule.fixed ? money(rule.value) : rule.value + '%') + ' off' + (codeBase < subtotal ? ' everything except 10-vial packs' : ''); }
     else codeNote = sh.code + ' works on orders over ' + money(rule.min) + '. Add ' + money(rule.min - subtotal) + ' more.';
   }
   const afterDiscount = Math.max(0, subtotal - discount);

@@ -48,7 +48,7 @@ declare
   v_codes jsonb := coalesce((select value from public.settings where key='web_codes'), '{"OPTML10":10,"OPTML20":20,"OPTML25":25,"OPTML50":50}'::jsonb);
   it jsonb; v_out jsonb := '[]'::jsonb; v_sub numeric := 0; v_ok boolean := true; v_note text := '';
   v_pack int; v_qty int; v_line numeric; v_amount numeric; pr record;
-  v_pct numeric; v_disc numeric := 0; v_after numeric; v_ship numeric; v_total numeric;
+  v_pct numeric; v_disc numeric := 0; v_after numeric; v_ship numeric; v_total numeric; v_sub10 numeric := 0;
   v_client_total numeric; ex record; v_id text; n int; v_payid text; v_token uuid;
 begin
   if v_ref !~ '^OPT-[A-Z0-9]{4,10}$' then return jsonb_build_object('ok',false,'error','bad_ref'); end if;
@@ -73,17 +73,17 @@ begin
     if pr.id is null or pr.price is null or (v_pack = 10 and not v_wholesale) then
       v_ok := false; v_line := null; v_note := v_note || coalesce(it->>'name','?') || case when pr.id is null then ' isn''t on your list. ' else ' has no ' || v_pack || '-pack price. ' end;
     else
-      v_line := pr.price * v_qty; v_sub := v_sub + v_line;
+      v_line := pr.price * v_qty; v_sub := v_sub + v_line; if v_pack = 10 then v_sub10 := v_sub10 + v_line; end if;
       if abs(v_line - v_amount) > 0.5 then v_ok := false; v_note := v_note || pr.name || ' was $' || v_amount || ', your list says $' || v_line || '. '; end if;
     end if;
     v_out := v_out || jsonb_build_array(jsonb_build_object('sku',left(coalesce(it->>'sku',''),12),'name',left(coalesce(it->>'name',''),80),'pack',v_pack,'qty',v_qty,'amount',v_amount,'product_id',pr.id,'list_amount',v_line));
   end loop;
 
-  -- discount code, shipping, total (same rules as the price list)
+  -- discount code, shipping, total (same rules as the price list). Codes never discount wholesale 10-packs.
   if v_code <> '' then
     v_pct := (v_codes->>v_code)::numeric;
     if v_pct is null then v_ok := false; v_note := v_note || 'Code ' || v_code || ' isn''t a valid code. ';
-    else v_disc := round(v_sub * v_pct / 100); end if;
+    else v_disc := round((v_sub - v_sub10) * v_pct / 100); end if;
   end if;
   v_after := greatest(0, v_sub - v_disc);
   v_ship := case when v_country = 'NZ' then (case when p->>'nz_ship' = 'express' then 25 else 20 end) when v_after >= 200 then 0 else 15 end;
