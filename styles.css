@@ -45,10 +45,19 @@ h1,h2,h3{font-weight:400}
 .sec .act{font-family:var(--sans);font-style:normal;font-size:13px;color:var(--go);font-weight:500}
 
 /* ---------- bottom nav ---------- */
-#nav{position:fixed;left:0;right:0;bottom:0;height:calc(var(--nav-h) + var(--safe-b));padding-bottom:var(--safe-b);background:rgba(255,255,255,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--rule);display:none;z-index:90}
+#nav{position:fixed;left:0;right:0;bottom:0;height:calc(var(--nav-h) + var(--safe-b));padding-bottom:var(--safe-b);background:var(--paper-2);border-top:1px solid var(--rule);display:none;z-index:90}
 #nav.on{display:grid;grid-template-columns:1fr 1fr 1.3fr 1fr 1fr}
 @media(max-width:899px){html.typing #nav{display:none!important}
-  #nav::after{content:'';position:absolute;left:0;right:0;top:100%;height:140px;background:var(--paper-2);pointer-events:none}}   /* out of the way while the keyboard is up; see Viewport in app.js */
+  #nav::after{content:'';position:absolute;left:0;right:0;top:100%;height:140px;background:var(--paper-2);pointer-events:none}}
+@media(max-width:899px){   /* while typing on a phone: room to bring any sheet field up top, and drawers sit at the top instead of under the keyboard */
+  html.typing .sheet-b{padding-bottom:60vh}
+  html.typing .drawer-bg{align-items:flex-start;padding-top:calc(var(--safe-t) + 10px)}
+  html.typing .drawer{border-radius:20px;max-height:56vh;animation:none}
+}
+/* the phone says the screen has slid away from the page: move everything fixed by that much (Viewport in app.js sets these) */
+html.vv-adrift #nav,html.vv-adrift #toast{translate:0 var(--vv-drift,0px)}
+html.vv-adrift #more-btn,html.vv-adrift #search-btn{translate:0 var(--vv-top,0px)}
+html.vv-adrift .sheet,html.vv-adrift .drawer-bg{top:var(--vv-top,0px);bottom:calc(0px - var(--vv-drift,0px))}   /* out of the way while the keyboard is up; see Viewport in app.js */
 .nb{background:none;border:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--ink-3);font-size:10px;font-weight:500;letter-spacing:.02em;position:relative}
 .nb svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .nb.on{color:var(--ink)}
@@ -318,6 +327,7 @@ kbd{font-family:var(--mono);font-size:11px;background:var(--paper-3);border:1px 
 /* ---------- auth ---------- */
 #auth{display:none;min-height:100vh;align-items:center;justify-content:center;padding:24px}
 #auth.on{display:flex}
+@media(max-width:899px){#auth.on{align-items:flex-start;padding-top:max(28px,calc(var(--safe-t) + 7vh))}}   /* sign-in fields high on a phone, clear of the keyboard, so iOS never has to slide the page */
 .authbox{width:100%;max-width:400px}
 .authbox h1{font-family:var(--serif);font-size:44px;letter-spacing:-.02em;line-height:1}
 .authbox h1 em{font-style:italic;color:var(--go)}

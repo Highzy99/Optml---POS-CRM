@@ -317,34 +317,69 @@ const Nav = {
   sync(state,txt){ [['sync','sync-t'],['sync-home','sync-home-t']].forEach(([a,b])=>{ const s=$(a); if(!s) return; s.className='sync '+state; $(b).textContent=txt; }); },
 };
 // ---- iPhone keyboard vs the fixed bars ----
-// iOS can leave fixed things (the bottom nav, the ⋯ button, an open sheet) floating out of place once the keyboard closes,
-// most often when the field you were typing in disappears (signing in, closing a sheet) or you come back from another app.
-// The nav hides while you type; when typing ends, the screen resizes or the app comes back, everything fixed is laid out again.
+// iOS (26 especially, and installed web apps before it) can leave fixed things (the bottom nav, the ⋯ and search buttons, an
+// open sheet) out of place once the keyboard closes: floating mid-screen, or gone off the top. It's a system bug with no single
+// cure, so this does everything that's been reported to help, and records what the phone says so the next step isn't a guess:
+//  - the nav hides while you type, and the keyboard is put away before the screen changes under it
+//  - when typing ends or the app comes back: the fixed bars are laid out again, the page itself is re-measured (the fix for
+//    the installed-app viewport that stays short), and the scroll is nudged a pixel and back
+//  - if the phone admits the screen has slid away from the page (visualViewport drift), the bars are moved by that amount
+//  - the fixed bars carry no blur: a blurred fixed layer is what iOS strands
 const Viewport = (()=>{
-  const root=document.documentElement; let timer=null, vvTimer=null, lastScroll=0;
-  window.addEventListener('scroll',()=>{ lastScroll=Date.now(); },{passive:true});
+  const root=document.documentElement, vv=window.visualViewport||null;
+  const ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  let timer=null, vvTimer=null, lastScroll=0, raf=0, watch=false, maxVH=window.innerHeight;
   const isField=el=>!!el&&(el.tagName==='TEXTAREA'||el.isContentEditable||(el.tagName==='INPUT'&&!/^(checkbox|radio|file|button|submit|reset|range|color|date|month|week|time|datetime-local)$/i.test(el.type||'text')));
   const typing=()=>{ const el=document.activeElement; return isField(el)&&el.getClientRects().length>0; };   // a hidden field isn't being typed in
+  // -- what the phone reports (sizes and bar positions only), sent to client_diag a batch at a time
+  const log=[]; let lastFlush=0, flushes=0;
+  const snap=ev=>{ if(!ios) return; const nav=$('nav'), mb=$('more-btn'); const r=nav?nav.getBoundingClientRect():{top:0,bottom:0};
+    log.push({t:new Date().toISOString().slice(11,23),ev,ih:window.innerHeight,max:maxVH,sh:screen.height,dh:root.clientHeight,vh:vv?Math.round(vv.height):null,vt:vv?Math.round(vv.offsetTop):null,pt:vv?Math.round(vv.pageTop):null,sc:vv?Math.round(vv.scale*100)/100:null,sy:Math.round(window.scrollY),nt:Math.round(r.top),nb:Math.round(r.bottom),mt:mb?Math.round(mb.getBoundingClientRect().top):null,scr:typeof Nav==='object'?Nav.cur:'',sheet:!!document.querySelector('.sheet.on'),adrift:root.classList.contains('vv-adrift')});
+    if(log.length>40) log.shift(); };
+  const flush=force=>{ if(!ios||!log.length||flushes>=40||Store.mode!=='cloud'||!Store.sb) return; if(!force&&Date.now()-lastFlush<20000) return; lastFlush=Date.now(); flushes++;
+    const rows=log.splice(0); const mm=q=>{ try{ return matchMedia(q).matches; }catch(e){ return null; } };
+    const meta={v:3,sa:!!navigator.standalone||mm('(display-mode: standalone)'),rm:mm('(prefers-reduced-motion: reduce)'),ua:(navigator.userAgent.match(/OS [\d_]+|Version\/[\d.]+/g)||[]).join(' '),dpr:window.devicePixelRatio};
+    try{ Store.sb.from('client_diag').insert({kind:'vv',data:{meta,rows}}).then(()=>{},()=>{}); }catch(e){} };
+  // -- move the fixed bars by however far the phone says the screen has slid from the page (zero when all is well)
+  const sync=()=>{ let top=0, bot=0;
+    if(vv&&!typing()&&Math.abs((vv.scale||1)-1)<0.01){ top=Math.max(0,Math.round(vv.offsetTop)); bot=Math.max(0,Math.round(vv.offsetTop+vv.height-window.innerHeight)); if(top<2) top=0; if(bot<2) bot=0; }
+    if(top||bot){ root.style.setProperty('--vv-top',top+'px'); root.style.setProperty('--vv-drift',bot+'px'); root.classList.add('vv-adrift'); }
+    else if(root.classList.contains('vv-adrift')){ root.classList.remove('vv-adrift'); root.style.removeProperty('--vv-top'); root.style.removeProperty('--vv-drift'); } };
+  const syncSoon=()=>{ if(raf) return; raf=requestAnimationFrame(()=>{ raf=0; sync(); }); };
+  window.addEventListener('scroll',()=>{ lastScroll=Date.now(); syncSoon(); if(watch){ watch=false; setTimeout(()=>{ snap('scroll'); flush(); },350); } },{passive:true});
+  window.addEventListener('resize',()=>{ maxVH=Math.max(maxVH,window.innerHeight); syncSoon(); });
   // a one-pixel scroll and back makes iOS line the screen up with the page again; never while a finger is scrolling
   const nudge=(tries=0)=>{ if(Date.now()-lastScroll<250&&tries<6){ setTimeout(()=>nudge(tries+1),300); return; }
     const x=window.scrollX, y=window.scrollY, max=document.documentElement.scrollHeight-window.innerHeight;
     if(max>0){ window.scrollTo(x, y<max?y+1:y-1); requestAnimationFrame(()=>window.scrollTo(x,y)); } };
+  // hide-and-show of the whole page makes an installed iPhone app measure its screen again; the page stays where it was scrolled
+  const remeasure=()=>{ const app=$('app'); if(!ios||!app||!app.classList.contains('on')||Date.now()-lastScroll<250) return;
+    const x=window.scrollX, y=window.scrollY; app.style.display='none'; void app.offsetHeight; app.style.display=''; void app.offsetHeight; window.scrollTo(x,y); };
   const relay=withNudge=>{
-    document.querySelectorAll('#nav, #more-btn').forEach(el=>{ const d=el.style.display; el.style.display='none'; void el.offsetHeight; el.style.display=d; });
+    document.querySelectorAll('#nav, #more-btn, #search-btn').forEach(el=>{ const d=el.style.display; el.style.display='none'; void el.offsetHeight; el.style.display=d; });
     document.querySelectorAll('.sheet.on, .drawer-bg.on').forEach(el=>{ const t=el.style.transform; el.style.transform='translateZ(0)'; void el.offsetHeight; el.style.transform=t; });   // keeps their scroll position
-    if(withNudge) nudge();
+    if(withNudge){ remeasure(); nudge(); }
+    sync();
   };
-  const settle=(ms=350)=>{ clearTimeout(timer); timer=setTimeout(()=>{ if(typing()) return; root.classList.remove('typing'); relay(true); }, ms); };
-  document.addEventListener('focusin',e=>{ if(isField(e.target)){ clearTimeout(timer); root.classList.add('typing'); } });
+  const settle=(ms=350)=>{ clearTimeout(timer); timer=setTimeout(()=>{ if(typing()) return; root.classList.remove('typing'); snap('blur'); relay(true);
+    setTimeout(()=>{ if(typing()) return; sync(); snap('healed'); watch=true; flush(); },500); }, ms); };
+  // The surest cure is not to set the bug off: it starts when iOS has to slide the page to show a field the keyboard would
+  // cover. So the moment a field in a sheet or drawer is focused it's brought up to the top part of the screen (drawers move
+  // to the top while typing, sheets get room to scroll: see html.typing in styles.css), where nothing needs sliding.
+  const lift=el=>{ const sc=el.closest('.sheet-b, .drawer'); if(!sc) return; const r=el.getBoundingClientRect(), s=sc.getBoundingClientRect();
+    const want=s.top+Math.min(120,s.height*0.25); if(r.top>want+24) sc.scrollTop+=r.top-want; };
+  document.addEventListener('focusin',e=>{ if(isField(e.target)){ clearTimeout(timer); root.classList.add('typing'); sync(); if(ios||matchMedia('(pointer: coarse)').matches) lift(e.target); } });
   document.addEventListener('focusout',()=>settle());
   // a field that vanishes while focused never reports losing focus on iPhone: catch it on the next touch
   document.addEventListener('touchend',()=>{ if(root.classList.contains('typing')&&!typing()) settle(60); },{passive:true});
-  if(window.visualViewport) window.visualViewport.addEventListener('resize',()=>{
-    if(root.classList.contains('typing')){ if(!typing()) settle(); return; }
-    clearTimeout(vvTimer); vvTimer=setTimeout(()=>relay(false),200);   // the browser's own bars resizing: no scroll nudge mid-swipe
-  });
+  if(vv){ vv.addEventListener('scroll',syncSoon);
+    vv.addEventListener('resize',()=>{ syncSoon();
+      if(root.classList.contains('typing')){ if(!typing()) settle(); return; }
+      clearTimeout(vvTimer); vvTimer=setTimeout(()=>relay(false),200);   // the browser's own bars resizing: no re-measure or nudge mid-swipe
+    }); }
   window.addEventListener('pageshow',()=>settle(0));
-  document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') settle(150); });
+  window.addEventListener('pagehide',()=>flush(true));
+  document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') settle(150); else flush(true); });
   window.addEventListener('orientationchange',()=>setTimeout(()=>relay(true),300));
   return { settle,
     // put the keyboard away properly before the screen changes under it
@@ -553,7 +588,7 @@ const Account = {
   // change your own password, then sign out every other phone using this login
   async changePw(){ if(Store.mode!=='cloud') return toast('Cloud only','err'); const p1=$('st-pw1').value, p2=$('st-pw2').value;
     if(p1.length<8) return toast('At least 8 characters','err'); if(p1!==p2) return toast('Passwords don’t match','err');
-    const b=$('st-pw-btn'); b.disabled=true; b.textContent='Saving…';
+    Viewport.blur(); const b=$('st-pw-btn'); b.disabled=true; b.textContent='Saving…';
     const {error}=await Store.sb.auth.updateUser({password:p1});
     if(error){ b.disabled=false; b.textContent='Change password & sign out other phones'; return toast(error.message,'err',5000); }
     const r=await Store.sb.auth.signOut({scope:'others'}); $('st-pw1').value=''; $('st-pw2').value=''; b.disabled=false; b.textContent='Change password & sign out other phones';
