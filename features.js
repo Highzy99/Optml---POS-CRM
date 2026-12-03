@@ -40,6 +40,7 @@ const INTEL_DEFAULTS={
   web_template:"Hey {first_name}! Thanks for your order {ref} 😊\n\n{items}\n\nTotal: {total}\n\nPayID: {payid}\nReference: {ref}\n\nAs soon as payment comes through I'll get it packed and sent 📦",
   web_paid_template:"Thanks {first_name}! Payment received for {ref} ✅\n\n{items}\n\nI'll get it packed and sent out, and you'll get your tracking as soon as it's dropped at the post office 📦",
   web_left_template:"Hey {first_name}! I saw you started an order on the price list 😊\n\n{items}\n\nTotal: {total}\n\nWant me to lock it in for you? Happy to answer any questions too.",
+  paid_sms_template:"Hi {first_name}! Payment received for your order {ref} ✅ Thank you!\n\nI'll send your order out shortly with tracking 📦",
 };
 const Intel={
   cfg(){ const o={...INTEL_DEFAULTS}; Object.entries(Store.get('intel')||{}).forEach(([k,v])=>{ if(v!==''&&v!=null) o[k]=v; }); ['cycle_days','lead_days','target_days','month_target'].forEach(k=>o[k]=+o[k]||0); o.cycle_days=o.cycle_days||30; o.lead_days=o.lead_days||14; o.target_days=o.target_days||45; return o; },
@@ -319,12 +320,12 @@ const IntelUI={
       <div class="g2">${nf('st-in-target','Monthly revenue target $','e.g. 8000')}<div class="f"><label>Your PayID</label><input class="in" id="st-in-payid" inputmode="tel"></div></div>
       <div class="g3">${nf('st-in-cycle','Days 1 vial lasts','30')}${nf('st-in-lead','Supplier days','14')}${nf('st-in-tgt','Shelf days','45')}</div>
       <div class="hint" style="margin-top:0">Radar: once someone has ordered twice it uses their own gap; before that it guesses days per vial × vials in their last order. Restock: covers the supplier's delivery time plus the days you want on the shelf, in 10-packs.</div>
-      ${ta('st-in-nudge','Reorder nudge (due now)',4)}${ta('st-in-winback','Win-back (slipping / lapsed)',4)}${ta('st-in-prospect','Never ordered',3)}${ta('st-in-remind','Payment reminder',4)}${ta('st-in-web','Web order reply — not paid yet',5)}${ta('st-in-webpaid','Web order reply — screenshot received',4)}${ta('st-in-webleft','Web order follow-up — left at checkout',4)}
-      <div class="hint">Tags: {first_name} {name} {product} {last_date} · payment reminder also {sale_no} {total} {payid} · web order reply {ref} {items} {total} {payid}</div></div></div>`);
+      ${ta('st-in-nudge','Reorder nudge (due now)',4)}${ta('st-in-winback','Win-back (slipping / lapsed)',4)}${ta('st-in-prospect','Never ordered',3)}${ta('st-in-remind','Payment reminder',4)}${ta('st-in-web','Web order reply — not paid yet',5)}${ta('st-in-webpaid','Web order reply — screenshot received',4)}${ta('st-in-webleft','Web order follow-up — left at checkout',4)}${ta('st-in-paidsms','Payment received SMS',3)}
+      <div class="hint">Tags: {first_name} {name} {product} {last_date} · payment reminder also {sale_no} {total} {payid} · web order reply {ref} {items} {total} {payid} · payment received SMS {ref} {sale_no} {total} {items}</div></div></div>`);
   },
-  fillSettings(){ const c=Intel.cfg(); const set=(id,v)=>{ const e=$(id); if(e) e.value=v??''; }; set('st-in-target',c.month_target||''); set('st-in-payid',c.payid); set('st-in-cycle',c.cycle_days); set('st-in-lead',c.lead_days); set('st-in-tgt',c.target_days); set('st-in-nudge',c.nudge_template); set('st-in-winback',c.winback_template); set('st-in-prospect',c.prospect_template); set('st-in-remind',c.remind_template); set('st-in-web',c.web_template); set('st-in-webpaid',c.web_paid_template); set('st-in-webleft',c.web_left_template); },
+  fillSettings(){ const c=Intel.cfg(); const set=(id,v)=>{ const e=$(id); if(e) e.value=v??''; }; set('st-in-target',c.month_target||''); set('st-in-payid',c.payid); set('st-in-cycle',c.cycle_days); set('st-in-lead',c.lead_days); set('st-in-tgt',c.target_days); set('st-in-nudge',c.nudge_template); set('st-in-winback',c.winback_template); set('st-in-prospect',c.prospect_template); set('st-in-remind',c.remind_template); set('st-in-web',c.web_template); set('st-in-webpaid',c.web_paid_template); set('st-in-webleft',c.web_left_template); set('st-in-paidsms',c.paid_sms_template); },
   async saveSettings(){ if(!$('st-in-cycle')) return; const g=id=>$(id).value; const n=(id,old)=>{ const v=g(id).trim(); return v===''||isNaN(+v)?old:+v; }; const c=Intel.cfg();
-    await Store.setSetting('intel',{month_target:n('st-in-target',0),payid:g('st-in-payid').trim(),cycle_days:n('st-in-cycle',c.cycle_days),lead_days:n('st-in-lead',c.lead_days),target_days:n('st-in-tgt',c.target_days),nudge_template:g('st-in-nudge'),winback_template:g('st-in-winback'),prospect_template:g('st-in-prospect'),remind_template:g('st-in-remind'),...($('st-in-web')?{web_template:g('st-in-web'),web_paid_template:g('st-in-webpaid')}:{}),...($('st-in-webleft')?{web_left_template:g('st-in-webleft')}:{})}); },
+    await Store.setSetting('intel',{month_target:n('st-in-target',0),payid:g('st-in-payid').trim(),cycle_days:n('st-in-cycle',c.cycle_days),lead_days:n('st-in-lead',c.lead_days),target_days:n('st-in-tgt',c.target_days),nudge_template:g('st-in-nudge'),winback_template:g('st-in-winback'),prospect_template:g('st-in-prospect'),remind_template:g('st-in-remind'),...($('st-in-web')?{web_template:g('st-in-web'),web_paid_template:g('st-in-webpaid')}:{}),...($('st-in-webleft')?{web_left_template:g('st-in-webleft')}:{}),...($('st-in-paidsms')?{paid_sms_template:g('st-in-paidsms')}:{})}); },
   radarBanner(){ const el=$('cust-radar'); if(!el) return; if(App.courier){ el.innerHTML=''; return; } const R=Radar.all(); const due=R.filter(p=>Radar.inSeg(p,'due')).length, slip=R.filter(p=>p.st==='slipping').length, lap=R.filter(p=>p.st==='lapsed').length;
     el.innerHTML=`<div class="card tap" onclick="Radar.open()" style="cursor:pointer;margin-bottom:12px"><div class="pad" style="display:flex;align-items:center;gap:12px"><div class="ic" style="width:38px;height:38px;border-radius:12px;background:var(--go-soft);color:var(--go);display:flex;align-items:center;justify-content:center;font-size:18px">↻</div><div style="flex:1;min-width:0"><div style="font-weight:500">Reorder radar</div><div class="hint" style="margin:2px 0 0">${due?`<b style="color:var(--amber)">${due} due now</b>`:'Nobody due'} · ${slip} slipping · ${lap} lapsed</div></div><span class="chev">›</span></div></div>`; },
 };
@@ -426,3 +427,30 @@ const WebOrders={
     const sale=[...Store.cache.sales].sort((a,b)=>(b.created_at||'')>(a.created_at||'')?1:-1)[0];
     w.status='accepted'; w.sale_id=sale?sale.id:null; try{ await Store.upsert('web_orders',{id:w.id,status:'accepted',sale_id:w.sale_id}); }catch(e){} WebOrders.render(); };
 })();
+
+// ============================================================
+// PAYMENT RECEIVED SMS — on a paid order that's being posted: opens Messages with the text filled in
+// (wording in Settings → Insights & nudges). When it was opened is remembered on this device only.
+// ============================================================
+const PaidSms={
+  KEY:'optml-paid-sms',
+  log(){ try{ const v=JSON.parse(localStorage.getItem(this.KEY)||'{}'); return v&&typeof v==='object'?v:{}; }catch(e){ return {}; } },
+  sent(id){ return this.log()[id]||''; },
+  show(s){ return !App.courier&&!!(s&&(s.customer||{}).phone)&&s.fulfilment!=='Walk-in'&&['Paid','Sent to Courier'].includes(s.status); },
+  // the reference the customer knows: their price list order number, otherwise the sale number
+  ref(s){ const w=(Store.cache.web_orders||[]).find(x=>x.sale_id===s.id); return w&&w.ref?w.ref:'#'+s.sale_no; },
+  text(s){ const c=s.customer||{}; return Intel.fill(Intel.cfg().paid_sms_template,{first_name:firstName(c.name),name:c.name||'',ref:this.ref(s),sale_no:s.sale_no,total:money(s.total),items:(s.items||[]).map(i=>`${i.count}× ${i.name}${i.pack_qty>1?` (${i.pack_qty}-pack)`:''}`).join('\n')}); },
+  // iPhone, iPad and Mac Messages take the text after "&body=", everything else after "?body="
+  link(phone,text){ const n=String(phone||'').replace(/[^\d+]/g,''); const apple=/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent); return 'sms:'+n+(apple?'&':'?')+'body='+encodeURIComponent(text); },
+  open(id){ const s=Store.cache.sales.find(x=>x.id===id); if(!s) return; const ph=(s.customer||{}).phone; if(!ph){ toast('No phone number on this order','err'); return; }
+    const text=this.text(s); copyText(text);
+    const a=document.createElement('a'); a.href=this.link(ph,text); document.body.appendChild(a); a.click(); a.remove();
+    const L=this.log(); L[id]=new Date().toISOString(); try{ localStorage.setItem(this.KEY,JSON.stringify(L)); }catch(e){}
+    toast('Opening Messages · text copied too','ok',3000); setTimeout(()=>Sales.refresh(id),600); },
+  note(s){ const t=this.sent(s.id); return t?`<div class="hint" style="margin:6px 0 0">Payment SMS opened ${new Date(t).toLocaleString('en-AU',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})} on this device</div>`:''; },
+};
+
+// ============================================================
+// PAYMENT LINK — opens the price list in payment link mode: build their order there and send it as a link
+// ============================================================
+const PayLink={ URL:'https://stayoptml.vercel.app/?send', open(){ if(!App.ownerOnly()) return; window.open(this.URL,'_blank','noopener'); } };
