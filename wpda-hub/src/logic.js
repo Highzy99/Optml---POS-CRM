@@ -30,6 +30,17 @@ const SITES = ['SubQ · abdomen', 'SubQ · outer thigh', 'SubQ · near the injur
 
 const ORAL_IDS = ['slu', 'bpcarg', 'enclo'];
 
+// A compound added by hand is a vial to mix, or capsules or tablets to swallow (model.form: '', 'caps', 'tabs').
+const ORAL_WORD = { caps: 'capsule', tabs: 'tablet' };
+const oralWord = m => (m && ORAL_WORD[m.form]) || null;
+const capFirst = s => String(s).replace(/^./, c => c.toUpperCase());
+// "2 capsules", "1 tablet", "½ tablet", "1½ tablets"
+function countText(n, word) {
+  if (!(n > 0)) return '—';
+  const whole = Math.floor(n + 1e-9), half = Math.abs(n - whole - 0.5) < 1e-9;
+  return (half ? (whole || '') + '½' : trimNum(n, 2)) + ' ' + word + (n > 1 + 1e-9 ? 's' : '');
+}
+
 function num(s) {
   if (s === null || s === undefined) return null;
   let t = String(s).replace(/\s/g, '');
@@ -55,6 +66,12 @@ function fmtAmt(v, u) {
   if (u === 'iu') return Math.round(v).toLocaleString('en-AU') + 'IU';
   if (v > 0 && v < 0.1) return trimNum(v * 1000, 1) + 'mcg';
   return trimNum(v, 3) + 'mg';
+}
+// Capsule strengths can be entered in mcg; those stay in mcg until they reach a full milligram.
+function fmtDose(v, u) {
+  if (u !== 'mcg') return fmtAmt(v, u);
+  if (v === null || v === undefined || !isFinite(v)) return '—';
+  return v >= 1000 ? trimNum(v / 1000, 3) + 'mg' : trimNum(v, 1) + 'mcg';
 }
 
 function drawText(units) {
@@ -160,6 +177,8 @@ function listedSteps(p, idx) {
 // ---------- Custom ladder ----------
 
 function computeLadder(m) {
+  const word = oralWord(m);
+  if (word) return computeOralLadder(m, word);
   const unit = m.unit === 'iu' ? 'iu' : 'mg';
   const vial = num(m.vial), water = num(m.water);
   const perMl = vial > 0 && water > 0 ? vial / water : null;
@@ -170,6 +189,9 @@ function computeLadder(m) {
     const n = parseInt(s.weeks, 10);
     const per = weekly > 0 ? weekly / f.n : null;
     const units = per !== null && perMl ? per / perMl * 100 : null;
+    // What a week really uses is the doses the tracker schedules. Same as the weekly dose for every option
+    // except "every other day", which the tracker lays out as 4 doses a week, not 3.5.
+    const used = per !== null ? per * f.days.length * (f.perDay || 1) : null;
     let label, start = null, end = null;
     if (open) label = 'Then';
     else {
@@ -177,28 +199,98 @@ function computeLadder(m) {
       if (n > 0) { end = wk + n - 1; label = start === end ? 'Week ' + start : 'Weeks ' + start + '–' + end; wk += n; }
       else { label = 'Week ' + start + '+'; open = true; }
     }
-    if (n > 0 && weekly > 0) { total += n * weekly; for (let k = 0; k < n; k++) run.push(weekly); } else allDefined = false;
+    if (n > 0 && weekly > 0) { total += n * used; for (let k = 0; k < n; k++) run.push(used); } else allDefined = false;
     let warn = '';
     if (units !== null && units > 100) warn = 'More than one full 1ml syringe. Split it into two draws or use less bac water.';
     else if (units !== null && units > 0 && units < 2) warn = 'A very small draw is hard to measure. Add more bac water so each dose is bigger.';
     return {
-      i, label, start, end, freq: f, weekly, per, units,
+      i, label, start, end, freq: f, weekly, used, per, units,
       weeklyText: weekly > 0 ? fmtAmt(weekly, unit) + ' / week' : '—',
       perText: per !== null ? fmtAmt(per, unit) : '—',
       draw: drawText(units), warn,
-      vialWeeks: weekly > 0 && vial > 0 ? vial / weekly : null
+      vialWeeks: used > 0 && vial > 0 ? vial / used : null
     };
   });
   const firstW = rows.find(r => r.vialWeeks);
   const lastW = [...rows].reverse().find(r => r.vialWeeks);
+  const vialsNeeded = allDefined && vial > 0 && rows.length ? vialsForRun(run, vial) : null;
   return {
-    unit, vial, water, perMl, rows,
+    oral: false, word: 'vial', unit, vial, water, perMl, rows,
     conc: perMl ? fmtAmt(perMl, unit) + ' per ml · 10 units = ' + fmtAmt(perMl / 10, unit) : '',
-    vialsNeeded: allDefined && vial > 0 && rows.length ? vialsForRun(run, vial) : null,
+    vialsNeeded,
+    // true when the 4-week rule for a mixed vial adds vials on top of what the doses alone would take
+    shelf: vialsNeeded !== null && vialsNeeded > Math.ceil(total / vial - 1e-9),
     totalWeeks: allDefined ? wk - 1 : null,
     vialStart: firstW ? firstW.vialWeeks : null,
     vialTop: lastW ? lastW.vialWeeks : null
   };
+}
+
+// Capsules or tablets: each phase is "this many each time, this often". No mixing, no draw.
+function computeOralLadder(m, word) {
+  const unit = m.unit === 'iu' ? 'iu' : m.unit === 'mcg' ? 'mcg' : 'mg';
+  const each = num(m.vial);                                      // strength of one capsule or tablet
+  const bottle = num(m.bottle) > 0 ? Math.round(num(m.bottle)) : null;
+  let wk = 1, open = false, total = 0, allDefined = true;
+  const rows = (m.steps || []).map((s, i) => {
+    const f = FREQ[s.freq] || FREQ['7'];
+    const caps = num(s.caps);
+    const n = parseInt(s.weeks, 10);
+    const doses = f.days.length * (f.perDay || 1);                // doses the tracker schedules in a week
+    const perWeek = caps > 0 ? caps * doses : null;               // capsules a week
+    const per = caps > 0 && each > 0 ? caps * each : null;        // amount each time
+    let label, start = null, end = null;
+    if (open) label = 'Then';
+    else {
+      start = wk;
+      if (n > 0) { end = wk + n - 1; label = start === end ? 'Week ' + start : 'Weeks ' + start + '–' + end; wk += n; }
+      else { label = 'Week ' + start + '+'; open = true; }
+    }
+    if (n > 0 && caps > 0) total += n * perWeek; else allDefined = false;
+    const whole = Math.abs(caps - Math.round(caps)) < 1e-9, half = Math.abs(caps * 2 - Math.round(caps * 2)) < 1e-9;
+    let warn = '';
+    if (caps > 0 && word === 'capsule' && !whole) warn = 'A capsule cannot be split. Use a whole number, or a lower strength capsule.';
+    else if (caps > 0 && word === 'tablet' && !half) warn = 'Hard to measure. Use whole or half tablets.';
+    const weekly = per !== null ? per * doses : null;
+    return {
+      i, label, start, end, freq: f, caps, perWeek, weekly, used: weekly, per, units: null,
+      weeklyText: weekly !== null ? fmtDose(weekly, unit) + ' / week' : '—',
+      perText: per !== null ? fmtDose(per, unit) : '—',
+      draw: countText(caps, word), warn, vialWeeks: null
+    };
+  });
+  return {
+    oral: true, word, unit, vial: each, water: null, perMl: null, rows, conc: '', bottle,
+    strength: each > 0 ? fmtDose(each, unit) + ' per ' + word : '',
+    vialsNeeded: null, shelf: false,
+    capsNeeded: allDefined && rows.length ? Math.ceil(total - 1e-9) : null,
+    totalWeeks: allDefined ? wk - 1 : null,
+    vialStart: null, vialTop: null
+  };
+}
+
+// What a hand-set dose plan takes for its weeks. { big, rest, sub } once every phase has its weeks and a dose,
+// otherwise { hint } saying what is still missing.
+function ladderNeed(L) {
+  const s = n => n === 1 ? '' : 's';
+  const span = 'for ' + L.totalWeeks + ' week' + s(L.totalWeeks);
+  if (L.oral) {
+    const w = L.word, first = L.rows.find(r => r.perWeek > 0);
+    if (L.capsNeeded && L.totalWeeks) {
+      const b = L.bottle ? Math.ceil(L.capsNeeded / L.bottle) : 0, over = b * L.bottle - L.capsNeeded;
+      return { big: L.capsNeeded + ' ' + w + s(L.capsNeeded), rest: span, sub: b ? b + ' bottle' + s(b) + ' of ' + L.bottle + (over > 0 ? ', with ' + over + ' left over.' : '.') : '' };
+    }
+    return { hint: first ? countText(first.perWeek, w) + ' a week. Give every phase a number of weeks to see the total.' : 'Enter how many ' + w + 's each time to see how many this takes.' };
+  }
+  const cover = wks => wks < 1 ? 'less than a week' : 'about ' + weeksText(wks);
+  if (L.vialsNeeded && L.totalWeeks) {
+    const a = Math.min(L.vialStart, MIXED_WEEKS), z = Math.min(L.vialTop, MIXED_WEEKS);
+    return { big: L.vialsNeeded + ' vial' + s(L.vialsNeeded), rest: span,
+      sub: 'One vial covers ' + cover(a) + (Math.abs(z - a) > 0.4 ? ' at the starting dose and ' + cover(z) + ' at the top dose.' : ' at this dose.') + (L.shelf ? ' A mixed vial is used within 4 weeks, so what is left after that is not counted.' : '') };
+  }
+  const firstW = L.rows.find(r => r.vialWeeks);
+  if (!(L.vial > 0)) return { hint: 'Enter the vial strength to see how many vials this takes.' };
+  return { hint: firstW ? 'One vial covers ' + cover(Math.min(firstW.vialWeeks, MIXED_WEEKS)) + ' at this dose. Give every phase a number of weeks to see the total.' : 'Enter a weekly dose to see how many vials this takes.' };
 }
 
 function rowForWeekCustom(ladder, wk) {
@@ -258,8 +350,9 @@ function capsPerWeek(cell) {
 // are known for every week of it, how many vials (or bottles of capsules) the protocol takes.
 function protocolSupply(it) {
   const dur = parseDuration(it.duration);
-  const word = it.oral ? 'bottle' : 'vial';
-  const out = { dur, durText: it.duration || '', count: null, word, text: '', forText: '', line: it.duration || '', shelf: false };
+  // Counted in vials, in bottles (capsules from the range) or in single capsules or tablets (a compound added by hand).
+  const word = !it.oral ? 'vial' : (it.unitWord || 'bottle');
+  const out = { dur, durText: it.duration || '', count: null, word, label: capFirst(word) + 's needed', text: '', more: '', forText: '', line: it.duration || '', shelf: false };
   if (!dur) return out;
   const countFor = n => {
     const a = [];
@@ -269,6 +362,7 @@ function protocolSupply(it) {
       a.push(w);
     }
     const total = a.reduce((x, y) => x + y, 0);
+    if (it.oral && it.unitWord) return [Math.ceil(total - 1e-9), false];
     if (it.oral) return it.bottle > 0 ? [Math.max(1, Math.ceil(total / it.bottle - 1e-9)), false] : null;
     if (!(it.vialAmt > 0)) return null;
     const v = vialsForRun(a, it.vialAmt);
@@ -279,8 +373,9 @@ function protocolSupply(it) {
   out.count = [lo[0], hi[0]];
   out.shelf = lo[1] || hi[1];
   out.text = (lo[0] === hi[0] ? lo[0] : lo[0] + '–' + hi[0]) + ' ' + word + (hi[0] === 1 ? '' : 's');
+  if (it.oral && it.unitWord && it.bottle > 0) { const b = Math.ceil(hi[0] / it.bottle); out.more = b + (b === 1 ? ' bottle' : ' bottles') + ' of ' + it.bottle; }
   out.forText = dur.open ? 'for the first ' + dur.min + ' weeks' : '';
-  out.line = out.durText + ' · ' + out.text + (out.forText ? ' ' + out.forText : '');
+  out.line = out.durText + ' · ' + out.text + (out.more ? ' (' + out.more + ')' : '') + (out.forText ? ' ' + out.forText : '');
   return out;
 }
 

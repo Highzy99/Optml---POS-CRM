@@ -2,40 +2,59 @@
 
 function TitrationEditor({ m, onChange }) {
   const L = computeLadder(m);
+  const oral = L.oral, w = L.word;
   const unitLbl = m.unit === 'iu' ? 'IU' : 'mg';
   const setStep = (i, patch) => onChange({ steps: m.steps.map((s, j) => j === i ? Object.assign({}, s, patch) : s) });
-  const addStep = () => { const last = m.steps[m.steps.length - 1] || { weeks: '4', weekly: '', freq: '1' }; onChange({ steps: m.steps.concat([{ weeks: '4', weekly: last.weekly, freq: last.freq }]) }); };
+  const addStep = () => { const last = m.steps[m.steps.length - 1] || { weeks: '4', weekly: '', freq: oral ? '7' : '1' }; const next = { weeks: '4', weekly: last.weekly, freq: last.freq }; if (oral) next.caps = last.caps || '1'; onChange({ steps: m.steps.concat([next]) }); };
   const delStep = i => onChange({ steps: m.steps.filter((_, j) => j !== i) });
+  const need = ladderNeed(L);
   return html`<div class="stack g10">
-    <div class="row g8" style="justify-content:space-between"><div class="lbl">Titration · weekly dose by phase</div><span class="tiny muted">${L.totalWeeks ? L.totalWeeks + ' weeks planned' + (L.vialsNeeded ? ' · ' + L.vialsNeeded + ' vial' + (L.vialsNeeded === 1 ? '' : 's') : '') : 'Last phase ongoing'}</span></div>
+    <div class="row g8" style="justify-content:space-between"><div class="lbl">${oral ? 'Dose by phase' : 'Titration · weekly dose by phase'}</div><span class="tiny muted">${L.totalWeeks ? L.totalWeeks + ' week' + (L.totalWeeks === 1 ? '' : 's') + ' planned' : 'Last phase ongoing'}</span></div>
     ${m.steps.map((s, i) => { const r = L.rows[i]; return html`<div class="tstep">
       <div class="row g8"><b style="color:var(--ink);font-size:14px">Phase ${i + 1}</b><span class="tiny muted grow">${r ? r.label : ''}</span>
         ${m.steps.length > 1 ? html`<button type="button" class="iconbtn sm" aria-label=${'Remove phase ' + (i + 1)} onClick=${() => delStep(i)}><${Icon} name="close" size=${16} /></button>` : null}</div>
       <div class="tgrid">
         <label class="field"><span>Weeks</span><input class="input" inputmode="numeric" placeholder="Ongoing" value=${s.weeks} onInput=${e => setStep(i, { weeks: e.target.value.replace(/[^\d]/g, '') })} /></label>
-        <label class="field"><span>Weekly dose (${unitLbl})</span><input class="input" inputmode="decimal" placeholder=${m.unit === 'iu' ? '1500' : '2'} value=${s.weekly} onInput=${e => setStep(i, { weekly: e.target.value })} /></label>
+        ${oral ? html`<label class="field"><span>${capFirst(w)}s each time</span><input class="input" inputmode="decimal" placeholder="1" value=${s.caps === undefined ? '' : s.caps} onInput=${e => setStep(i, { caps: e.target.value })} /></label>`
+          : html`<label class="field"><span>Weekly dose (${unitLbl})</span><input class="input" inputmode="decimal" placeholder=${m.unit === 'iu' ? '1500' : '2'} value=${s.weekly} onInput=${e => setStep(i, { weekly: e.target.value })} /></label>`}
         <label class="field"><span>How often</span><select class="select" value=${s.freq} onChange=${e => setStep(i, { freq: e.target.value })}>${FREQS.map(f => html`<option value=${f.v}>${f.label}</option>`)}</select></label>
       </div>
-      ${r && r.units !== null ? html`<div class="row g12" style="align-items:center"><div class="out grow">${r.perText} per injection · draw <b>${r.draw}</b></div></div><${Syringe} units=${r.units} small />` : html`<div class="tiny muted">Enter a weekly dose to see the draw.</div>`}
+      ${oral ? (r && r.caps > 0 ? html`<div class="out">${r.perText !== '—' ? html`<b>${r.perText}</b> each time · ` : null}${countText(r.perWeek, w)} a week</div>` : html`<div class="tiny muted">Enter how many ${w}s each time.</div>`)
+        : (r && r.units !== null ? html`<div class="row g12" style="align-items:center"><div class="out grow">${r.perText} per injection · draw <b>${r.draw}</b></div></div><${Syringe} units=${r.units} small />` : html`<div class="tiny muted">Enter a weekly dose to see the draw.</div>`)}
       ${r && r.warn ? html`<div class="warn">${r.warn}</div>` : null}
     </div>`; })}
     <div><button type="button" class="btn outline sm" onClick=${addStep}><${Icon} name="plus" size=${16} /> Add phase</button></div>
+    ${need.big ? html`<div class="need" role="status"><div><b>${need.big}</b> ${need.rest}</div>${need.sub ? html`<span>${need.sub}</span>` : null}</div>` : html`<div class="need off"><span>${need.hint}</span></div>`}
   </div>`;
 }
 
 function ModelFields({ m, onChange, isCustom }) {
   const wNum = num(m.water);
+  const L = computeLadder(m);
+  const oral = L.oral, w = L.word;
+  const form = oral ? m.form : 'vial';
+  const setForm = f => {
+    if (f === form) return;
+    if (f === 'vial') return onChange({ form: '', unit: m.unit === 'mcg' ? 'mg' : m.unit });
+    // First time away from a vial, each phase starts at one a day; a count already typed is kept.
+    onChange({ form: f, when: m.when === 'weekly' ? 'any' : m.when, steps: m.steps.map(s => s.caps !== undefined && s.caps !== '' ? s : Object.assign({}, s, { caps: '1', freq: num(s.weekly) > 0 ? s.freq : '7' })) });
+  };
   return html`<div class="stack g16">
-    ${isCustom ? html`<label class="field"><span>Compound name</span><input class="input" placeholder="e.g. Ipamorelin 5mg" value=${m.name} onInput=${e => onChange({ name: e.target.value })} /></label>` : null}
+    ${isCustom ? html`<label class="field"><span>Compound name</span><input class="input" placeholder="e.g. Ipamorelin 5mg" value=${m.name} onInput=${e => onChange({ name: e.target.value })} /></label>
+      <div class="field"><span>Comes as</span><div class="seg full" role="group" aria-label="Comes as">${[['vial', 'Vial'], ['caps', 'Capsules'], ['tabs', 'Tablets']].map(o => html`<button type="button" aria-pressed=${String(form === o[0])} onClick=${() => setForm(o[0])}>${o[1]}</button>`)}</div></div>` : null}
     <div class="fgrid">
+      ${oral ? html`
+      <div class="field"><span>Strength per ${w}</span><div class="row g8"><input class="input grow" inputmode="decimal" aria-label=${'Strength per ' + w} value=${m.vial} onInput=${e => onChange({ vial: e.target.value })} />
+        <select class="select" style="width:96px" aria-label="Unit" value=${m.unit} onChange=${e => onChange({ unit: e.target.value })}><option value="mg">mg</option><option value="mcg">mcg</option><option value="iu">IU</option></select></div></div>
+      <label class="field"><span>${capFirst(w)}s per bottle (optional)</span><input class="input" inputmode="numeric" placeholder="e.g. 60" value=${m.bottle || ''} onInput=${e => onChange({ bottle: e.target.value.replace(/[^\d]/g, '') })} /></label>` : html`
       <div class="field"><span>Vial strength</span><div class="row g8"><input class="input grow" inputmode="decimal" aria-label="Vial strength" value=${m.vial} onInput=${e => onChange({ vial: e.target.value })} />
         <select class="select" style="width:96px" aria-label="Unit" value=${m.unit} onChange=${e => onChange({ unit: e.target.value })}><option value="mg">mg</option><option value="iu">IU</option></select></div></div>
       <div class="field"><span>Bac water added (ml)</span><div class="row g6 wrapx">${BAC_OPTIONS.map(v => html`<button type="button" class="pill" aria-pressed=${String(wNum === v)} onClick=${() => onChange({ water: String(v) })}>${v}ml</button>`)}
-        <input class="input" style="width:84px" inputmode="decimal" aria-label="Other water volume (ml)" value=${m.water} onInput=${e => onChange({ water: e.target.value })} /></div></div>
-      <label class="field"><span>Time of day</span><select class="select" value=${m.when} onChange=${e => onChange({ when: e.target.value })}>${WHENS.map(w => html`<option value=${w[0]}>${w[1]}</option>`)}</select></label>
-      <label class="field"><span>Injection site</span><select class="select" value=${m.site} onChange=${e => onChange({ site: e.target.value })}>${SITES.map(s => html`<option value=${s}>${s}</option>`)}</select></label>
+        <input class="input" style="width:84px" inputmode="decimal" aria-label="Other water volume (ml)" value=${m.water} onInput=${e => onChange({ water: e.target.value })} /></div></div>`}
+      <label class="field"><span>Time of day</span><select class="select" value=${m.when} onChange=${e => onChange({ when: e.target.value })}>${WHENS.filter(x => !oral || x[0] !== 'weekly').map(x => html`<option value=${x[0]}>${x[1]}</option>`)}</select></label>
+      ${oral ? null : html`<label class="field"><span>Injection site</span><select class="select" value=${m.site} onChange=${e => onChange({ site: e.target.value })}>${SITES.map(x => html`<option value=${x}>${x}</option>`)}</select></label>`}
     </div>
-    ${computeLadder(m).conc ? html`<div class="okbox">${fmtAmt(num(m.vial), m.unit === 'iu' ? 'iu' : 'mg')} + ${m.water}ml water = <b>${computeLadder(m).conc}</b></div>` : null}
+    ${!oral && L.conc ? html`<div class="okbox">${fmtAmt(num(m.vial), m.unit === 'iu' ? 'iu' : 'mg')} + ${m.water}ml water = <b>${L.conc}</b></div>` : null}
     <${TitrationEditor} m=${m} onChange=${onChange} />
   </div>`;
 }
@@ -44,7 +63,7 @@ function ItemEditor({ it, st, set, act }) {
   const open = st.openItem === it.key;
   const p = it.p;
   const w1 = it.week(1) || {};
-  const summary = [it.vial && (it.vialLabel === 'Vial' ? it.vial + ' vial' : it.vial), it.water ? trimNum(it.water, 2) + 'ml water' : null, w1.dose && w1.dose !== '—' ? 'starts ' + w1.dose + (unitsOf(w1.draw) !== null ? ' → draw ' + String(w1.draw).split(' · ')[0] : '') : null].filter(Boolean).join(' · ');
+  const summary = [it.vial && (it.vialLabel === 'Vial' ? it.vial + ' vial' : it.vial), it.water ? trimNum(it.water, 2) + 'ml water' : null, w1.dose && w1.dose !== '—' ? 'starts ' + w1.dose + (unitsOf(w1.draw) !== null ? ' → draw ' + String(w1.draw).split(' · ')[0] : '') : null, it.unitWord && w1.draw && w1.draw !== '—' ? w1.draw + ' ' + String(it.freqText).split(',')[0].toLowerCase() : null].filter(Boolean).join(' · ');
   return html`<div class="item" style=${'--tint:' + GOAL_TINT[it.goal]}>
     <div class="ihead">
       ${it.icon ? html`<img src=${it.icon} alt="" />` : html`<span class="av">${initials(it.name)}</span>`}
@@ -115,7 +134,11 @@ function Builder({ st, set, items, act }) {
     </div></div>
 
     <div class="bstep"><span class="n">3</span><div class="stack g16"><div><h3>Export and share</h3><p class="small muted">The PDF and the web page both hold the plan, a four-week tracker, a supplies list and the full mixing and injection guide. The web page is one file that fits any screen, with boxes to tick. The link opens this page with the plan loaded and a daily tracker.</p></div>
-      ${items.length ? html`<div class="summary"><span>${items.length} compound${items.length === 1 ? '' : 's'}</span><span>${injPerWeek} injection${injPerWeek === 1 ? '' : 's'} a week to start</span></div>` : null}
+      ${items.length ? html`<div class="summary"><span>${items.length} compound${items.length === 1 ? '' : 's'}</span><span>${injPerWeek} injection${injPerWeek === 1 ? '' : 's'} a week to start</span></div>
+      <div class="needlist"><div class="lbl">What the full protocol takes</div>
+        ${items.map(it => { const ps = protocolSupply(it); return html`<div class="nrow"><span><b>${it.name}</b><small>${[it.vial && it.vial !== '—' ? (it.oral ? it.vial : it.vial + ' vial') : '', ps.durText].filter(Boolean).join(' · ')}</small></span>
+          <span class="q">${ps.count ? html`<b>${ps.text}</b>${ps.more || ps.forText ? html`<small>${ps.more || ps.forText}</small>` : null}` : html`<small>${it.kind === 'listed' ? 'Depends on your dose' : 'Add weeks and a dose'}</small>`}</span></div>`; })}
+      </div>` : null}
       <div class="row g8 wrapx">
         <button type="button" class="btn" disabled=${!items.length} onClick=${() => printDoc()}><${Icon} name="print" size=${16} /> Export PDF</button>
         <button type="button" class="btn outline" disabled=${!items.length} onClick=${() => exportWeb(st, act.flash)}><${Icon} name="share" size=${16} /> Export web page</button>

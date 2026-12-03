@@ -19,7 +19,7 @@ const fmtDay = d => DOW[d.getDay()] + ' ' + d.getDate() + ' ' + d.toLocaleDateSt
 const fmtLong = d => d.toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 const initials = s => { const w = String(s || '').trim().split(/\s+/).filter(x => /^[A-Za-z]/.test(x)); if (!w.length) return '?'; return (w.length > 1 ? w[0][0] + w[1][0] : w[0].slice(0, 2)).replace(/^./, c => c.toUpperCase()); };
 const unitsOf = draw => { const m = String(draw).match(/^([\d.]+)/); return m && /units?/.test(draw) ? parseFloat(m[1]) : null; };
-const shortDraw = draw => { const u = unitsOf(draw); if (u === null) return String(draw).replace(/ capsules?/, ' cap').replace(' daily', ''); const m = String(draw).match(/^([\d.]+(?:[–-][\d.]+)?)/); return (m ? m[1] : u) + 'u'; };
+const shortDraw = draw => { const u = unitsOf(draw); if (u === null) return String(draw).replace(/ capsules?/, ' cap').replace(/ tablets?/, ' tab').replace(' daily', ''); const m = String(draw).match(/^([\d.]+(?:[–-][\d.]+)?)/); return (m ? m[1] : u) + 'u'; };
 
 function blankCustom(id) {
   return { id, name: '', unit: 'mg', vial: '10', water: '2', when: 'any', site: SITES[0], steps: [{ weeks: '4', weekly: '', freq: '1' }] };
@@ -103,6 +103,9 @@ function cleanState(st) {
   ['sizeIdx', 'bac', 'customs', 'own', 'mode', 'inotes', 'cartAdded'].forEach(k => { if (!obj(st[k])) st[k] = {}; });
   ['client', 'by', 'start', 'notes', 'planId'].forEach(k => { if (typeof st[k] !== 'string') st[k] = ''; });
   ['customs', 'own'].forEach(k => Object.keys(st[k]).forEach(id => { const m = st[k][id]; if (!obj(m) || !Array.isArray(m.steps)) { delete st[k][id]; if (k === 'own') delete st.mode[id]; } }));
+  // Capsules and tablets are only for compounds added by hand; a vial from the range with its own titration stays a vial.
+  Object.keys(st.own).forEach(id => { delete st.own[id].form; });
+  Object.keys(st.customs).forEach(id => { const m = st.customs[id]; if (m.form && !ORAL_WORD[m.form]) delete m.form; });
   st.order = (Array.isArray(st.order) ? st.order : []).filter((k, i, a) => typeof k === 'string' && a.indexOf(k) === i);
   if (!(st.nextId >= 1)) st.nextId = 1;
   return st;
@@ -124,13 +127,37 @@ function customItem(key, m, p) {
   const first = L.rows[0];
   const freqs = [...new Set(L.rows.map(r => r.freq.v))];
   const name = p ? p.name : (m.name || 'Custom compound');
+  const freqText = first ? first.freq.label + (freqs.length > 1 ? ', changing by phase' : '') : '—';
+  const week = wk => {
+    const r = rowForWeekCustom(L, wk);
+    if (!r) return null;
+    return { dose: r.perText, weeklyText: r.weeklyText, draw: r.draw, weekly: r.used, perAmt: r.per, days: r.freq.days, perDay: r.freq.perDay || 1, n: r.freq.n };
+  };
+  // Capsules or tablets added by hand: same shape as a capsule product from the range, counted one by one.
+  if (L.oral && !p) {
+    const W = capFirst(L.word) + 's';
+    return {
+      key, kind: 'custom', p: null, model: m, ladder: L,
+      name, sub: W + (L.strength ? ' · ' + L.strength : ''), goal: 'custom', icon: null, desc: '', oral: true, unitWord: L.word,
+      vialLabel: 'Form', vial: L.strength || W, water: null, conc: '',
+      when: m.when || 'any', whenLabel: WHEN_LABEL[m.when] || 'Any time', freqText,
+      site: 'Oral', duration: L.totalWeeks ? L.totalWeeks + ' weeks' : 'Ongoing',
+      headers: ['Weeks', 'Dose', 'How often', W],
+      tableRows: L.rows.map(r => [r.label, r.perText, r.freq.label, r.draw]),
+      rows: L.rows.map(r => ({ label: r.label, dose: r.perText !== '—' ? r.perText : r.draw, extra: r.freq.label + (r.perWeek ? ' · ' + countText(r.perWeek, L.word) + ' a week' : ''), draw: r.draw, units: null, warn: r.warn })),
+      note: '', prep: 'No mixing · ' + W.toLowerCase(),
+      vialStart: null, vialTop: null, vialsNeeded: null, vialAmt: null, weeklyAt: () => null,
+      bottle: L.bottle, capsAt: wk => { const r = rowForWeekCustom(L, wk); return r && r.perWeek > 0 ? r.perWeek : null; },
+      week
+    };
+  }
   return {
     key, kind: p ? 'own' : 'custom', p, model: m, ladder: L,
     name, sub: p ? p.sub : 'Custom compound', goal: p ? p.goal : 'custom', icon: p ? GOAL_ICONS[p.goal] : null,
     desc: p ? p.desc : '', oral: false,
     vialLabel: 'Vial', vial: L.vial ? fmtAmt(L.vial, L.unit) : '—', water: L.water, conc: L.conc,
     when: m.when || 'any', whenLabel: WHEN_LABEL[m.when] || 'Any time',
-    freqText: first ? first.freq.label + (freqs.length > 1 ? ', changing by phase' : '') : '—',
+    freqText,
     site: m.site || SITES[0], duration: L.totalWeeks ? L.totalWeeks + ' weeks' : (p ? specOf(p, 'Duration') : 'Ongoing'),
     headers: ['Weeks', 'Weekly dose', 'Per injection', 'How often', 'Draw'],
     tableRows: L.rows.map(r => [r.label, r.weeklyText, r.perText, r.freq.label, r.draw]),
@@ -138,12 +165,8 @@ function customItem(key, m, p) {
     note: p ? (p.note || '') : '',
     prep: L.water ? 'Add ' + trimNum(L.water, 2) + 'ml bac water' : '',
     vialStart: L.vialStart, vialTop: L.vialTop, vialsNeeded: L.vialsNeeded,
-    vialAmt: L.vial, weeklyAt: wk => { const r = rowForWeekCustom(L, wk); return r && r.weekly > 0 ? r.weekly : null; },
-    week: wk => {
-      const r = rowForWeekCustom(L, wk);
-      if (!r) return null;
-      return { dose: r.perText, weeklyText: r.weeklyText, draw: r.draw, weekly: r.weekly, perAmt: r.per, days: r.freq.days, perDay: r.freq.perDay || 1, n: r.freq.n };
-    }
+    vialAmt: L.vial, weeklyAt: wk => { const r = rowForWeekCustom(L, wk); return r && r.used > 0 ? r.used : null; },
+    week
   };
 }
 

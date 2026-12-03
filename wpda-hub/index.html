@@ -275,6 +275,16 @@ main.screen { overflow-x: clip; }
 .tstep .tgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 @media (max-width: 420px) { .tstep .tgrid { grid-template-columns: 1fr 1fr; } .tstep .tgrid .field:last-child { grid-column: 1 / -1; } }
 .tstep .out { font-size: 14px; color: var(--ink); }
+.need { background: var(--lid-soft); color: var(--lid-ink); border-radius: var(--r-md); padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; font-size: 15px; line-height: 1.35; }
+.need b { font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
+.need span { font-size: 13px; line-height: 1.45; }
+.need.off { background: var(--paper); color: var(--n600); }
+.needlist { border: 1px solid var(--n200); border-radius: var(--r-md); padding: 12px 14px 2px; }
+.needlist .nrow { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--n200); font-size: 14.5px; line-height: 1.35; color: var(--ink); }
+.needlist .lbl + .nrow { border-top: 0; }
+.needlist .nrow > span:first-child { min-width: 0; }
+.needlist .nrow small { display: block; font-size: 12.5px; font-weight: 400; color: var(--n600); }
+.needlist .nrow .q { flex: none; text-align: right; max-width: 55%; }
 .summary { display: flex; flex-wrap: wrap; gap: 8px; }
 .summary span { background: var(--paper); border-radius: var(--pill); padding: 8px 14px; font-size: 14px; font-weight: 500; color: var(--ink); }
 .banner { background: var(--wash); border-radius: var(--r-xl); padding: 20px; display: flex; flex-direction: column; gap: 12px; margin-bottom: 8px; }
@@ -1359,6 +1369,17 @@ const SITES = ['SubQ · abdomen', 'SubQ · outer thigh', 'SubQ · near the injur
 
 const ORAL_IDS = ['slu', 'bpcarg', 'enclo'];
 
+// A compound added by hand is a vial to mix, or capsules or tablets to swallow (model.form: '', 'caps', 'tabs').
+const ORAL_WORD = { caps: 'capsule', tabs: 'tablet' };
+const oralWord = m => (m && ORAL_WORD[m.form]) || null;
+const capFirst = s => String(s).replace(/^./, c => c.toUpperCase());
+// "2 capsules", "1 tablet", "½ tablet", "1½ tablets"
+function countText(n, word) {
+  if (!(n > 0)) return '—';
+  const whole = Math.floor(n + 1e-9), half = Math.abs(n - whole - 0.5) < 1e-9;
+  return (half ? (whole || '') + '½' : trimNum(n, 2)) + ' ' + word + (n > 1 + 1e-9 ? 's' : '');
+}
+
 function num(s) {
   if (s === null || s === undefined) return null;
   let t = String(s).replace(/\s/g, '');
@@ -1384,6 +1405,12 @@ function fmtAmt(v, u) {
   if (u === 'iu') return Math.round(v).toLocaleString('en-AU') + 'IU';
   if (v > 0 && v < 0.1) return trimNum(v * 1000, 1) + 'mcg';
   return trimNum(v, 3) + 'mg';
+}
+// Capsule strengths can be entered in mcg; those stay in mcg until they reach a full milligram.
+function fmtDose(v, u) {
+  if (u !== 'mcg') return fmtAmt(v, u);
+  if (v === null || v === undefined || !isFinite(v)) return '—';
+  return v >= 1000 ? trimNum(v / 1000, 3) + 'mg' : trimNum(v, 1) + 'mcg';
 }
 
 function drawText(units) {
@@ -1489,6 +1516,8 @@ function listedSteps(p, idx) {
 // ---------- Custom ladder ----------
 
 function computeLadder(m) {
+  const word = oralWord(m);
+  if (word) return computeOralLadder(m, word);
   const unit = m.unit === 'iu' ? 'iu' : 'mg';
   const vial = num(m.vial), water = num(m.water);
   const perMl = vial > 0 && water > 0 ? vial / water : null;
@@ -1499,6 +1528,9 @@ function computeLadder(m) {
     const n = parseInt(s.weeks, 10);
     const per = weekly > 0 ? weekly / f.n : null;
     const units = per !== null && perMl ? per / perMl * 100 : null;
+    // What a week really uses is the doses the tracker schedules. Same as the weekly dose for every option
+    // except "every other day", which the tracker lays out as 4 doses a week, not 3.5.
+    const used = per !== null ? per * f.days.length * (f.perDay || 1) : null;
     let label, start = null, end = null;
     if (open) label = 'Then';
     else {
@@ -1506,28 +1538,98 @@ function computeLadder(m) {
       if (n > 0) { end = wk + n - 1; label = start === end ? 'Week ' + start : 'Weeks ' + start + '–' + end; wk += n; }
       else { label = 'Week ' + start + '+'; open = true; }
     }
-    if (n > 0 && weekly > 0) { total += n * weekly; for (let k = 0; k < n; k++) run.push(weekly); } else allDefined = false;
+    if (n > 0 && weekly > 0) { total += n * used; for (let k = 0; k < n; k++) run.push(used); } else allDefined = false;
     let warn = '';
     if (units !== null && units > 100) warn = 'More than one full 1ml syringe. Split it into two draws or use less bac water.';
     else if (units !== null && units > 0 && units < 2) warn = 'A very small draw is hard to measure. Add more bac water so each dose is bigger.';
     return {
-      i, label, start, end, freq: f, weekly, per, units,
+      i, label, start, end, freq: f, weekly, used, per, units,
       weeklyText: weekly > 0 ? fmtAmt(weekly, unit) + ' / week' : '—',
       perText: per !== null ? fmtAmt(per, unit) : '—',
       draw: drawText(units), warn,
-      vialWeeks: weekly > 0 && vial > 0 ? vial / weekly : null
+      vialWeeks: used > 0 && vial > 0 ? vial / used : null
     };
   });
   const firstW = rows.find(r => r.vialWeeks);
   const lastW = [...rows].reverse().find(r => r.vialWeeks);
+  const vialsNeeded = allDefined && vial > 0 && rows.length ? vialsForRun(run, vial) : null;
   return {
-    unit, vial, water, perMl, rows,
+    oral: false, word: 'vial', unit, vial, water, perMl, rows,
     conc: perMl ? fmtAmt(perMl, unit) + ' per ml · 10 units = ' + fmtAmt(perMl / 10, unit) : '',
-    vialsNeeded: allDefined && vial > 0 && rows.length ? vialsForRun(run, vial) : null,
+    vialsNeeded,
+    // true when the 4-week rule for a mixed vial adds vials on top of what the doses alone would take
+    shelf: vialsNeeded !== null && vialsNeeded > Math.ceil(total / vial - 1e-9),
     totalWeeks: allDefined ? wk - 1 : null,
     vialStart: firstW ? firstW.vialWeeks : null,
     vialTop: lastW ? lastW.vialWeeks : null
   };
+}
+
+// Capsules or tablets: each phase is "this many each time, this often". No mixing, no draw.
+function computeOralLadder(m, word) {
+  const unit = m.unit === 'iu' ? 'iu' : m.unit === 'mcg' ? 'mcg' : 'mg';
+  const each = num(m.vial);                                      // strength of one capsule or tablet
+  const bottle = num(m.bottle) > 0 ? Math.round(num(m.bottle)) : null;
+  let wk = 1, open = false, total = 0, allDefined = true;
+  const rows = (m.steps || []).map((s, i) => {
+    const f = FREQ[s.freq] || FREQ['7'];
+    const caps = num(s.caps);
+    const n = parseInt(s.weeks, 10);
+    const doses = f.days.length * (f.perDay || 1);                // doses the tracker schedules in a week
+    const perWeek = caps > 0 ? caps * doses : null;               // capsules a week
+    const per = caps > 0 && each > 0 ? caps * each : null;        // amount each time
+    let label, start = null, end = null;
+    if (open) label = 'Then';
+    else {
+      start = wk;
+      if (n > 0) { end = wk + n - 1; label = start === end ? 'Week ' + start : 'Weeks ' + start + '–' + end; wk += n; }
+      else { label = 'Week ' + start + '+'; open = true; }
+    }
+    if (n > 0 && caps > 0) total += n * perWeek; else allDefined = false;
+    const whole = Math.abs(caps - Math.round(caps)) < 1e-9, half = Math.abs(caps * 2 - Math.round(caps * 2)) < 1e-9;
+    let warn = '';
+    if (caps > 0 && word === 'capsule' && !whole) warn = 'A capsule cannot be split. Use a whole number, or a lower strength capsule.';
+    else if (caps > 0 && word === 'tablet' && !half) warn = 'Hard to measure. Use whole or half tablets.';
+    const weekly = per !== null ? per * doses : null;
+    return {
+      i, label, start, end, freq: f, caps, perWeek, weekly, used: weekly, per, units: null,
+      weeklyText: weekly !== null ? fmtDose(weekly, unit) + ' / week' : '—',
+      perText: per !== null ? fmtDose(per, unit) : '—',
+      draw: countText(caps, word), warn, vialWeeks: null
+    };
+  });
+  return {
+    oral: true, word, unit, vial: each, water: null, perMl: null, rows, conc: '', bottle,
+    strength: each > 0 ? fmtDose(each, unit) + ' per ' + word : '',
+    vialsNeeded: null, shelf: false,
+    capsNeeded: allDefined && rows.length ? Math.ceil(total - 1e-9) : null,
+    totalWeeks: allDefined ? wk - 1 : null,
+    vialStart: null, vialTop: null
+  };
+}
+
+// What a hand-set dose plan takes for its weeks. { big, rest, sub } once every phase has its weeks and a dose,
+// otherwise { hint } saying what is still missing.
+function ladderNeed(L) {
+  const s = n => n === 1 ? '' : 's';
+  const span = 'for ' + L.totalWeeks + ' week' + s(L.totalWeeks);
+  if (L.oral) {
+    const w = L.word, first = L.rows.find(r => r.perWeek > 0);
+    if (L.capsNeeded && L.totalWeeks) {
+      const b = L.bottle ? Math.ceil(L.capsNeeded / L.bottle) : 0, over = b * L.bottle - L.capsNeeded;
+      return { big: L.capsNeeded + ' ' + w + s(L.capsNeeded), rest: span, sub: b ? b + ' bottle' + s(b) + ' of ' + L.bottle + (over > 0 ? ', with ' + over + ' left over.' : '.') : '' };
+    }
+    return { hint: first ? countText(first.perWeek, w) + ' a week. Give every phase a number of weeks to see the total.' : 'Enter how many ' + w + 's each time to see how many this takes.' };
+  }
+  const cover = wks => wks < 1 ? 'less than a week' : 'about ' + weeksText(wks);
+  if (L.vialsNeeded && L.totalWeeks) {
+    const a = Math.min(L.vialStart, MIXED_WEEKS), z = Math.min(L.vialTop, MIXED_WEEKS);
+    return { big: L.vialsNeeded + ' vial' + s(L.vialsNeeded), rest: span,
+      sub: 'One vial covers ' + cover(a) + (Math.abs(z - a) > 0.4 ? ' at the starting dose and ' + cover(z) + ' at the top dose.' : ' at this dose.') + (L.shelf ? ' A mixed vial is used within 4 weeks, so what is left after that is not counted.' : '') };
+  }
+  const firstW = L.rows.find(r => r.vialWeeks);
+  if (!(L.vial > 0)) return { hint: 'Enter the vial strength to see how many vials this takes.' };
+  return { hint: firstW ? 'One vial covers ' + cover(Math.min(firstW.vialWeeks, MIXED_WEEKS)) + ' at this dose. Give every phase a number of weeks to see the total.' : 'Enter a weekly dose to see how many vials this takes.' };
 }
 
 function rowForWeekCustom(ladder, wk) {
@@ -1587,8 +1689,9 @@ function capsPerWeek(cell) {
 // are known for every week of it, how many vials (or bottles of capsules) the protocol takes.
 function protocolSupply(it) {
   const dur = parseDuration(it.duration);
-  const word = it.oral ? 'bottle' : 'vial';
-  const out = { dur, durText: it.duration || '', count: null, word, text: '', forText: '', line: it.duration || '', shelf: false };
+  // Counted in vials, in bottles (capsules from the range) or in single capsules or tablets (a compound added by hand).
+  const word = !it.oral ? 'vial' : (it.unitWord || 'bottle');
+  const out = { dur, durText: it.duration || '', count: null, word, label: capFirst(word) + 's needed', text: '', more: '', forText: '', line: it.duration || '', shelf: false };
   if (!dur) return out;
   const countFor = n => {
     const a = [];
@@ -1598,6 +1701,7 @@ function protocolSupply(it) {
       a.push(w);
     }
     const total = a.reduce((x, y) => x + y, 0);
+    if (it.oral && it.unitWord) return [Math.ceil(total - 1e-9), false];
     if (it.oral) return it.bottle > 0 ? [Math.max(1, Math.ceil(total / it.bottle - 1e-9)), false] : null;
     if (!(it.vialAmt > 0)) return null;
     const v = vialsForRun(a, it.vialAmt);
@@ -1608,8 +1712,9 @@ function protocolSupply(it) {
   out.count = [lo[0], hi[0]];
   out.shelf = lo[1] || hi[1];
   out.text = (lo[0] === hi[0] ? lo[0] : lo[0] + '–' + hi[0]) + ' ' + word + (hi[0] === 1 ? '' : 's');
+  if (it.oral && it.unitWord && it.bottle > 0) { const b = Math.ceil(hi[0] / it.bottle); out.more = b + (b === 1 ? ' bottle' : ' bottles') + ' of ' + it.bottle; }
   out.forText = dur.open ? 'for the first ' + dur.min + ' weeks' : '';
-  out.line = out.durText + ' · ' + out.text + (out.forText ? ' ' + out.forText : '');
+  out.line = out.durText + ' · ' + out.text + (out.more ? ' (' + out.more + ')' : '') + (out.forText ? ' ' + out.forText : '');
   return out;
 }
 
@@ -2422,7 +2527,7 @@ const fmtDay = d => DOW[d.getDay()] + ' ' + d.getDate() + ' ' + d.toLocaleDateSt
 const fmtLong = d => d.toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 const initials = s => { const w = String(s || '').trim().split(/\s+/).filter(x => /^[A-Za-z]/.test(x)); if (!w.length) return '?'; return (w.length > 1 ? w[0][0] + w[1][0] : w[0].slice(0, 2)).replace(/^./, c => c.toUpperCase()); };
 const unitsOf = draw => { const m = String(draw).match(/^([\d.]+)/); return m && /units?/.test(draw) ? parseFloat(m[1]) : null; };
-const shortDraw = draw => { const u = unitsOf(draw); if (u === null) return String(draw).replace(/ capsules?/, ' cap').replace(' daily', ''); const m = String(draw).match(/^([\d.]+(?:[–-][\d.]+)?)/); return (m ? m[1] : u) + 'u'; };
+const shortDraw = draw => { const u = unitsOf(draw); if (u === null) return String(draw).replace(/ capsules?/, ' cap').replace(/ tablets?/, ' tab').replace(' daily', ''); const m = String(draw).match(/^([\d.]+(?:[–-][\d.]+)?)/); return (m ? m[1] : u) + 'u'; };
 
 function blankCustom(id) {
   return { id, name: '', unit: 'mg', vial: '10', water: '2', when: 'any', site: SITES[0], steps: [{ weeks: '4', weekly: '', freq: '1' }] };
@@ -2506,6 +2611,9 @@ function cleanState(st) {
   ['sizeIdx', 'bac', 'customs', 'own', 'mode', 'inotes', 'cartAdded'].forEach(k => { if (!obj(st[k])) st[k] = {}; });
   ['client', 'by', 'start', 'notes', 'planId'].forEach(k => { if (typeof st[k] !== 'string') st[k] = ''; });
   ['customs', 'own'].forEach(k => Object.keys(st[k]).forEach(id => { const m = st[k][id]; if (!obj(m) || !Array.isArray(m.steps)) { delete st[k][id]; if (k === 'own') delete st.mode[id]; } }));
+  // Capsules and tablets are only for compounds added by hand; a vial from the range with its own titration stays a vial.
+  Object.keys(st.own).forEach(id => { delete st.own[id].form; });
+  Object.keys(st.customs).forEach(id => { const m = st.customs[id]; if (m.form && !ORAL_WORD[m.form]) delete m.form; });
   st.order = (Array.isArray(st.order) ? st.order : []).filter((k, i, a) => typeof k === 'string' && a.indexOf(k) === i);
   if (!(st.nextId >= 1)) st.nextId = 1;
   return st;
@@ -2527,13 +2635,37 @@ function customItem(key, m, p) {
   const first = L.rows[0];
   const freqs = [...new Set(L.rows.map(r => r.freq.v))];
   const name = p ? p.name : (m.name || 'Custom compound');
+  const freqText = first ? first.freq.label + (freqs.length > 1 ? ', changing by phase' : '') : '—';
+  const week = wk => {
+    const r = rowForWeekCustom(L, wk);
+    if (!r) return null;
+    return { dose: r.perText, weeklyText: r.weeklyText, draw: r.draw, weekly: r.used, perAmt: r.per, days: r.freq.days, perDay: r.freq.perDay || 1, n: r.freq.n };
+  };
+  // Capsules or tablets added by hand: same shape as a capsule product from the range, counted one by one.
+  if (L.oral && !p) {
+    const W = capFirst(L.word) + 's';
+    return {
+      key, kind: 'custom', p: null, model: m, ladder: L,
+      name, sub: W + (L.strength ? ' · ' + L.strength : ''), goal: 'custom', icon: null, desc: '', oral: true, unitWord: L.word,
+      vialLabel: 'Form', vial: L.strength || W, water: null, conc: '',
+      when: m.when || 'any', whenLabel: WHEN_LABEL[m.when] || 'Any time', freqText,
+      site: 'Oral', duration: L.totalWeeks ? L.totalWeeks + ' weeks' : 'Ongoing',
+      headers: ['Weeks', 'Dose', 'How often', W],
+      tableRows: L.rows.map(r => [r.label, r.perText, r.freq.label, r.draw]),
+      rows: L.rows.map(r => ({ label: r.label, dose: r.perText !== '—' ? r.perText : r.draw, extra: r.freq.label + (r.perWeek ? ' · ' + countText(r.perWeek, L.word) + ' a week' : ''), draw: r.draw, units: null, warn: r.warn })),
+      note: '', prep: 'No mixing · ' + W.toLowerCase(),
+      vialStart: null, vialTop: null, vialsNeeded: null, vialAmt: null, weeklyAt: () => null,
+      bottle: L.bottle, capsAt: wk => { const r = rowForWeekCustom(L, wk); return r && r.perWeek > 0 ? r.perWeek : null; },
+      week
+    };
+  }
   return {
     key, kind: p ? 'own' : 'custom', p, model: m, ladder: L,
     name, sub: p ? p.sub : 'Custom compound', goal: p ? p.goal : 'custom', icon: p ? GOAL_ICONS[p.goal] : null,
     desc: p ? p.desc : '', oral: false,
     vialLabel: 'Vial', vial: L.vial ? fmtAmt(L.vial, L.unit) : '—', water: L.water, conc: L.conc,
     when: m.when || 'any', whenLabel: WHEN_LABEL[m.when] || 'Any time',
-    freqText: first ? first.freq.label + (freqs.length > 1 ? ', changing by phase' : '') : '—',
+    freqText,
     site: m.site || SITES[0], duration: L.totalWeeks ? L.totalWeeks + ' weeks' : (p ? specOf(p, 'Duration') : 'Ongoing'),
     headers: ['Weeks', 'Weekly dose', 'Per injection', 'How often', 'Draw'],
     tableRows: L.rows.map(r => [r.label, r.weeklyText, r.perText, r.freq.label, r.draw]),
@@ -2541,12 +2673,8 @@ function customItem(key, m, p) {
     note: p ? (p.note || '') : '',
     prep: L.water ? 'Add ' + trimNum(L.water, 2) + 'ml bac water' : '',
     vialStart: L.vialStart, vialTop: L.vialTop, vialsNeeded: L.vialsNeeded,
-    vialAmt: L.vial, weeklyAt: wk => { const r = rowForWeekCustom(L, wk); return r && r.weekly > 0 ? r.weekly : null; },
-    week: wk => {
-      const r = rowForWeekCustom(L, wk);
-      if (!r) return null;
-      return { dose: r.perText, weeklyText: r.weeklyText, draw: r.draw, weekly: r.weekly, perAmt: r.per, days: r.freq.days, perDay: r.freq.perDay || 1, n: r.freq.n };
-    }
+    vialAmt: L.vial, weeklyAt: wk => { const r = rowForWeekCustom(L, wk); return r && r.used > 0 ? r.used : null; },
+    week
   };
 }
 
@@ -2963,40 +3091,59 @@ function SuppliesFaq({ bare }) {
 
 function TitrationEditor({ m, onChange }) {
   const L = computeLadder(m);
+  const oral = L.oral, w = L.word;
   const unitLbl = m.unit === 'iu' ? 'IU' : 'mg';
   const setStep = (i, patch) => onChange({ steps: m.steps.map((s, j) => j === i ? Object.assign({}, s, patch) : s) });
-  const addStep = () => { const last = m.steps[m.steps.length - 1] || { weeks: '4', weekly: '', freq: '1' }; onChange({ steps: m.steps.concat([{ weeks: '4', weekly: last.weekly, freq: last.freq }]) }); };
+  const addStep = () => { const last = m.steps[m.steps.length - 1] || { weeks: '4', weekly: '', freq: oral ? '7' : '1' }; const next = { weeks: '4', weekly: last.weekly, freq: last.freq }; if (oral) next.caps = last.caps || '1'; onChange({ steps: m.steps.concat([next]) }); };
   const delStep = i => onChange({ steps: m.steps.filter((_, j) => j !== i) });
+  const need = ladderNeed(L);
   return html`<div class="stack g10">
-    <div class="row g8" style="justify-content:space-between"><div class="lbl">Titration · weekly dose by phase</div><span class="tiny muted">${L.totalWeeks ? L.totalWeeks + ' weeks planned' + (L.vialsNeeded ? ' · ' + L.vialsNeeded + ' vial' + (L.vialsNeeded === 1 ? '' : 's') : '') : 'Last phase ongoing'}</span></div>
+    <div class="row g8" style="justify-content:space-between"><div class="lbl">${oral ? 'Dose by phase' : 'Titration · weekly dose by phase'}</div><span class="tiny muted">${L.totalWeeks ? L.totalWeeks + ' week' + (L.totalWeeks === 1 ? '' : 's') + ' planned' : 'Last phase ongoing'}</span></div>
     ${m.steps.map((s, i) => { const r = L.rows[i]; return html`<div class="tstep">
       <div class="row g8"><b style="color:var(--ink);font-size:14px">Phase ${i + 1}</b><span class="tiny muted grow">${r ? r.label : ''}</span>
         ${m.steps.length > 1 ? html`<button type="button" class="iconbtn sm" aria-label=${'Remove phase ' + (i + 1)} onClick=${() => delStep(i)}><${Icon} name="close" size=${16} /></button>` : null}</div>
       <div class="tgrid">
         <label class="field"><span>Weeks</span><input class="input" inputmode="numeric" placeholder="Ongoing" value=${s.weeks} onInput=${e => setStep(i, { weeks: e.target.value.replace(/[^\d]/g, '') })} /></label>
-        <label class="field"><span>Weekly dose (${unitLbl})</span><input class="input" inputmode="decimal" placeholder=${m.unit === 'iu' ? '1500' : '2'} value=${s.weekly} onInput=${e => setStep(i, { weekly: e.target.value })} /></label>
+        ${oral ? html`<label class="field"><span>${capFirst(w)}s each time</span><input class="input" inputmode="decimal" placeholder="1" value=${s.caps === undefined ? '' : s.caps} onInput=${e => setStep(i, { caps: e.target.value })} /></label>`
+          : html`<label class="field"><span>Weekly dose (${unitLbl})</span><input class="input" inputmode="decimal" placeholder=${m.unit === 'iu' ? '1500' : '2'} value=${s.weekly} onInput=${e => setStep(i, { weekly: e.target.value })} /></label>`}
         <label class="field"><span>How often</span><select class="select" value=${s.freq} onChange=${e => setStep(i, { freq: e.target.value })}>${FREQS.map(f => html`<option value=${f.v}>${f.label}</option>`)}</select></label>
       </div>
-      ${r && r.units !== null ? html`<div class="row g12" style="align-items:center"><div class="out grow">${r.perText} per injection · draw <b>${r.draw}</b></div></div><${Syringe} units=${r.units} small />` : html`<div class="tiny muted">Enter a weekly dose to see the draw.</div>`}
+      ${oral ? (r && r.caps > 0 ? html`<div class="out">${r.perText !== '—' ? html`<b>${r.perText}</b> each time · ` : null}${countText(r.perWeek, w)} a week</div>` : html`<div class="tiny muted">Enter how many ${w}s each time.</div>`)
+        : (r && r.units !== null ? html`<div class="row g12" style="align-items:center"><div class="out grow">${r.perText} per injection · draw <b>${r.draw}</b></div></div><${Syringe} units=${r.units} small />` : html`<div class="tiny muted">Enter a weekly dose to see the draw.</div>`)}
       ${r && r.warn ? html`<div class="warn">${r.warn}</div>` : null}
     </div>`; })}
     <div><button type="button" class="btn outline sm" onClick=${addStep}><${Icon} name="plus" size=${16} /> Add phase</button></div>
+    ${need.big ? html`<div class="need" role="status"><div><b>${need.big}</b> ${need.rest}</div>${need.sub ? html`<span>${need.sub}</span>` : null}</div>` : html`<div class="need off"><span>${need.hint}</span></div>`}
   </div>`;
 }
 
 function ModelFields({ m, onChange, isCustom }) {
   const wNum = num(m.water);
+  const L = computeLadder(m);
+  const oral = L.oral, w = L.word;
+  const form = oral ? m.form : 'vial';
+  const setForm = f => {
+    if (f === form) return;
+    if (f === 'vial') return onChange({ form: '', unit: m.unit === 'mcg' ? 'mg' : m.unit });
+    // First time away from a vial, each phase starts at one a day; a count already typed is kept.
+    onChange({ form: f, when: m.when === 'weekly' ? 'any' : m.when, steps: m.steps.map(s => s.caps !== undefined && s.caps !== '' ? s : Object.assign({}, s, { caps: '1', freq: num(s.weekly) > 0 ? s.freq : '7' })) });
+  };
   return html`<div class="stack g16">
-    ${isCustom ? html`<label class="field"><span>Compound name</span><input class="input" placeholder="e.g. Ipamorelin 5mg" value=${m.name} onInput=${e => onChange({ name: e.target.value })} /></label>` : null}
+    ${isCustom ? html`<label class="field"><span>Compound name</span><input class="input" placeholder="e.g. Ipamorelin 5mg" value=${m.name} onInput=${e => onChange({ name: e.target.value })} /></label>
+      <div class="field"><span>Comes as</span><div class="seg full" role="group" aria-label="Comes as">${[['vial', 'Vial'], ['caps', 'Capsules'], ['tabs', 'Tablets']].map(o => html`<button type="button" aria-pressed=${String(form === o[0])} onClick=${() => setForm(o[0])}>${o[1]}</button>`)}</div></div>` : null}
     <div class="fgrid">
+      ${oral ? html`
+      <div class="field"><span>Strength per ${w}</span><div class="row g8"><input class="input grow" inputmode="decimal" aria-label=${'Strength per ' + w} value=${m.vial} onInput=${e => onChange({ vial: e.target.value })} />
+        <select class="select" style="width:96px" aria-label="Unit" value=${m.unit} onChange=${e => onChange({ unit: e.target.value })}><option value="mg">mg</option><option value="mcg">mcg</option><option value="iu">IU</option></select></div></div>
+      <label class="field"><span>${capFirst(w)}s per bottle (optional)</span><input class="input" inputmode="numeric" placeholder="e.g. 60" value=${m.bottle || ''} onInput=${e => onChange({ bottle: e.target.value.replace(/[^\d]/g, '') })} /></label>` : html`
       <div class="field"><span>Vial strength</span><div class="row g8"><input class="input grow" inputmode="decimal" aria-label="Vial strength" value=${m.vial} onInput=${e => onChange({ vial: e.target.value })} />
         <select class="select" style="width:96px" aria-label="Unit" value=${m.unit} onChange=${e => onChange({ unit: e.target.value })}><option value="mg">mg</option><option value="iu">IU</option></select></div></div>
       <div class="field"><span>Bac water added (ml)</span><div class="row g6 wrapx">${BAC_OPTIONS.map(v => html`<button type="button" class="pill" aria-pressed=${String(wNum === v)} onClick=${() => onChange({ water: String(v) })}>${v}ml</button>`)}
-        <input class="input" style="width:84px" inputmode="decimal" aria-label="Other water volume (ml)" value=${m.water} onInput=${e => onChange({ water: e.target.value })} /></div></div>
-      <label class="field"><span>Time of day</span><select class="select" value=${m.when} onChange=${e => onChange({ when: e.target.value })}>${WHENS.map(w => html`<option value=${w[0]}>${w[1]}</option>`)}</select></label>
-      <label class="field"><span>Injection site</span><select class="select" value=${m.site} onChange=${e => onChange({ site: e.target.value })}>${SITES.map(s => html`<option value=${s}>${s}</option>`)}</select></label>
+        <input class="input" style="width:84px" inputmode="decimal" aria-label="Other water volume (ml)" value=${m.water} onInput=${e => onChange({ water: e.target.value })} /></div></div>`}
+      <label class="field"><span>Time of day</span><select class="select" value=${m.when} onChange=${e => onChange({ when: e.target.value })}>${WHENS.filter(x => !oral || x[0] !== 'weekly').map(x => html`<option value=${x[0]}>${x[1]}</option>`)}</select></label>
+      ${oral ? null : html`<label class="field"><span>Injection site</span><select class="select" value=${m.site} onChange=${e => onChange({ site: e.target.value })}>${SITES.map(x => html`<option value=${x}>${x}</option>`)}</select></label>`}
     </div>
-    ${computeLadder(m).conc ? html`<div class="okbox">${fmtAmt(num(m.vial), m.unit === 'iu' ? 'iu' : 'mg')} + ${m.water}ml water = <b>${computeLadder(m).conc}</b></div>` : null}
+    ${!oral && L.conc ? html`<div class="okbox">${fmtAmt(num(m.vial), m.unit === 'iu' ? 'iu' : 'mg')} + ${m.water}ml water = <b>${L.conc}</b></div>` : null}
     <${TitrationEditor} m=${m} onChange=${onChange} />
   </div>`;
 }
@@ -3005,7 +3152,7 @@ function ItemEditor({ it, st, set, act }) {
   const open = st.openItem === it.key;
   const p = it.p;
   const w1 = it.week(1) || {};
-  const summary = [it.vial && (it.vialLabel === 'Vial' ? it.vial + ' vial' : it.vial), it.water ? trimNum(it.water, 2) + 'ml water' : null, w1.dose && w1.dose !== '—' ? 'starts ' + w1.dose + (unitsOf(w1.draw) !== null ? ' → draw ' + String(w1.draw).split(' · ')[0] : '') : null].filter(Boolean).join(' · ');
+  const summary = [it.vial && (it.vialLabel === 'Vial' ? it.vial + ' vial' : it.vial), it.water ? trimNum(it.water, 2) + 'ml water' : null, w1.dose && w1.dose !== '—' ? 'starts ' + w1.dose + (unitsOf(w1.draw) !== null ? ' → draw ' + String(w1.draw).split(' · ')[0] : '') : null, it.unitWord && w1.draw && w1.draw !== '—' ? w1.draw + ' ' + String(it.freqText).split(',')[0].toLowerCase() : null].filter(Boolean).join(' · ');
   return html`<div class="item" style=${'--tint:' + GOAL_TINT[it.goal]}>
     <div class="ihead">
       ${it.icon ? html`<img src=${it.icon} alt="" />` : html`<span class="av">${initials(it.name)}</span>`}
@@ -3076,7 +3223,11 @@ function Builder({ st, set, items, act }) {
     </div></div>
 
     <div class="bstep"><span class="n">3</span><div class="stack g16"><div><h3>Export and share</h3><p class="small muted">The PDF and the web page both hold the plan, a four-week tracker, a supplies list and the full mixing and injection guide. The web page is one file that fits any screen, with boxes to tick. The link opens this page with the plan loaded and a daily tracker.</p></div>
-      ${items.length ? html`<div class="summary"><span>${items.length} compound${items.length === 1 ? '' : 's'}</span><span>${injPerWeek} injection${injPerWeek === 1 ? '' : 's'} a week to start</span></div>` : null}
+      ${items.length ? html`<div class="summary"><span>${items.length} compound${items.length === 1 ? '' : 's'}</span><span>${injPerWeek} injection${injPerWeek === 1 ? '' : 's'} a week to start</span></div>
+      <div class="needlist"><div class="lbl">What the full protocol takes</div>
+        ${items.map(it => { const ps = protocolSupply(it); return html`<div class="nrow"><span><b>${it.name}</b><small>${[it.vial && it.vial !== '—' ? (it.oral ? it.vial : it.vial + ' vial') : '', ps.durText].filter(Boolean).join(' · ')}</small></span>
+          <span class="q">${ps.count ? html`<b>${ps.text}</b>${ps.more || ps.forText ? html`<small>${ps.more || ps.forText}</small>` : null}` : html`<small>${it.kind === 'listed' ? 'Depends on your dose' : 'Add weeks and a dose'}</small>`}</span></div>`; })}
+      </div>` : null}
       <div class="row g8 wrapx">
         <button type="button" class="btn" disabled=${!items.length} onClick=${() => printDoc()}><${Icon} name="print" size=${16} /> Export PDF</button>
         <button type="button" class="btn outline" disabled=${!items.length} onClick=${() => exportWeb(st, act.flash)}><${Icon} name="share" size=${16} /> Export web page</button>
@@ -3100,12 +3251,18 @@ function Builder({ st, set, items, act }) {
 // ================= Export document (screen preview + print/PDF) =================
 
 function supplyPlan(items) {
-  // First four weeks: injections, vials, water.
+  // First four weeks: injections, vials, water. A course shorter than four weeks stops where it ends.
   let injections = 0, vials = 0, water = 0;
   const lines = items.map(it => {
-    if (it.oral) return { it, inj: 0, vials: null, sup: protocolSupply(it) };
+    const sup = protocolSupply(it);
+    const last = sup.dur && !sup.dur.open ? Math.min(4, sup.dur.max) : 4;
+    if (it.oral) {
+      let caps = 0;
+      for (let wk = 1; wk <= last && caps !== null; wk++) { const c = it.capsAt ? it.capsAt(wk) : null; caps = c > 0 ? caps + c : null; }
+      return { it, inj: 0, vials: null, caps: caps ? Math.ceil(caps - 1e-9) : null, sup };
+    }
     let inj = 0, amount = 0, amountKnown = true;
-    for (let wk = 1; wk <= 4; wk++) {
+    for (let wk = 1; wk <= last; wk++) {
       const w = it.week(wk);
       if (!w) continue;
       const n = w.days.length * (w.perDay || 1);
@@ -3115,7 +3272,7 @@ function supplyPlan(items) {
     const vialAmt = it.kind === 'listed' ? (vialStrength(it.p, it.sizeIdx || 0) || {}).v : num(it.model && it.model.vial);
     const nv = amountKnown && vialAmt > 0 ? Math.max(1, Math.ceil(amount / vialAmt - 1e-9)) : 1;
     injections += inj; vials += nv; water += nv * (it.water || 0);
-    return { it, inj, vials: nv, sup: protocolSupply(it) };
+    return { it, inj, vials: nv, sup };
   });
   return { lines, injections, vials, water, syringes: injections + vials, swabs: injections + vials * 2 };
 }
@@ -3173,7 +3330,7 @@ function Doc({ st, items }) {
     <div class="dpage">
       <div class="keep"><h2 class="dh">What you need</h2><p class="dsub">Quantities cover the first four weeks.</p>
       <div class="tblwrap"><table class="tbl"><thead><tr><th scope="col">Item</th><th scope="col">How many</th><th scope="col">Notes</th></tr></thead><tbody>
-        ${sup.lines.map(l => html`<tr><td><b style="color:var(--ink)">${l.it.name}</b></td><td>${l.it.oral ? 'One bottle' : l.vials + ' vial' + (l.vials === 1 ? '' : 's')}</td><td>${l.it.oral ? l.it.vial : l.it.vial + ' vial' + (l.it.vialStart ? ' · one vial lasts about ' + weeksText(Math.min(l.it.vialStart, MIXED_WEEKS)) + ' at the starting dose' : '')}${l.sup.count ? html`<br /><b style="color:var(--ink)">Full protocol:</b> ${l.sup.line}` : null}</td></tr>`)}
+        ${sup.lines.map(l => html`<tr><td><b style="color:var(--ink)">${l.it.name}</b></td><td>${l.it.oral ? (l.it.unitWord ? (l.caps ? l.caps + ' ' + l.it.unitWord + (l.caps === 1 ? '' : 's') : capFirst(l.it.unitWord) + 's') : 'One bottle') : l.vials + ' vial' + (l.vials === 1 ? '' : 's')}</td><td>${l.it.oral ? l.it.vial : l.it.vial + ' vial' + (l.it.vialStart ? ' · one vial lasts about ' + weeksText(Math.min(l.it.vialStart, MIXED_WEEKS)) + ' at the starting dose' : '')}${l.sup.count ? html`<br /><b style="color:var(--ink)">Full protocol:</b> ${l.sup.line}` : null}</td></tr>`)}
         ${sup.vials ? html`<tr><td><b style="color:var(--ink)">Bacteriostatic water</b></td><td>${sup.vials} vial${sup.vials === 1 ? '' : 's'}</td><td>Included free with every optml vial. You need ${trimNum(sup.water, 2)}ml in total.</td></tr>` : null}
         ${sup.injections ? html`<tr><td><b style="color:var(--ink)">Insulin syringes</b></td><td>About ${sup.syringes}</td><td>1ml (100 unit), 31G, 6–8mm. One per injection plus one per vial you mix.</td></tr>
         <tr><td><b style="color:var(--ink)">Alcohol swabs</b></td><td>About ${sup.swabs}</td><td>One per injection, two per vial you mix.</td></tr>
@@ -3190,7 +3347,7 @@ function Doc({ st, items }) {
         <div><h2 class="dh" style="margin:0">${it.name}</h2><div class="dsub" style="margin:0">${it.sub}${it.kind === 'own' ? ' · custom titration' : ''}</div></div></div>
       ${it.desc ? html`<p class="small" style="margin:10px 0">${it.desc}</p>` : null}
       <dl class="kv"><div><dt>${it.vialLabel}</dt><dd>${it.vial || '—'}</dd></div>${!it.oral ? html`<div><dt>Bac water</dt><dd>${it.water ? trimNum(it.water, 2) + 'ml' : '—'}</dd></div><div><dt>Strength once mixed</dt><dd>${it.conc || '—'}</dd></div>` : null}
-        <div><dt>When</dt><dd>${it.timing || it.whenLabel}</dd></div><div><dt>How often</dt><dd>${it.freqText}</dd></div><div><dt>Site</dt><dd>${it.site}</dd></div>${it.duration ? html`<div><dt>Duration</dt><dd>${it.duration}</dd></div>` : null}${protocolSupply(it).count ? html`<div><dt>${it.oral ? 'Bottles needed' : 'Vials needed'}</dt><dd>${protocolSupply(it).text}${protocolSupply(it).forText ? ' ' + protocolSupply(it).forText : ''}</dd></div>` : null}</dl>
+        <div><dt>When</dt><dd>${it.timing || it.whenLabel}</dd></div><div><dt>How often</dt><dd>${it.freqText}</dd></div><div><dt>Site</dt><dd>${it.site}</dd></div>${it.duration ? html`<div><dt>Duration</dt><dd>${it.duration}</dd></div>` : null}${protocolSupply(it).count ? html`<div><dt>${protocolSupply(it).label}</dt><dd>${protocolSupply(it).text}${protocolSupply(it).more ? ' (' + protocolSupply(it).more + ')' : ''}${protocolSupply(it).forText ? ' ' + protocolSupply(it).forText : ''}</dd></div>` : null}</dl>
       ${!it.oral && it.water ? html`<div class="note"><b style="color:var(--ink)">To mix:</b> add ${trimNum(it.water, 2)}ml of bac water slowly down the inside wall of the vial. Roll gently, never shake. Write today's date on the label and refrigerate at 2–8°C.${it.vialStart ? ' One vial lasts about ' + weeksText(Math.min(it.vialStart, MIXED_WEEKS)) + ' at the starting dose' + (it.vialTop && Math.abs(Math.min(it.vialTop, MIXED_WEEKS) - Math.min(it.vialStart, MIXED_WEEKS)) > 0.4 ? ' and ' + weeksText(Math.min(it.vialTop, MIXED_WEEKS)) + ' at the top dose.' : '.') + ' Use a mixed vial within 4 weeks.' : ''}</div>` : null}</div>
       <div class="keep"><h3 class="dh3">Dose plan</h3>
       <div class="tblwrap"><table class="tbl"><thead><tr>${it.headers.map(h => html`<th scope="col">${h}</th>`)}</tr></thead><tbody>${it.tableRows.map(r => html`<tr>${r.map((c, i) => html`<td>${i === r.length - 1 ? html`<b style="color:var(--ink)">${c}</b>` : c}</td>`)}</tr>`)}</tbody></table></div>
@@ -3495,7 +3652,9 @@ function WebDoc({ st, items, link, home, title }) {
   const four = supplyPlan(items);
   // Vials for the whole run where the dose table lets us work it out, otherwise the first four weeks.
   const lines = items.map((it, i) => { const ps = sups[i]; const l4 = four.lines[i];
-    return { it, ps, n: ps.count ? ps.count[1] : (it.oral ? 1 : l4.vials), full: !!ps.count }; });
+    return { it, ps, n: ps.count ? ps.count[1] : (it.oral ? (l4.caps || 1) : l4.vials), full: !!ps.count, counted: !!ps.count || !!l4.caps }; });
+  // Capsules from the range come by the bottle; capsules or tablets added by hand are counted one by one.
+  const oralQty = l => { const w = l.it.unitWord; if (!w) return l.full ? l.n + ' bottle' + (l.n === 1 ? '' : 's') : 'One bottle'; return l.counted ? l.n + ' ' + w + (l.n === 1 ? '' : 's') : capFirst(w) + 's'; };
   // Every compound worked out for its full run → totals for the whole protocol; otherwise totals stay at the first four weeks.
   const full = known > 0 && lines.every(l => l.full);
   const vials = full ? lines.reduce((a, l) => a + (l.it.oral ? 0 : l.n), 0) : four.vials;
@@ -3515,7 +3674,7 @@ function WebDoc({ st, items, link, home, title }) {
       <ul class="stats">
         <li><b>${known ? weeksN + ' weeks' : items.length + (items.length === 1 ? ' compound' : ' compounds')}</b>${known ? 'Full protocol' : 'In this plan'}</li>
         <li><b>${weeks[0].n} dose${weeks[0].n === 1 ? '' : 's'}</b>In week one</li>
-        <li><b>${inj.length ? vials + ' vial' + (vials === 1 ? '' : 's') : 'Capsules'}</b>${inj.length ? (full ? 'For ' + weeksN + ' weeks' : 'First 4 weeks') : 'No needles'}</li>
+        <li><b>${inj.length ? vials + ' vial' + (vials === 1 ? '' : 's') : (items.every(i => i.unitWord === 'tablet') ? 'Tablets' : 'Capsules')}</b>${inj.length ? (full ? 'For ' + weeksN + ' weeks' : 'First 4 weeks') : 'No needles'}</li>
       </ul>
       <div class="cta"><a class="btn" href="#tracker">Start the tracker</a><button type="button" class="btn outline jsonly" data-print="1"><${Icon} name="print" size=${16} /> Print</button></div>
     </div>
@@ -3545,7 +3704,7 @@ function WebDoc({ st, items, link, home, title }) {
           <tr><th scope="row" class="k">Where</th><td>${it.site}</td></tr>
           ${start ? html`<tr><th scope="row" class="k">Start date</th><td>${start.toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' })}</td></tr>` : null}
           ${it.duration ? html`<tr><th scope="row" class="k">For how long</th><td>${it.duration}</td></tr>` : null}
-          ${ps.count ? html`<tr><th scope="row" class="k">${it.oral ? 'Bottles needed' : 'Vials needed'}</th><td>${ps.text}${ps.forText ? html`<small>${ps.forText.replace(/^./, c => c.toUpperCase())}</small>` : null}</td></tr>` : null}
+          ${ps.count ? html`<tr><th scope="row" class="k">${ps.label}</th><td>${ps.text}${ps.more || ps.forText ? html`<small>${capFirst(ps.more || ps.forText)}</small>` : null}</td></tr>` : null}
         </tbody></table>
         ${!it.oral && it.water ? html`<div class="inbox"><${Icon} name="drop" size=${20} /><span><b>To mix:</b> add ${trimNum(it.water, 2)}ml of bac water slowly down the inside wall of the vial. Roll gently, never shake. Date the label, keep it in the fridge and use it within 4 weeks.</span></div>` : null}
         ${st.inotes[it.key] ? html`<div class="note" style="white-space:pre-line"><b>Note:</b> ${st.inotes[it.key]}</div>` : null}
@@ -3572,8 +3731,8 @@ function WebDoc({ st, items, link, home, title }) {
 
     <section id="supplies"><div class="sec-h"><h2>What you need</h2><p>${full ? 'Enough for all ' + weeksN + ' weeks.' : 'What to have on hand.'}</p></div>
       <div>
-        ${lines.map(l => html`<div class="sup"><b>${l.it.name}</b><span class="q">${l.it.oral ? (l.full ? l.n + ' bottle' + (l.n === 1 ? '' : 's') : 'One bottle') : l.n + ' vial' + (l.n === 1 ? '' : 's')}</span>
-          <p>${l.it.oral ? l.it.vial + '.' : l.it.vial + ' vial' + (l.it.vialStart ? '. One lasts about ' + weeksText(Math.min(l.it.vialStart, MIXED_WEEKS)) + ' at the starting dose' + (l.it.vialTop && Math.abs(Math.min(l.it.vialTop, MIXED_WEEKS) - Math.min(l.it.vialStart, MIXED_WEEKS)) > 0.4 ? ', ' + weeksText(Math.min(l.it.vialTop, MIXED_WEEKS)) + ' at the top dose' : '') + '.' : '.')}${full ? '' : ' Enough for ' + lineSpan(l) + '.'}</p></div>`)}
+        ${lines.map(l => html`<div class="sup"><b>${l.it.name}</b><span class="q">${l.it.oral ? oralQty(l) : l.n + ' vial' + (l.n === 1 ? '' : 's')}</span>
+          <p>${l.it.oral ? l.it.vial + '.' + (l.ps.more ? ' ' + capFirst(l.ps.more) + '.' : '') : l.it.vial + ' vial' + (l.it.vialStart ? '. One lasts about ' + weeksText(Math.min(l.it.vialStart, MIXED_WEEKS)) + ' at the starting dose' + (l.it.vialTop && Math.abs(Math.min(l.it.vialTop, MIXED_WEEKS) - Math.min(l.it.vialStart, MIXED_WEEKS)) > 0.4 ? ', ' + weeksText(Math.min(l.it.vialTop, MIXED_WEEKS)) + ' at the top dose' : '') + '.' : '.')}${full ? '' : ' Enough for ' + lineSpan(l) + '.'}</p></div>`)}
         ${vials ? html`<div class="sup"><b>Bacteriostatic water</b><span class="q">${vials} vial${vials === 1 ? '' : 's'}</span><p>Free with every optml vial. You need ${trimNum(water, 2)}ml${full ? ' in total' : ' for the first four weeks'}.</p></div>` : null}
         ${inj.length ? html`<div class="sup"><b>Insulin syringes</b><span class="q">About ${injSpan + vials}</span><p>1ml (100 unit), 31G, 6–8mm. One for each injection, one for each vial you mix${full ? '' : ', for the first four weeks'}.</p></div>
         <div class="sup"><b>Alcohol swabs</b><span class="q">About ${injSpan + vials * 2}</span><p>One for each injection, two for each vial you mix.</p></div>
@@ -3779,8 +3938,8 @@ function Tracker({ st, set, items, onReorder }) {
           ${s.it.p && PROTOCOL_SKUS[s.it.p.id] ? html`<button type="button" class="btn sm soft" onClick=${() => onReorder(PROTOCOL_SKUS[s.it.p.id][s.it.sizeIdx || 0] || PROTOCOL_SKUS[s.it.p.id].filter(Boolean)[0])}>Reorder</button>` : null}</div>
       </div>`)}${oralSupply.map(s => html`<div class="card" style="padding:14px 16px;display:flex;flex-direction:column;gap:8px">
         <b style="color:var(--ink)">${s.it.name}</b>
-        ${s.sup.durText ? html`<div class="pfull"><span><b>${s.sup.durText}</b>${s.sup.count ? html` · <b>${s.sup.text}</b>` : null}</span>${weekOf(s.sup) ? html`<i>${weekOf(s.sup)}</i>` : null}</div>` : null}
-        <div class="tiny muted">Capsules · no mixing</div></div>`)}</div>
+        ${s.sup.durText ? html`<div class="pfull"><span><b>${s.sup.durText}</b>${s.sup.count ? html` · <b>${s.sup.text}</b>${s.sup.more ? ' (' + s.sup.more + ')' : ''}` : null}</span>${weekOf(s.sup) ? html`<i>${weekOf(s.sup)}</i>` : null}</div>` : null}
+        <div class="tiny muted">${s.it.unitWord === 'tablet' ? 'Tablets' : 'Capsules'} · no mixing</div></div>`)}</div>
       ${supply.some(s => s.sup.shelf) ? html`<p class="tiny muted" style="margin-top:8px">Each vial is used within 4 weeks of mixing, so the count allows for what's left over in the early weeks.</p>` : null}` : null}
     <label class="field" style="margin-top:20px"><span>How do you feel? (energy, sleep, appetite, side effects)</span><textarea class="textarea" placeholder="Saved on this device with the day's doses." value=${(tr.notes || {})[dk] || ''} onInput=${e => saveTr(Object.assign({}, tr, { notes: Object.assign({}, tr.notes, { [dk]: e.target.value }) }))}></textarea></label>
   </div>`;

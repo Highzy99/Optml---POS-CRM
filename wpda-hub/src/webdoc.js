@@ -263,7 +263,9 @@ function WebDoc({ st, items, link, home, title }) {
   const four = supplyPlan(items);
   // Vials for the whole run where the dose table lets us work it out, otherwise the first four weeks.
   const lines = items.map((it, i) => { const ps = sups[i]; const l4 = four.lines[i];
-    return { it, ps, n: ps.count ? ps.count[1] : (it.oral ? 1 : l4.vials), full: !!ps.count }; });
+    return { it, ps, n: ps.count ? ps.count[1] : (it.oral ? (l4.caps || 1) : l4.vials), full: !!ps.count, counted: !!ps.count || !!l4.caps }; });
+  // Capsules from the range come by the bottle; capsules or tablets added by hand are counted one by one.
+  const oralQty = l => { const w = l.it.unitWord; if (!w) return l.full ? l.n + ' bottle' + (l.n === 1 ? '' : 's') : 'One bottle'; return l.counted ? l.n + ' ' + w + (l.n === 1 ? '' : 's') : capFirst(w) + 's'; };
   // Every compound worked out for its full run → totals for the whole protocol; otherwise totals stay at the first four weeks.
   const full = known > 0 && lines.every(l => l.full);
   const vials = full ? lines.reduce((a, l) => a + (l.it.oral ? 0 : l.n), 0) : four.vials;
@@ -283,7 +285,7 @@ function WebDoc({ st, items, link, home, title }) {
       <ul class="stats">
         <li><b>${known ? weeksN + ' weeks' : items.length + (items.length === 1 ? ' compound' : ' compounds')}</b>${known ? 'Full protocol' : 'In this plan'}</li>
         <li><b>${weeks[0].n} dose${weeks[0].n === 1 ? '' : 's'}</b>In week one</li>
-        <li><b>${inj.length ? vials + ' vial' + (vials === 1 ? '' : 's') : 'Capsules'}</b>${inj.length ? (full ? 'For ' + weeksN + ' weeks' : 'First 4 weeks') : 'No needles'}</li>
+        <li><b>${inj.length ? vials + ' vial' + (vials === 1 ? '' : 's') : (items.every(i => i.unitWord === 'tablet') ? 'Tablets' : 'Capsules')}</b>${inj.length ? (full ? 'For ' + weeksN + ' weeks' : 'First 4 weeks') : 'No needles'}</li>
       </ul>
       <div class="cta"><a class="btn" href="#tracker">Start the tracker</a><button type="button" class="btn outline jsonly" data-print="1"><${Icon} name="print" size=${16} /> Print</button></div>
     </div>
@@ -313,7 +315,7 @@ function WebDoc({ st, items, link, home, title }) {
           <tr><th scope="row" class="k">Where</th><td>${it.site}</td></tr>
           ${start ? html`<tr><th scope="row" class="k">Start date</th><td>${start.toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' })}</td></tr>` : null}
           ${it.duration ? html`<tr><th scope="row" class="k">For how long</th><td>${it.duration}</td></tr>` : null}
-          ${ps.count ? html`<tr><th scope="row" class="k">${it.oral ? 'Bottles needed' : 'Vials needed'}</th><td>${ps.text}${ps.forText ? html`<small>${ps.forText.replace(/^./, c => c.toUpperCase())}</small>` : null}</td></tr>` : null}
+          ${ps.count ? html`<tr><th scope="row" class="k">${ps.label}</th><td>${ps.text}${ps.more || ps.forText ? html`<small>${capFirst(ps.more || ps.forText)}</small>` : null}</td></tr>` : null}
         </tbody></table>
         ${!it.oral && it.water ? html`<div class="inbox"><${Icon} name="drop" size=${20} /><span><b>To mix:</b> add ${trimNum(it.water, 2)}ml of bac water slowly down the inside wall of the vial. Roll gently, never shake. Date the label, keep it in the fridge and use it within 4 weeks.</span></div>` : null}
         ${st.inotes[it.key] ? html`<div class="note" style="white-space:pre-line"><b>Note:</b> ${st.inotes[it.key]}</div>` : null}
@@ -340,8 +342,8 @@ function WebDoc({ st, items, link, home, title }) {
 
     <section id="supplies"><div class="sec-h"><h2>What you need</h2><p>${full ? 'Enough for all ' + weeksN + ' weeks.' : 'What to have on hand.'}</p></div>
       <div>
-        ${lines.map(l => html`<div class="sup"><b>${l.it.name}</b><span class="q">${l.it.oral ? (l.full ? l.n + ' bottle' + (l.n === 1 ? '' : 's') : 'One bottle') : l.n + ' vial' + (l.n === 1 ? '' : 's')}</span>
-          <p>${l.it.oral ? l.it.vial + '.' : l.it.vial + ' vial' + (l.it.vialStart ? '. One lasts about ' + weeksText(Math.min(l.it.vialStart, MIXED_WEEKS)) + ' at the starting dose' + (l.it.vialTop && Math.abs(Math.min(l.it.vialTop, MIXED_WEEKS) - Math.min(l.it.vialStart, MIXED_WEEKS)) > 0.4 ? ', ' + weeksText(Math.min(l.it.vialTop, MIXED_WEEKS)) + ' at the top dose' : '') + '.' : '.')}${full ? '' : ' Enough for ' + lineSpan(l) + '.'}</p></div>`)}
+        ${lines.map(l => html`<div class="sup"><b>${l.it.name}</b><span class="q">${l.it.oral ? oralQty(l) : l.n + ' vial' + (l.n === 1 ? '' : 's')}</span>
+          <p>${l.it.oral ? l.it.vial + '.' + (l.ps.more ? ' ' + capFirst(l.ps.more) + '.' : '') : l.it.vial + ' vial' + (l.it.vialStart ? '. One lasts about ' + weeksText(Math.min(l.it.vialStart, MIXED_WEEKS)) + ' at the starting dose' + (l.it.vialTop && Math.abs(Math.min(l.it.vialTop, MIXED_WEEKS) - Math.min(l.it.vialStart, MIXED_WEEKS)) > 0.4 ? ', ' + weeksText(Math.min(l.it.vialTop, MIXED_WEEKS)) + ' at the top dose' : '') + '.' : '.')}${full ? '' : ' Enough for ' + lineSpan(l) + '.'}</p></div>`)}
         ${vials ? html`<div class="sup"><b>Bacteriostatic water</b><span class="q">${vials} vial${vials === 1 ? '' : 's'}</span><p>Free with every optml vial. You need ${trimNum(water, 2)}ml${full ? ' in total' : ' for the first four weeks'}.</p></div>` : null}
         ${inj.length ? html`<div class="sup"><b>Insulin syringes</b><span class="q">About ${injSpan + vials}</span><p>1ml (100 unit), 31G, 6–8mm. One for each injection, one for each vial you mix${full ? '' : ', for the first four weeks'}.</p></div>
         <div class="sup"><b>Alcohol swabs</b><span class="q">About ${injSpan + vials * 2}</span><p>One for each injection, two for each vial you mix.</p></div>
