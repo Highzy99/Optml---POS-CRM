@@ -295,6 +295,7 @@ function Header({ route, count, total, planCount }) {
   useEffect(() => { const on = () => setStuck(window.scrollY > 4); on(); window.addEventListener('scroll', on, { passive: true }); return () => window.removeEventListener('scroll', on); }, []);
   return html`<header class=${'top screen' + (stuck ? ' stuck' : '')}>
     ${SALE_PREVIEW ? html`<div class="bfprev">Preview. ${SALE.name} is not live and these prices are placeholders.</div>` : null}
+    ${SELLER ? html`<div class="sendbar"><span><b>Payment link mode.</b> ${WHOLESALE ? 'Wholesale prices.' : 'Retail prices.'}</span><span class="row g12"><a href=${WHOLESALE ? '/?send' : '/wholesale?send'}>${WHOLESALE ? 'Retail' : 'Wholesale'}</a><a href=${WHOLESALE ? '/wholesale' : '/'}>Exit</a></span></div>` : null}
     ${SALE_ON && route.page !== 'pay' ? html`<a class="bfbar" href="#/"><span>${SALE.name} prices end in</span><${SaleClock} /></a>` : null}
     <div class="wrap inner">
     <a href="#/" aria-label="optml price list home" style="justify-self:start;display:flex;align-items:center;min-height:40px;text-decoration:none"><img class="logo" src="assets/brand/optml-wordmark-dark.svg" alt="optml" style="height:24px" /></a>
@@ -426,6 +427,7 @@ function App() {
   // Guides the customer added or removed by hand, and anything from a sent order, are left alone.
   const cartKey = Object.keys(sh.cart).filter(k => sh.cart[k] > 0).sort().join(',');
   useEffect(() => {
+    if (SELLER) return;   // a customer's order being put together for a link is not the sender's plan
     const inCart = {};
     cartKey.split(',').forEach(k => { const m = SKU_PROTOCOL[k.split(':')[0]]; if (m && PRODUCT[m[0]]) (inCart[m[0]] = inCart[m[0]] || []).push(m[1]); });
     set(s => {
@@ -492,7 +494,7 @@ function App() {
   const docItems = expSt ? planItems(expSt) : items;
   let page;
   if (route.page === 'product') page = html`<${ProductPage} sku=${route.sku} st=${st} set=${set} sh=${sh} bump=${bump} tab=${ptab} setTab=${setPtab} flash=${flash} exportPdf=${exportPdf} />`;
-  else if (route.page === 'order') page = html`<${OrderSection} sh=${sh} setSh=${setSh} bump=${bump} o=${o} planReady=${planReady} />`;
+  else if (route.page === 'order' || (SELLER && (route.page === 'checkout' || route.page === 'pay'))) page = html`<${OrderSection} sh=${sh} setSh=${setSh} bump=${bump} o=${o} planReady=${planReady} />`;
   else if (route.page === 'checkout') page = html`<${CheckoutPage} sh=${sh} setSh=${setSh} o=${o} onSent=${onSent} />`;
   else if (route.page === 'pay') page = html`<${PayPage} sh=${sh} setSh=${setSh} hasPlan=${items.length > 0} />`;
   else if (route.page === 'guide') page = html`<${Guide} st=${st} set=${set} chapter=${route.chapter} />`;

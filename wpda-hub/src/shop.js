@@ -2,6 +2,9 @@
 
 const WHOLESALE = /^\/wholesale/i.test(location.pathname) || /[?&]wholesale\b/i.test(location.search);
 const TIERS = WHOLESALE ? [1, 3, 5, 10] : [1, 3, 5];
+// Payment link mode (?send): build a customer's order here and send it to them as a link. It keeps its own saved cart,
+// so it never mixes with an order of the sender's own, and it never touches My plan.
+const SELLER = /[?&]send\b/i.test(location.search);
 
 // ---- Sale engine. When the sale is on, each product's prices become the sale prices and `was` becomes the price
 // charged the day before (never an older, higher figure), so every crossed-out price on the site is a real one.
@@ -63,11 +66,49 @@ function postToPos(p, keepalive) {
   } catch (e) { return Promise.resolve(null); }
 }
 const REPLY_NOTE = 'We reply within 30 minutes, 8am–8pm AEST.';
-const SHOP_KEY = 'optml-shop-' + (WHOLESALE ? 'wholesale' : 'retail') + '-v1';
-const SHOP_SAVED = ['cart', 'name', 'phone', 'email', 'street', 'suburb', 'region', 'postcode', 'notes', 'code', 'ref', 'sent', 'country', 'nzShip', 'lastOrder', 'placed', 'proof', 'done', 'paid1'];
+const SHOP_KEY = 'optml-shop-' + (WHOLESALE ? 'wholesale' : 'retail') + (SELLER ? '-send' : '') + '-v1';
+const SHOP_SAVED = ['cart', 'name', 'phone', 'email', 'street', 'suburb', 'region', 'postcode', 'notes', 'code', 'ref', 'sent', 'country', 'nzShip', 'lastOrder', 'placed', 'proof', 'done', 'paid1', 'link', 'linkFor'];
 const SHOP_TYPES = { cart: 'object', lastOrder: 'object', placed: 'object', proof: 'object', sent: 'boolean', done: 'boolean', paid1: 'boolean' };   // every other saved field is text
 const MAX_QTY = 99;   // of one pack; the POS takes up to 100
 const SHOP_BY_SKU = Object.fromEntries(SHOP_PRODUCTS.map(p => [p.sku, p]));
+// A payment link: #cart=SKU:pack:qty,…&code=OPTML10&for=Sam&id=k3x9q2. It comes off the address straight away, so a
+// reload or Back never refills a cart the customer has changed since. Anything not on this price list is skipped.
+const CART_LINK = (() => {
+  const h = (location.hash || '').replace(/^#/, '');
+  if (!/^cart=/.test(h)) return null;
+  try { history.replaceState(null, '', location.pathname + location.search + '#/order'); } catch (e) {}
+  if (SELLER) return null;
+  const q = new URLSearchParams(h), cart = {};
+  String(q.get('cart') || '').split(',').forEach(t => {
+    const b = t.split(':'), p = SHOP_BY_SKU[String(b[0] || '').toUpperCase()], n = parseInt(b[1], 10), k = Math.floor(Number(b[2]));
+    if (p && TIERS.indexOf(n) > -1 && p.prices[n] && k >= 1) cart[p.sku + ':' + n] = Math.min(k, MAX_QTY);
+  });
+  if (!Object.keys(cart).length) return null;
+  return { cart, code: String(q.get('code') || '').toUpperCase().slice(0, 20), name: String(q.get('for') || '').trim().slice(0, 40), id: String(q.get('id') || '').replace(/[^a-z0-9]/gi, '').slice(0, 12) };
+})();
+const LINKS_KEY = 'optml-shop-links';   // link id → the order reference it was opened as, on this device
+function applyCartLink(sh, L) {
+  let used = {}; try { used = JSON.parse(localStorage.getItem(LINKS_KEY) || '{}') || {}; } catch (e) {}
+  const was = L.id && typeof used[L.id] === 'string' ? used[L.id] : '';
+  // This link's order is already placed here: leave it alone and show where it's up to.
+  if (was && sh.placed && sh.placed.ref === was) { try { history.replaceState(null, '', location.pathname + location.search + '#/pay'); } catch (e) {} return; }
+  // Opened again before ordering: same reference. Ordered from it before: a new order.
+  const ref = /^OPT-[A-Z0-9]{4,10}$/.test(was) && !(sh.lastOrder && sh.lastOrder.ref === was) ? was : makeRef();
+  const codes = parseCodes(DEFAULT_CODES);
+  Object.assign(sh, { cart: Object.assign({}, L.cart), sent: false, placed: null, proof: null, done: false, paid1: false, ref,
+    code: !SALE_ON && codes[L.code] ? L.code : '', codeInput: '', codeOpen: false, codeError: '', link: L.id || 'yes', linkFor: L.name });
+  if (L.id) { used[L.id] = ref; try { localStorage.setItem(LINKS_KEY, JSON.stringify(used)); } catch (e) {} }
+}
+// The link the sender forwards. Wholesale prices only open from the wholesale address.
+function cartLinkFor(sh, name, id) {
+  const base = location.origin + location.pathname + (WHOLESALE && !/^\/wholesale/i.test(location.pathname) ? '?wholesale' : '');
+  const items = Object.keys(sh.cart).filter(k => sh.cart[k] > 0 && SHOP_BY_SKU[k.split(':')[0]]).sort().map(k => k + ':' + sh.cart[k]).join(',');
+  const q = ['cart=' + items];
+  if (sh.code && !SALE_ON) q.push('code=' + encodeURIComponent(sh.code));
+  if (name) q.push('for=' + encodeURIComponent(name));
+  q.push('id=' + id);
+  return base + '#' + q.join('&');
+}
 // The two capsule products come as a bottle, not a vial, and have no bac water in the box.
 const isCaps = sku => { const m = SKU_PROTOCOL[sku]; const p = m && PRODUCTS.find(x => x.id === m[0]); return !!p && isOral(p); };
 const unitWord = (sku, n) => (isCaps(sku) ? 'bottle' : 'vial') + (n === 1 ? '' : 's');
@@ -105,7 +146,8 @@ function loadShop() {
   // a finished order clears after 12 hours, an unpaid placed one after 3 days, so the next visit starts a fresh order
   const age = sh.lastOrder && sh.lastOrder.at ? Date.now() - sh.lastOrder.at : 0;
   if ((sh.done && age > 12 * 3600e3) || (sh.placed && !sh.done && age > 72 * 3600e3) || (sh.sent && !sh.placed && age > 12 * 3600e3))
-    Object.assign(sh, { cart: {}, sent: false, code: '', ref: makeRef(), placed: null, proof: null, done: false, paid1: false });
+    Object.assign(sh, { cart: {}, sent: false, code: '', ref: makeRef(), placed: null, proof: null, done: false, paid1: false, link: '', linkFor: '' });
+  if (CART_LINK) applyCartLink(sh, CART_LINK);
   return sh;
 }
 
@@ -348,7 +390,7 @@ function copyPay(v, k, setSh) {
 }
 const fmtPayId = v => String(v).replace(/^(\d{4})(\d{3})(\d{3})$/, '$1 $2 $3');
 // a finished order (sent to WhatsApp) means the next thing added starts a fresh order with a new reference
-function freshOrder(s) { return s.done ? { ref: makeRef(), placed: null, proof: null, done: false, paid1: false, code: '', codeInput: '' } : {}; }
+function freshOrder(s) { return s.done ? { ref: makeRef(), placed: null, proof: null, done: false, paid1: false, code: '', codeInput: '', link: '', linkFor: '' } : {}; }
 // phone screenshots are shrunk to a JPEG (~200 KB) before upload
 function shrinkImage(file) {
   return new Promise((resolve, reject) => {
@@ -398,30 +440,67 @@ function OrderBar({ total, children }) {
 const emptyCart = (sh, setSh, lastItems) => html`<div class="oempty"><p>Your cart is empty. Tap any price in the list to add a pack.</p>
   ${lastItems.length ? html`<button type="button" class="btn" onClick=${() => { const c = {}; lastItems.forEach(it => { c[it.key] = it.qty; }); setSh(s => Object.assign(freshOrder(s), { cart: c, sent: false })); }}>Order again: ${lastItems.slice(0, 2).map(it => it.qty + '× ' + it.p.name).join(', ')}${lastItems.length > 2 ? ' + more' : ''}</button>` : html`<a class="btn" href="#/">Browse the price list</a>`}</div>`;
 
+const cartLines = (o, bump, sh) => html`<ul class="olines" aria-label="In your cart">${o.items.map(it => html`<li class="oline">
+  ${PRODUCT_PHOTOS[it.p.sku] ? html`<img class="oth" src=${PRODUCT_PHOTOS[it.p.sku]} alt="" loading="lazy" />` : html`<span class="oth"></span>`}
+  <b class="on">${it.p.name}</b><b class="op">${money(it.amount)}</b>
+  <span class="ok">${it.show}${it.qty > 1 ? ', ' + money(it.p.prices[it.n]) + ' each' : ''}</span>
+  <span class="stepper lite"><button type="button" aria-label=${(it.qty > 1 ? 'One less ' : 'Remove ') + it.p.name + ' ' + it.show} onClick=${() => bump(it.key, -1)}>${it.qty > 1 ? '−' : html`<${Icon} name="trash" size=${15} />`}</button><b>${it.qty}</b><button type="button" aria-label=${'One more ' + it.p.name + ' ' + it.pack} onClick=${() => bump(it.key, 1)}>+</button></span>
+  ${sh && it.key.split(':')[1] === '1' ? html`<${PackNudge} p=${it.p} sh=${sh} bump=${bump} />` : null}</li>`)}</ul>`;
+const codeBox = (sh, setSh, o, applyCode) => html`<div class="ocode">${sh.code && !SALE_ON ? html`<div class="ocode-on">${o.codeActive ? html`<span class="tkc sm"><${Tick} size=${10} /></span>` : null}<span>${o.codeNote}</span><button type="button" class="linkbtn" onClick=${() => setSh({ code: '', codeOpen: false, codeError: '' })}>Remove<span class="sr"> code</span></button></div>`
+  : sh.codeOpen ? html`<div class="row g8"><label class="grow"><span class="sr">Discount code</span><input class="input" placeholder="Discount code" autocapitalize="characters" autocomplete="off" value=${sh.codeInput} onInput=${e => setSh({ codeInput: e.target.value.toUpperCase(), codeError: '' })} onKeyDown=${e => { if (e.key === 'Enter') { e.preventDefault(); applyCode(); } }} /></label><button type="button" class="btn" onClick=${applyCode}>Apply</button></div>${sh.codeError ? html`<div class="oerr" role="alert">${sh.codeError}</div>` : null}`
+  : SALE_ON ? html`<span class="tiny muted">${SALE.name} prices are already applied. Codes are paused until it ends.</span>`
+  : html`<button type="button" class="linkbtn" onClick=${() => setSh({ codeOpen: true, codeError: '' })}>${SELLER ? 'Add a discount code' : 'Have a discount code?'}</button>`}</div>`;
+
+// Payment link mode: the order goes out as a link. On a phone, Send link opens the share sheet (Messages, WhatsApp);
+// elsewhere it copies the message. A new link id whenever the order changes, so an edited order is a new link.
+function SendLink({ sh, setSh, o }) {
+  const [name, setName] = useState('');
+  const [done, setDone] = useState('');
+  const sig = o.items.map(it => it.key + ':' + it.qty).sort().join(',') + '|' + (sh.code || '');
+  const id = useMemo(() => Math.random().toString(36).slice(2, 8), [sig]);
+  useEffect(() => setDone(''), [sig]);
+  const who = name.trim().split(/\s+/)[0] || '';
+  const url = cartLinkFor(sh, who, id);
+  const text = 'Hi' + (who ? ' ' + who : '') + ", here's your order 😊\n\nTap the link to check it, add your delivery details and pay by PayID:\n" + url;
+  const copy = (v, k) => { const ok = () => setDone(k); try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(v).then(ok, ok); else ok(); } catch (e) { ok(); } };
+  const send = async () => {
+    if (navigator.share) { try { await navigator.share({ text }); setDone('sent'); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+    copy(text, 'message');
+  };
+  const clear = () => { setSh({ cart: {}, code: '', codeInput: '', codeOpen: false, codeError: '' }); setName(''); setDone(''); window.scrollTo({ top: 0, behavior: 'instant' }); };
+  return html`<div class="sendbox">
+    <label class="field"><span>Their first name (optional)</span><input class="input" autocomplete="off" autocapitalize="words" placeholder="e.g. Sam" value=${name} onInput=${e => setName(e.target.value)} /></label>
+    <div class="sendmsg" aria-label="The message they get">${text}</div>
+    ${done ? html`<div class="onote ok" role="status"><span class="tkc"><${Tick} /></span><span>${done === 'sent' ? 'Sent. Their order arrives in the POS once they place it.' : done === 'link' ? 'Link copied.' : 'Message copied. Paste it to them.'}</span></div>` : null}
+    <div class="row g8 wrapx"><button type="button" class="btn" onClick=${send}>Send link</button><button type="button" class="btn outline" onClick=${() => copy(url, 'link')}>Copy link</button>${done ? html`<button type="button" class="btn outline" onClick=${clear}>Start the next one</button>` : null}</div>
+    <p class="oassure">They see these prices${sh.code && o.codeActive ? ' with ' + sh.code : ''}, worked out again when they open it. Shipping is added at checkout from their address.</p>
+  </div>`;
+}
+
 // 1 · Cart
 function OrderSection({ sh, setSh, bump, o, planReady }) {
   const applyCode = () => { const c = sh.codeInput.trim().toUpperCase(); if (!c) return; const codes = parseCodes(DEFAULT_CODES); if (codes[c]) setSh({ code: c, codeError: '', codeOpen: false, codeInput: '' }); else setSh({ codeError: "That code isn't valid. Check the spelling and try again." }); };
   const lastItems = sh.lastOrder && sh.lastOrder.cart ? Object.keys(sh.lastOrder.cart).map(k => { const b = k.split(':'); const p = SHOP_BY_SKU[b[0]]; const n = parseInt(b[1], 10); return p && p.prices[n] ? { key: k, qty: sh.lastOrder.cart[k], p, n } : null; }).filter(Boolean) : [];
   const waiting = sh.placed && !sh.done;
+  if (SELLER) return html`<div class="wrap page" id="order"><div class="orderbox">
+    <header class="ohead">${WHOLESALE ? html`<span class="otag">Wholesale order</span>` : null}<h1 id="h-order">Payment link</h1><p class="small muted" style="margin:0">Add their order, then send it. They check it, add their details and pay by PayID.</p></header>
+    ${!o.items.length ? html`<div class="oempty"><p>Nothing in this order yet. Tap any price in the list to add a pack.</p><a class="btn" href="#/">Browse the price list</a></div>` : html`
+      ${cartLines(o, bump)}
+      <div class="ocard"><${OrderTotals} o=${o} sh=${sh} />${codeBox(sh, setSh, o, applyCode)}</div>
+      <${SendLink} sh=${sh} setSh=${setSh} o=${o} />`}
+  </div></div>`;
   return html`<div class="wrap page" id="order"><div class="orderbox">
     <${OrderHead} step=${1} title="Your cart" />
+    ${sh.link && !sh.placed && o.items.length ? html`<div class="onote ok"><span class="tkc"><${Tick} /></span><span>${sh.linkFor ? 'Hi ' + sh.linkFor + '. ' : ''}Your order is ready. Check it, then tap Checkout to add your details and pay by PayID.</span></div>` : null}
     ${waiting ? html`<a class="onote" href="#/pay"><${Icon} name="bag" size=${18} /><span>Order ${sh.placed.ref} is placed and waiting for payment. <b>Go to payment</b></span><${Icon} name="chev" size=${16} /></a>` : null}
     ${sh.done && !o.items.length ? html`<a class="onote ok" href="#/pay"><span class="tkc"><${Tick} /></span><span>Order ${sh.placed ? sh.placed.ref : ''} is with us. We'll confirm on WhatsApp.</span><${Icon} name="chev" size=${16} /></a>` : null}
     ${!o.items.length ? emptyCart(sh, setSh, lastItems) : html`
-      <ul class="olines" aria-label="In your cart">${o.items.map(it => html`<li class="oline">
-        ${PRODUCT_PHOTOS[it.p.sku] ? html`<img class="oth" src=${PRODUCT_PHOTOS[it.p.sku]} alt="" loading="lazy" />` : html`<span class="oth"></span>`}
-        <b class="on">${it.p.name}</b><b class="op">${money(it.amount)}</b>
-        <span class="ok">${it.show}${it.qty > 1 ? ', ' + money(it.p.prices[it.n]) + ' each' : ''}</span>
-        <span class="stepper lite"><button type="button" aria-label=${(it.qty > 1 ? 'One less ' : 'Remove ') + it.p.name + ' ' + it.show} onClick=${() => bump(it.key, -1)}>${it.qty > 1 ? '−' : html`<${Icon} name="trash" size=${15} />`}</button><b>${it.qty}</b><button type="button" aria-label=${'One more ' + it.p.name + ' ' + it.pack} onClick=${() => bump(it.key, 1)}>+</button></span>
-        ${it.key.split(':')[1] === '1' ? html`<${PackNudge} p=${it.p} sh=${sh} bump=${bump} />` : null}</li>`)}</ul>
+      ${cartLines(o, bump, sh)}
       ${!o.nz ? html`<div class=${'oship' + (o.freeShip ? ' ok' : '')}>${o.freeShip ? html`<span class="tkc"><${Tick} /></span><b>Free express shipping unlocked</b>`
         : html`<span>Add <b>${money(o.remaining)}</b> more for free express shipping</span><div class="bar"><i style=${'width:' + Math.min(100, Math.round(o.afterDiscount / FREE_SHIP_AT * 100)) + '%'}></i></div>`}</div>` : null}
       <div class="ocard">
         <${OrderTotals} o=${o} sh=${sh} />
-        <div class="ocode">${sh.code && !SALE_ON ? html`<div class="ocode-on">${o.codeActive ? html`<span class="tkc sm"><${Tick} size=${10} /></span>` : null}<span>${o.codeNote}</span><button type="button" class="linkbtn" onClick=${() => setSh({ code: '', codeOpen: false, codeError: '' })}>Remove<span class="sr"> code</span></button></div>`
-          : sh.codeOpen ? html`<div class="row g8"><label class="grow"><span class="sr">Discount code</span><input class="input" placeholder="Discount code" autocapitalize="characters" autocomplete="off" value=${sh.codeInput} onInput=${e => setSh({ codeInput: e.target.value.toUpperCase(), codeError: '' })} onKeyDown=${e => { if (e.key === 'Enter') { e.preventDefault(); applyCode(); } }} /></label><button type="button" class="btn" onClick=${applyCode}>Apply</button></div>${sh.codeError ? html`<div class="oerr" role="alert">${sh.codeError}</div>` : null}`
-          : SALE_ON ? html`<span class="tiny muted">${SALE.name} prices are already applied. Codes are paused until it ends.</span>`
-          : html`<button type="button" class="linkbtn" onClick=${() => setSh({ codeOpen: true, codeError: '' })}>Have a discount code?</button>`}</div>
+        ${codeBox(sh, setSh, o, applyCode)}
       </div>
       ${planReady ? html`<a class="onote" href="#/plan"><${Icon} name="plan" size=${18} /><span>The guide for these is ready in <b>My plan</b></span><${Icon} name="chev" size=${16} /></a>` : null}
       <p class="oassure">Nothing is charged on this site. You pay by PayID after you place the order.</p>

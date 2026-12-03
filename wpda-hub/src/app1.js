@@ -1,5 +1,5 @@
 // ================= App: shared helpers, state, catalogue, compound sheet =================
-const { html, render, useState, useEffect, useRef } = htmPreact;
+const { html, render, useState, useEffect, useRef, useMemo } = htmPreact;
 
 const STORE_KEY = 'wpda-hub-v1';
 const LOG_KEY = 'wpda-log-v1';
