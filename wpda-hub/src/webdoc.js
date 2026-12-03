@@ -111,9 +111,7 @@ summary{list-style:none;cursor:pointer}
 summary::-webkit-details-marker{display:none}
 details.wk{border-bottom:1px solid var(--n200)}
 details.wk summary{display:flex;align-items:center;gap:10px;padding:15px 0;min-height:56px}
-.wkn{font-size:17px;font-weight:700;color:var(--ink);letter-spacing:-.01em;flex:none;min-width:74px;display:flex;flex-direction:column;line-height:1.25}
-.wkn small{font-size:12.5px;font-weight:500;letter-spacing:0;color:var(--n600)}
-.wkn.d{min-width:102px}
+.wkn{font-size:17px;font-weight:700;color:var(--ink);letter-spacing:-.01em;flex:none;min-width:74px}
 .wks{font-size:14.5px;color:var(--n600);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cnt{flex:none;font-size:13px;font-weight:600;color:var(--n600);background:var(--paper);border-radius:999px;padding:4px 11px}
 details.wk.done .cnt{background:var(--ok-soft);color:#1d5c33}
@@ -127,8 +125,6 @@ details.wk[open] summary::after,details.acc[open] summary::after{content:'−'}
 .slot{font-size:12px;font-weight:600;color:var(--n600);margin:8px 0 4px}
 .dbox{position:relative;aspect-ratio:1;border-radius:12px;border:1.5px solid var(--n300);background:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;color:var(--n600);cursor:pointer;transition:background-color .15s ease,border-color .15s ease}
 .dbox input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
-.dbox small{display:block;font-size:10px;font-weight:600;line-height:1;margin-bottom:2px;color:var(--n500)}
-.dbox .dl{display:flex;flex-direction:column;align-items:center;line-height:1.05}
 .dbox i{position:absolute;inset:0;border-radius:10.5px;display:flex;align-items:center;justify-content:center;font-style:normal}
 .dbox i::after{content:'';width:7px;height:13px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:translateY(-1.5px) rotate(45deg);opacity:0}
 .dbox input:checked+i{background:var(--ink);box-shadow:0 0 0 1.5px var(--ink)}
@@ -235,11 +231,6 @@ function WebAcc({ title, hint, children }) {
 function WebDoc({ st, items, link, home, title }) {
   const generated = new Date();
   const day = generated.toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' });
-  // Optional start date: with one, the tracker and the dose table show real dates; without, they count Day 1, Day 2…
-  const start = parseDay(st.start);
-  const dm = d => d.getDate() + ' ' + d.toLocaleDateString('en-AU', { month: 'short' });
-  const span = (a, b) => dm(addDays(start, (a - 1) * 7)) + ' – ' + dm(addDays(start, b * 7 - 1));
-  const rowDates = label => { if (!start) return ''; const r = parseWeekRange(label); if (!r) return ''; return isFinite(r[1]) ? span(r[0], r[1]) : 'From ' + dm(addDays(start, (r[0] - 1) * 7)); };
   const inj = items.filter(i => !i.oral);
   const drawOf = w => w ? (unitsOf(w.draw) !== null ? String(w.draw).split(' · ')[0] : String(w.draw)) : '—';
   const cid = it => 'c-' + String(it.key).replace(/[^a-zA-Z0-9_-]/g, '');
@@ -281,7 +272,7 @@ function WebDoc({ st, items, link, home, title }) {
     <div class="hero">
       <div class="lbl">${known ? weeksN + '-week protocol' : 'Peptide protocol'}</div>
       <h1>${headParts[0]}${headParts[1] ? html`<span>${headParts[1]}</span>` : null}</h1>
-      <p class="lead">${[st.by ? 'Prepared by ' + st.by : '', start ? 'Starts ' + start.toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long' }) : day].filter(Boolean).join(' · ')}</p>
+      <p class="lead">${[st.by ? 'Prepared by ' + st.by : '', day].filter(Boolean).join(' · ')}</p>
       <ul class="stats">
         <li><b>${known ? weeksN + ' weeks' : items.length + (items.length === 1 ? ' compound' : ' compounds')}</b>${known ? 'Full protocol' : 'In this plan'}</li>
         <li><b>${weeks[0].n} dose${weeks[0].n === 1 ? '' : 's'}</b>In week one</li>
@@ -302,7 +293,7 @@ function WebDoc({ st, items, link, home, title }) {
           ${!it.oral && u !== null ? html`<div class="fr"><${Syringe} units=${u} /><div class="syr-scale"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div></div>` : null}</div>
         <h4 class="h4">Week by week</h4>
         <table class="gt"><thead><tr><th scope="col">Weeks</th><th scope="col">Dose</th><th scope="col">${it.oral ? 'Take' : 'Draw'}</th></tr></thead>
-          <tbody>${it.rows.map(r => html`<tr><td class="wkc">${/^\d/.test(r.label) ? 'Weeks ' + r.label : r.label}${rowDates(r.label) ? html`<small>${rowDates(r.label)}</small>` : null}</td><td>${r.dose}${r.extra ? html`<small>${r.extra}</small>` : null}</td>
+          <tbody>${it.rows.map(r => html`<tr><td class="wkc">${/^\d/.test(r.label) ? 'Weeks ' + r.label : r.label}</td><td>${r.dose}${r.extra ? html`<small>${r.extra}</small>` : null}</td>
             <td class="num">${r.units !== null ? String(r.draw).split(' · ')[0] : r.draw}${r.units !== null && String(r.draw).split(' · ')[1] ? html`<small>${String(r.draw).split(' · ')[1]}</small>` : null}</td></tr>`)}</tbody></table>
         ${it.rows.some(r => r.warn) ? html`<div class="warn">${it.rows.find(r => r.warn).warn}</div>` : null}
         <h4 class="h4">The details</h4>
@@ -313,7 +304,6 @@ function WebDoc({ st, items, link, home, title }) {
           <tr><th scope="row" class="k">How often</th><td>${it.freqText}</td></tr>
           <tr><th scope="row" class="k">When</th><td>${it.timing || it.whenLabel}</td></tr>
           <tr><th scope="row" class="k">Where</th><td>${it.site}</td></tr>
-          ${start ? html`<tr><th scope="row" class="k">Start date</th><td>${start.toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' })}</td></tr>` : null}
           ${it.duration ? html`<tr><th scope="row" class="k">For how long</th><td>${it.duration}</td></tr>` : null}
           ${ps.count ? html`<tr><th scope="row" class="k">${ps.label}</th><td>${ps.text}${ps.more || ps.forText ? html`<small>${capFirst(ps.more || ps.forText)}</small>` : null}</td></tr>` : null}
         </tbody></table>
@@ -325,15 +315,14 @@ function WebDoc({ st, items, link, home, title }) {
 
     <section id="tracker"><div class="sec-h"><h2>${weeksN}-week tracker</h2><p>Tap a day when the dose is done. ${inj.length ? 'Move to a new injection site each time.' : ''}</p></div>
       <div class="prog jsonly"><div class="bar"><i data-bar="1"></i></div><span data-prog="1"></span></div>
-      <div class="weeks">${weeks.map(wkd => html`<details class="wk" open=${wkd.wk === 1}><summary><span class=${'wkn' + (start ? ' d' : '')}>Week ${wkd.wk}${start ? html`<small>${span(wkd.wk, wkd.wk)}</small>` : null}</span>
+      <div class="weeks">${weeks.map(wkd => html`<details class="wk" open=${wkd.wk === 1}><summary><span class="wkn">Week ${wkd.wk}</span>
           <span class="wks">${wkd.rows.length === 1 ? [wkd.rows[0].w.dose, unitsOf(wkd.rows[0].w.draw) !== null ? 'draw ' + drawOf(wkd.rows[0].w) : (wkd.rows[0].it.oral ? shortDraw(wkd.rows[0].w.draw) : '')].filter(Boolean).join(' · ') : wkd.rows.length ? wkd.rows.length + ' compounds' : 'Nothing scheduled'}</span>
           <span class="cnt">${wkd.n} dose${wkd.n === 1 ? '' : 's'}</span></summary>
         <div class="wkb">${wkd.rows.map(r => html`<div class="trow">
           ${items.length > 1 ? html`<div class="tname"><b>${r.it.name}</b><span>${[r.w.dose, unitsOf(r.w.draw) !== null ? drawOf(r.w) : (r.it.oral ? shortDraw(r.w.draw) : '')].filter(Boolean).join(' · ')}</span></div>` : null}
           ${Array.from({ length: r.per }, (_, n) => html`${r.per > 1 ? html`<div class="slot">${slot(r.per, n)}</div>` : null}<div class="days">
-            ${Array.from({ length: 7 }, (_, i) => { const idx = (wkd.wk - 1) * 7 + i; const on = start ? addDays(start, idx) : null;
-              const dn = on ? html`<span class="dl"><small>${DOW[on.getDay()]}</small>${on.getDate()}</span>` : idx + 1; const say = on ? fmtDay(on) : 'Day ' + (idx + 1); return r.w.days.indexOf(i) > -1
-              ? html`<label class="dbox" aria-label=${say + (r.per > 1 ? ', ' + slot(r.per, n).toLowerCase() : '') + ', ' + r.it.name}>${dn}<input type="checkbox" data-k=${'t' + wkd.wk + '-' + i + '-' + cid(r.it) + '-' + n} /><i></i></label>`
+            ${Array.from({ length: 7 }, (_, i) => { const dn = (wkd.wk - 1) * 7 + i + 1; return r.w.days.indexOf(i) > -1
+              ? html`<label class="dbox" aria-label=${'Day ' + dn + (r.per > 1 ? ', ' + slot(r.per, n).toLowerCase() : '') + ', ' + r.it.name}>${dn}<input type="checkbox" data-k=${'t' + wkd.wk + '-' + i + '-' + cid(r.it) + '-' + n} /><i></i></label>`
               : html`<span class="dbox off" aria-hidden="true">${dn}</span>`; })}</div>`)}
         </div>`)}</div>
       </details>`)}</div>

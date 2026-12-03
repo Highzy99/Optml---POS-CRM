@@ -98,7 +98,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .field > span { font-size: 13px; font-weight: 600; color: var(--ink); }
 .field small { font-size: 12px; color: var(--n600); }
-.linkish { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--ink); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 .input, .select, .textarea { width: 100%; min-height: 46px; padding: 10px 14px; border-radius: var(--r-md); border: 1px solid var(--n300); background: var(--white); font-size: 16px; color: var(--ink); }
 .textarea { min-height: 88px; resize: vertical; line-height: 1.5; }
 .select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23222326' stroke-width='1.6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; padding-right: 36px; }
@@ -2602,7 +2601,20 @@ function loadState() {
   } catch (e) {}
   cleanState(st);
   if (!st.planId) st.planId = Math.random().toString(36).slice(2, 10);
+  dropTypedStart(st);
   return st;
+}
+// A plan starts the day its first dose is ticked; a start date can no longer be typed in. One left over from the old
+// field (saved on this device, or carried by an older link) is dropped. It stays where doses are already ticked against
+// it, and on a Home Screen copy, whose start day came across from the browser where the ticks live.
+function dropTypedStart(st) {
+  if (!st.start || st.fromHome) return;
+  try {
+    if (localStorage.getItem('optml-home-imported') === st.planId) return;
+    const logs = loadTrack(st.planId).logs || {};
+    if (Object.keys(logs).some(k => logs[k] && Object.keys(logs[k]).length)) return;
+  } catch (e) { return; }
+  st.start = '';
 }
 // Saved or linked data of the wrong shape (an old version, a half-written save, a mangled link) is put right field by
 // field. Without this one bad value blanks the whole site, and it stays blank because the bad value is still saved.
@@ -3178,10 +3190,8 @@ function ItemEditor({ it, st, set, act }) {
 }
 
 function planLink(st) {
-  // A start date chosen in the builder travels with the link. One that only exists because doses were ticked on this
-  // device (the tracker sets it on the first tick) stays behind, so the person opening the link starts fresh.
-  let ticked = false; try { ticked = !!loadTrack(st.planId).auto; } catch (e) {}
-  return location.origin + location.pathname + '#plan=' + encodePlan(planPayload(Object.assign({}, st, { start: ticked ? '' : st.start })));
+  // A plan starts the day its first dose is ticked, so the day this device started stays behind and whoever opens the link starts fresh.
+  return location.origin + location.pathname + '#plan=' + encodePlan(planPayload(Object.assign({}, st, { start: '' })));
 }
 
 function Builder({ st, set, items, act }) {
@@ -3208,8 +3218,6 @@ function Builder({ st, set, items, act }) {
       <div class="fgrid">
         <label class="field"><span>Client name</span><input class="input" autocomplete="off" placeholder="e.g. Sarah M" value=${st.client} onInput=${e => set({ client: e.target.value })} /></label>
         <label class="field"><span>Prepared by</span><input class="input" placeholder="Your name or clinic" value=${st.by} onInput=${e => set({ by: e.target.value })} /></label>
-        <label class="field"><span>Start date (optional)</span><input class="input" type="date" value=${st.start} onInput=${e => set({ start: e.target.value })} />
-          <small>${st.start ? html`Dates show in the tracker, PDF and web page. <button type="button" class="linkish" onClick=${() => set({ start: '' })}>Remove</button>` : 'Leave it empty and the plan counts Day 1, Day 2…'}</small></label>
       </div>
       <label class="field"><span>Notes for the client</span><textarea class="textarea" placeholder="Goals, check-in dates, bloodwork reminders, anything they should know." value=${st.notes} onInput=${e => set({ notes: e.target.value })}></textarea></label>
     </div></div>
@@ -3301,16 +3309,14 @@ function Doc({ st, items }) {
   const title = st.client ? 'Protocol for ' + st.client : 'Your protocol';
   const groups = WHENS.map(w => ({ key: w[0], label: w[1], items: items.filter(i => i.when === w[0]) })).filter(g => g.items.length);
   const firstDraw = it => { const w = it.week(1); return w ? w.draw : ''; };
-  const start = parseDay(st.start);   // optional: with one, the trackers show real dates
-  const dayHead = (wk, i) => { const n = (wk - 1) * 7 + i; if (!start) return 'Day ' + (n + 1); const d = addDays(start, n); return DOW[d.getDay()] + ' ' + d.getDate(); };
-  const weekSpan = wk => { if (!start) return ''; const a = addDays(start, (wk - 1) * 7), b = addDays(start, wk * 7 - 1); const f = d => d.getDate() + ' ' + d.toLocaleDateString('en-AU', { month: 'short' }); return ' · ' + f(a) + ' – ' + f(b); };
+  const dayHead = (wk, i) => 'Day ' + ((wk - 1) * 7 + i + 1);
   return html`<div class=${'doc' + (st.preview ? ' show' : '')} aria-label="Protocol document preview"><div class="wrap"><div class="paper">
 
     <div class="dpage">
       <div class="cover">
         <div class="row g12" style="justify-content:space-between"><img src="assets/brand/wordmark-dark.svg" alt="World Peptide Dosage Association" style="height:30px;width:auto" /><img src="assets/brand/label-circle.png" alt="" style="width:64px;height:64px" /></div>
         <div class="stack g8"><div class="lbl">Peptide protocol</div><h1>${title}</h1>
-          <div class="dmeta">${st.by ? html`<span><b>Prepared by</b> ${st.by}</span>` : null}${start ? html`<span><b>Starts</b> ${fmtLong(start)}</span>` : null}<span><b>Created</b> ${fmtLong(generated)}</span></div></div>
+          <div class="dmeta">${st.by ? html`<span><b>Prepared by</b> ${st.by}</span>` : null}<span><b>Created</b> ${fmtLong(generated)}</span></div></div>
       </div>
       <div class="keep"><h3 class="dh3">At a glance</h3>
       <div class="tblwrap"><table class="tbl"><thead><tr><th scope="col">Compound</th><th scope="col">Vial and water</th><th scope="col">First dose</th><th scope="col">Draw</th><th scope="col">When</th></tr></thead>
@@ -3337,7 +3343,7 @@ function Doc({ st, items }) {
         <tr><td><b style="color:var(--ink)">Sharps container</b></td><td>1</td><td>Free from most Australian pharmacies.</td></tr>` : null}
       </tbody></table></div></div>
       <${CardRows} head=${html`<h3 class="dh3">Your daily rhythm</h3>`} list=${groups} card=${g => html`<div class="mini"><h4>${g.label}</h4>${g.items.map(it => { const w = it.week(1); return html`<p><b style="color:var(--ink)">${it.name}</b> · ${w ? w.dose : ''}${w && unitsOf(w.draw) !== null ? ' · draw ' + String(w.draw).split(' · ')[0] : ''}<br /><span class="muted">${it.freqText}</span></p>`; })}</div>`} />
-      <div class="keep"><h3 class="dh3">Week one${weekSpan(1)}</h3>
+      <div class="keep"><h3 class="dh3">Week one</h3>
       <div class="tblwrap"><table class="tbl track"><thead><tr><th scope="col">Compound</th>${Array.from({ length: 7 }, (_, i) => html`<th scope="col">${dayHead(1, i)}</th>`)}</tr></thead>
         <tbody>${items.map(it => { const w = it.week(1); return html`<tr><td>${it.name}</td>${Array.from({ length: 7 }, (_, i) => w && w.days.indexOf(i) > -1 ? html`<td class="on">${w.perDay > 1 ? 'AM + PM' : '●'}</td>` : html`<td></td>`)}</tr>`; })}</tbody></table></div></div>
     </div>
@@ -3358,7 +3364,7 @@ function Doc({ st, items }) {
     </div>`; })}
 
     <div class="dpage">
-      ${[1, 2, 3, 4].map(wk => html`<div class="wkblock">${wk === 1 ? html`<h2 class="dh">Four-week tracker</h2><p class="dsub">Tick each dose as you take it. The number is what to draw on a 1ml insulin syringe. Write the site you used underneath if it helps you rotate.</p>` : null}<h3 class="dh3">Week ${wk}${weekSpan(wk)}</h3>
+      ${[1, 2, 3, 4].map(wk => html`<div class="wkblock">${wk === 1 ? html`<h2 class="dh">Four-week tracker</h2><p class="dsub">Tick each dose as you take it. The number is what to draw on a 1ml insulin syringe. Write the site you used underneath if it helps you rotate.</p>` : null}<h3 class="dh3">Week ${wk}</h3>
         <div class="tblwrap"><table class="tbl track"><thead><tr><th scope="col">Compound</th>${Array.from({ length: 7 }, (_, i) => html`<th scope="col">${dayHead(wk, i)}</th>`)}</tr></thead>
         <tbody>${items.map(it => { const w = it.week(wk); return html`<tr><td>${it.name}</td>${Array.from({ length: 7 }, (_, i) => w && w.days.indexOf(i) > -1 ? html`<td class="on"><span class="box"></span>${w.perDay > 1 ? html`<span class="box"></span>` : null}${shortDraw(w.draw)}</td>` : html`<td></td>`)}</tr>`; })}</tbody></table></div></div>`)}
     </div>
@@ -3500,9 +3506,7 @@ summary{list-style:none;cursor:pointer}
 summary::-webkit-details-marker{display:none}
 details.wk{border-bottom:1px solid var(--n200)}
 details.wk summary{display:flex;align-items:center;gap:10px;padding:15px 0;min-height:56px}
-.wkn{font-size:17px;font-weight:700;color:var(--ink);letter-spacing:-.01em;flex:none;min-width:74px;display:flex;flex-direction:column;line-height:1.25}
-.wkn small{font-size:12.5px;font-weight:500;letter-spacing:0;color:var(--n600)}
-.wkn.d{min-width:102px}
+.wkn{font-size:17px;font-weight:700;color:var(--ink);letter-spacing:-.01em;flex:none;min-width:74px}
 .wks{font-size:14.5px;color:var(--n600);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cnt{flex:none;font-size:13px;font-weight:600;color:var(--n600);background:var(--paper);border-radius:999px;padding:4px 11px}
 details.wk.done .cnt{background:var(--ok-soft);color:#1d5c33}
@@ -3516,8 +3520,6 @@ details.wk[open] summary::after,details.acc[open] summary::after{content:'−'}
 .slot{font-size:12px;font-weight:600;color:var(--n600);margin:8px 0 4px}
 .dbox{position:relative;aspect-ratio:1;border-radius:12px;border:1.5px solid var(--n300);background:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;color:var(--n600);cursor:pointer;transition:background-color .15s ease,border-color .15s ease}
 .dbox input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
-.dbox small{display:block;font-size:10px;font-weight:600;line-height:1;margin-bottom:2px;color:var(--n500)}
-.dbox .dl{display:flex;flex-direction:column;align-items:center;line-height:1.05}
 .dbox i{position:absolute;inset:0;border-radius:10.5px;display:flex;align-items:center;justify-content:center;font-style:normal}
 .dbox i::after{content:'';width:7px;height:13px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:translateY(-1.5px) rotate(45deg);opacity:0}
 .dbox input:checked+i{background:var(--ink);box-shadow:0 0 0 1.5px var(--ink)}
@@ -3624,11 +3626,6 @@ function WebAcc({ title, hint, children }) {
 function WebDoc({ st, items, link, home, title }) {
   const generated = new Date();
   const day = generated.toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' });
-  // Optional start date: with one, the tracker and the dose table show real dates; without, they count Day 1, Day 2…
-  const start = parseDay(st.start);
-  const dm = d => d.getDate() + ' ' + d.toLocaleDateString('en-AU', { month: 'short' });
-  const span = (a, b) => dm(addDays(start, (a - 1) * 7)) + ' – ' + dm(addDays(start, b * 7 - 1));
-  const rowDates = label => { if (!start) return ''; const r = parseWeekRange(label); if (!r) return ''; return isFinite(r[1]) ? span(r[0], r[1]) : 'From ' + dm(addDays(start, (r[0] - 1) * 7)); };
   const inj = items.filter(i => !i.oral);
   const drawOf = w => w ? (unitsOf(w.draw) !== null ? String(w.draw).split(' · ')[0] : String(w.draw)) : '—';
   const cid = it => 'c-' + String(it.key).replace(/[^a-zA-Z0-9_-]/g, '');
@@ -3670,7 +3667,7 @@ function WebDoc({ st, items, link, home, title }) {
     <div class="hero">
       <div class="lbl">${known ? weeksN + '-week protocol' : 'Peptide protocol'}</div>
       <h1>${headParts[0]}${headParts[1] ? html`<span>${headParts[1]}</span>` : null}</h1>
-      <p class="lead">${[st.by ? 'Prepared by ' + st.by : '', start ? 'Starts ' + start.toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long' }) : day].filter(Boolean).join(' · ')}</p>
+      <p class="lead">${[st.by ? 'Prepared by ' + st.by : '', day].filter(Boolean).join(' · ')}</p>
       <ul class="stats">
         <li><b>${known ? weeksN + ' weeks' : items.length + (items.length === 1 ? ' compound' : ' compounds')}</b>${known ? 'Full protocol' : 'In this plan'}</li>
         <li><b>${weeks[0].n} dose${weeks[0].n === 1 ? '' : 's'}</b>In week one</li>
@@ -3691,7 +3688,7 @@ function WebDoc({ st, items, link, home, title }) {
           ${!it.oral && u !== null ? html`<div class="fr"><${Syringe} units=${u} /><div class="syr-scale"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div></div>` : null}</div>
         <h4 class="h4">Week by week</h4>
         <table class="gt"><thead><tr><th scope="col">Weeks</th><th scope="col">Dose</th><th scope="col">${it.oral ? 'Take' : 'Draw'}</th></tr></thead>
-          <tbody>${it.rows.map(r => html`<tr><td class="wkc">${/^\d/.test(r.label) ? 'Weeks ' + r.label : r.label}${rowDates(r.label) ? html`<small>${rowDates(r.label)}</small>` : null}</td><td>${r.dose}${r.extra ? html`<small>${r.extra}</small>` : null}</td>
+          <tbody>${it.rows.map(r => html`<tr><td class="wkc">${/^\d/.test(r.label) ? 'Weeks ' + r.label : r.label}</td><td>${r.dose}${r.extra ? html`<small>${r.extra}</small>` : null}</td>
             <td class="num">${r.units !== null ? String(r.draw).split(' · ')[0] : r.draw}${r.units !== null && String(r.draw).split(' · ')[1] ? html`<small>${String(r.draw).split(' · ')[1]}</small>` : null}</td></tr>`)}</tbody></table>
         ${it.rows.some(r => r.warn) ? html`<div class="warn">${it.rows.find(r => r.warn).warn}</div>` : null}
         <h4 class="h4">The details</h4>
@@ -3702,7 +3699,6 @@ function WebDoc({ st, items, link, home, title }) {
           <tr><th scope="row" class="k">How often</th><td>${it.freqText}</td></tr>
           <tr><th scope="row" class="k">When</th><td>${it.timing || it.whenLabel}</td></tr>
           <tr><th scope="row" class="k">Where</th><td>${it.site}</td></tr>
-          ${start ? html`<tr><th scope="row" class="k">Start date</th><td>${start.toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' })}</td></tr>` : null}
           ${it.duration ? html`<tr><th scope="row" class="k">For how long</th><td>${it.duration}</td></tr>` : null}
           ${ps.count ? html`<tr><th scope="row" class="k">${ps.label}</th><td>${ps.text}${ps.more || ps.forText ? html`<small>${capFirst(ps.more || ps.forText)}</small>` : null}</td></tr>` : null}
         </tbody></table>
@@ -3714,15 +3710,14 @@ function WebDoc({ st, items, link, home, title }) {
 
     <section id="tracker"><div class="sec-h"><h2>${weeksN}-week tracker</h2><p>Tap a day when the dose is done. ${inj.length ? 'Move to a new injection site each time.' : ''}</p></div>
       <div class="prog jsonly"><div class="bar"><i data-bar="1"></i></div><span data-prog="1"></span></div>
-      <div class="weeks">${weeks.map(wkd => html`<details class="wk" open=${wkd.wk === 1}><summary><span class=${'wkn' + (start ? ' d' : '')}>Week ${wkd.wk}${start ? html`<small>${span(wkd.wk, wkd.wk)}</small>` : null}</span>
+      <div class="weeks">${weeks.map(wkd => html`<details class="wk" open=${wkd.wk === 1}><summary><span class="wkn">Week ${wkd.wk}</span>
           <span class="wks">${wkd.rows.length === 1 ? [wkd.rows[0].w.dose, unitsOf(wkd.rows[0].w.draw) !== null ? 'draw ' + drawOf(wkd.rows[0].w) : (wkd.rows[0].it.oral ? shortDraw(wkd.rows[0].w.draw) : '')].filter(Boolean).join(' · ') : wkd.rows.length ? wkd.rows.length + ' compounds' : 'Nothing scheduled'}</span>
           <span class="cnt">${wkd.n} dose${wkd.n === 1 ? '' : 's'}</span></summary>
         <div class="wkb">${wkd.rows.map(r => html`<div class="trow">
           ${items.length > 1 ? html`<div class="tname"><b>${r.it.name}</b><span>${[r.w.dose, unitsOf(r.w.draw) !== null ? drawOf(r.w) : (r.it.oral ? shortDraw(r.w.draw) : '')].filter(Boolean).join(' · ')}</span></div>` : null}
           ${Array.from({ length: r.per }, (_, n) => html`${r.per > 1 ? html`<div class="slot">${slot(r.per, n)}</div>` : null}<div class="days">
-            ${Array.from({ length: 7 }, (_, i) => { const idx = (wkd.wk - 1) * 7 + i; const on = start ? addDays(start, idx) : null;
-              const dn = on ? html`<span class="dl"><small>${DOW[on.getDay()]}</small>${on.getDate()}</span>` : idx + 1; const say = on ? fmtDay(on) : 'Day ' + (idx + 1); return r.w.days.indexOf(i) > -1
-              ? html`<label class="dbox" aria-label=${say + (r.per > 1 ? ', ' + slot(r.per, n).toLowerCase() : '') + ', ' + r.it.name}>${dn}<input type="checkbox" data-k=${'t' + wkd.wk + '-' + i + '-' + cid(r.it) + '-' + n} /><i></i></label>`
+            ${Array.from({ length: 7 }, (_, i) => { const dn = (wkd.wk - 1) * 7 + i + 1; return r.w.days.indexOf(i) > -1
+              ? html`<label class="dbox" aria-label=${'Day ' + dn + (r.per > 1 ? ', ' + slot(r.per, n).toLowerCase() : '') + ', ' + r.it.name}>${dn}<input type="checkbox" data-k=${'t' + wkd.wk + '-' + i + '-' + cid(r.it) + '-' + n} /><i></i></label>`
               : html`<span class="dbox off" aria-hidden="true">${dn}</span>`; })}</div>`)}
         </div>`)}</div>
       </details>`)}</div>

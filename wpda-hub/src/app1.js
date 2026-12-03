@@ -94,7 +94,20 @@ function loadState() {
   } catch (e) {}
   cleanState(st);
   if (!st.planId) st.planId = Math.random().toString(36).slice(2, 10);
+  dropTypedStart(st);
   return st;
+}
+// A plan starts the day its first dose is ticked; a start date can no longer be typed in. One left over from the old
+// field (saved on this device, or carried by an older link) is dropped. It stays where doses are already ticked against
+// it, and on a Home Screen copy, whose start day came across from the browser where the ticks live.
+function dropTypedStart(st) {
+  if (!st.start || st.fromHome) return;
+  try {
+    if (localStorage.getItem('optml-home-imported') === st.planId) return;
+    const logs = loadTrack(st.planId).logs || {};
+    if (Object.keys(logs).some(k => logs[k] && Object.keys(logs[k]).length)) return;
+  } catch (e) { return; }
+  st.start = '';
 }
 // Saved or linked data of the wrong shape (an old version, a half-written save, a mangled link) is put right field by
 // field. Without this one bad value blanks the whole site, and it stays blank because the bad value is still saved.
