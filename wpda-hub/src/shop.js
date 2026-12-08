@@ -1,7 +1,10 @@
 // ================= Shop: price list, order, certificates =================
 
-const WHOLESALE = /^\/wholesale/i.test(location.pathname) || /[?&]wholesale\b/i.test(location.search);
-const TIERS = WHOLESALE ? [1, 3, 5, 10] : [1, 3, 5];
+// The wholesale price list is its own Vercel project (optml-wholesale) built from this same code. On an address with
+// "wholesale" in it the site opens in wholesale mode with 1, 5 and 10 vial prices. /wholesale here keeps 1, 3, 5 and 10.
+const WHOLESALE_SITE = /wholesale/i.test(location.hostname);
+const WHOLESALE = WHOLESALE_SITE || /^\/wholesale/i.test(location.pathname) || /[?&]wholesale\b/i.test(location.search);
+const TIERS = WHOLESALE_SITE ? [1, 5, 10] : WHOLESALE ? [1, 3, 5, 10] : [1, 3, 5];
 // Payment link mode (?send): build a customer's order here and send it to them as a link. It keeps its own saved cart,
 // so it never mixes with an order of the sender's own, and it never touches My plan.
 const SELLER = /[?&]send\b/i.test(location.search);
@@ -101,7 +104,7 @@ function applyCartLink(sh, L) {
 }
 // The link the sender forwards. Wholesale prices only open from the wholesale address.
 function cartLinkFor(sh, name, id) {
-  const base = location.origin + location.pathname + (WHOLESALE && !/^\/wholesale/i.test(location.pathname) ? '?wholesale' : '');
+  const base = location.origin + location.pathname + (WHOLESALE && !WHOLESALE_SITE && !/^\/wholesale/i.test(location.pathname) ? '?wholesale' : '');
   const items = Object.keys(sh.cart).filter(k => sh.cart[k] > 0 && SHOP_BY_SKU[k.split(':')[0]]).sort().map(k => k + ':' + sh.cart[k]).join(',');
   const q = ['cart=' + items];
   if (sh.code && !SALE_ON) q.push('code=' + encodeURIComponent(sh.code));
@@ -239,7 +242,7 @@ function ShipCountdown() {
 // Offer to turn one or two single vials into a 3-pack when that saves money.
 function packOffer(p, cart) {
   const q1 = cart[p.sku + ':1'] || 0;
-  if (!p.prices[3] || q1 < 1 || q1 > 2) return null;
+  if (TIERS.indexOf(3) < 0 || !p.prices[3] || q1 < 1 || q1 > 2) return null;
   const save = p.prices[1] * 3 - p.prices[3]; const extra = p.prices[3] - p.prices[1] * q1;
   return save > 0 && extra > 0 ? { q1, save, extra } : null;
 }

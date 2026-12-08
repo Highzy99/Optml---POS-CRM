@@ -97,6 +97,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .top .inner { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; padding-top: 10px; }
 .top .logo { height: 28px; width: auto; display: block; }
 .top .plan { grid-column: 2; grid-row: 1; }
+.wtag { font-size: 12.5px; font-weight: 600; color: #fff; background: var(--ink); border-radius: var(--pill); padding: 5px 11px; white-space: nowrap; line-height: 1.2; }
+.wtag .ws { display: none; }
+@media (max-width: 379px) { .wtag .wl { display: none; } .wtag .ws { display: inline; } }
 .top .inner { padding-bottom: 10px; }
 .top nav.desk { display: none; }
 .top nav::-webkit-scrollbar { display: none; }
