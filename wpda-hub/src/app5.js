@@ -495,7 +495,7 @@ function App() {
   const docSt = Object.assign({}, expSt || st, { preview: !exp && st.preview && route.page === 'build' });
   const docItems = expSt ? planItems(expSt) : items;
   let page;
-  if (route.page === 'product') page = html`<${ProductPage} sku=${route.sku} st=${st} set=${set} sh=${sh} bump=${bump} tab=${ptab} setTab=${setPtab} flash=${flash} exportPdf=${exportPdf} />`;
+  if (route.page === 'product') page = html`<${ProductPage} sku=${route.sku} st=${st} set=${set} sh=${sh} bump=${bump} o=${o} tab=${ptab} setTab=${setPtab} flash=${flash} exportPdf=${exportPdf} />`;
   else if (route.page === 'order' || (SELLER && (route.page === 'checkout' || route.page === 'pay'))) page = html`<${OrderSection} sh=${sh} setSh=${setSh} bump=${bump} o=${o} planReady=${planReady} />`;
   else if (route.page === 'checkout') page = html`<${CheckoutPage} sh=${sh} setSh=${setSh} o=${o} onSent=${onSent} />`;
   else if (route.page === 'pay') page = html`<${PayPage} sh=${sh} setSh=${setSh} hasPlan=${items.length > 0} />`;

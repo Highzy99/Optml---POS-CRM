@@ -275,7 +275,9 @@ function Pills({ options, value, onPick, label }) {
 
 // ---------- Product page: buy at the top, how-to below in tabs ----------
 
-function ProductPage({ sku, st, set, sh, bump, tab, setTab, flash, exportPdf }) {
+function ProductPage({ sku, st, set, sh, bump, o, tab, setTab, flash, exportPdf }) {
+  const [rq, setRq] = useState(null);        // "You may also like": which card's pack sheet is open, and the strength picked on each card
+  const [rpick, setRpickRaw] = useState({});
   const sp = SHOP_BY_SKU[sku];
   if (!sp) return html`<div class="wrap page narrow"><a class="back" href="#/">Price list</a><div class="empty" style="margin-top:16px">That product isn't on the price list.</div></div>`;
   const map = SKU_PROTOCOL[sku];
@@ -290,19 +292,36 @@ function ProductPage({ sku, st, set, sh, bump, tab, setTab, flash, exportPdf }) 
   const facts = it ? [['How often', it.freqText], ['When', it.timing || it.whenLabel], ['Site', it.site], ['Duration', it.duration]].concat(sup.count ? [[it.oral ? 'Bottles needed' : 'Vials needed', sup.text + (sup.forText ? ' ' + sup.forText : '')]] : []) : [];
   const bac = sp.sku === 'NA1000' ? '10ml' : (it && it.oral ? '' : '3ml');
   const t = tab || 'use';
-  return html`<div class="wrap page narrow">
+  const photo = PRODUCT_PHOTOS[sku];
+  const setRpick = (key, k) => setRpickRaw(x => Object.assign({}, x, { [key]: k }));
+  const allGroups = groupProducts(SHOP_PRODUCTS);
+  const mine = allGroups.find(g => g.items.some(x => x.p.sku === sku));
+  const rcur = g => g.items.find(x => x.p.sku === rpick[g.key]) || g.items[0];
+  // Same goal first, then the top sellers, one card per product, never this one.
+  const related = []; const seen = {};
+  SHOP_PRODUCTS.filter(x => x.goal === sp.goal).map(x => x.sku).concat(TOP_SELLERS).forEach(k => { const g = allGroups.find(x => x.items.some(y => y.p.sku === k)); if (g && g !== mine && !seen[g.key]) { seen[g.key] = 1; related.push(k); } });
+  const rg = rq ? allGroups.find(g => g.key === rq) : null;
+  return html`<div class="wrap page pdp-page">
     <a class="back" href="#/"><${Icon} name="back" size=${18} /> Price list</a>
-    <div class=${'plid g-' + sp.goal}>
-      <div class="plid-top">
-        <h1>${base}${strength ? html`<span>${strength}</span>` : null}</h1>
-        ${sizes.length > 1 ? html`<nav class="strengths" aria-label="Vial strength">${sizes.map(s => html`<a href=${'#/p/' + s} aria-current=${s === sku ? 'page' : null}>${splitName(SHOP_BY_SKU[s].name)[1] || s}</a>`)}</nav>` : null}
+    <div class="pdp">
+      <div class=${'pdp-media s-' + sp.goal}>
+        ${photo ? html`<img class="pdp-photo" src=${photo} alt=${sp.name + (it && it.oral ? ' bottle' : ' vial')} width="640" height="640" fetchpriority="high" />` : html`<img class="pglyph" src=${GOAL_ICONS[sp.goal]} alt="" />`}
+        ${SALE_ON && sp.reg ? html`<span class="pflag">${SALE.name} −${Math.round((1 - sp.prices[1] / sp.reg[1]) * 100)}%</span>` : null}
       </div>
-      <div class="plid-foot">${SALE_ON && sp.reg ? html`<span class="plid-chip bfchip">${SALE.name} −${Math.round((1 - sp.prices[1] / sp.reg[1]) * 100)}%</span>` : null}<span class="lock"><img src=${GOAL_ICONS[sp.goal]} alt="" /><span>${GOAL_LABELS[sp.goal]}</span></span>
-        ${coa ? html`<a class="plid-chip" href=${COA_BASE + coa[2]} target="_blank" rel="noopener" aria-label=${coa[0] + ' pure, open the certificate of analysis'}>${coa[0]} pure<${Icon} name="ext" size=${14} /></a>` : null}</div>
-    </div>
-    <div style="margin-top:12px">${WHOLESALE_SITE ? html`<${WsBuy} p=${sp} sh=${sh} bump=${bump} />` : html`<${Tiers} p=${sp} sh=${sh} bump=${bump} />`}</div>
-    ${bac ? html`<div class="inbox" style="margin-top:10px"><${Icon} name="drop" size=${20} /><span>Comes with a <b>free ${bac} vial of bac water</b> to mix it. Nothing extra to buy.</span></div>` : null}
-    ${INFO[sku] ? html`<p class="pintro" style="margin-top:16px">${INFO[sku]}</p>` : null}
+      <div class="pdp-info">
+        <div class="pdp-head">
+          <span class="pdp-goal"><img src=${GOAL_ICONS[sp.goal]} alt="" />${GOAL_LABELS[sp.goal]}</span>
+          <h1>${base}${strength ? html` <span>${strength}</span>` : null}</h1>
+          ${coa ? html`<div class="pdp-meta"><a class="pur-btn" href=${COA_BASE + coa[2]} target="_blank" rel="noopener" aria-label=${coa[0] + ' pure, open the certificate of analysis'}><i class="okdot"></i>${coa[0]} pure<${Icon} name="ext" size=${12} /></a><span>Tested ${coa[1]}</span></div>` : null}
+        </div>
+        ${sizes.length > 1 ? html`<div class="pdp-opt"><div class="pdp-lbl">Strength</div><nav class="pdp-sizes" aria-label="Vial strength">${sizes.map(k => html`<a href=${'#/p/' + k} aria-current=${k === sku ? 'page' : null}>${splitName(SHOP_BY_SKU[k].name)[1] || k}</a>`)}</nav></div>` : null}
+        <div class="pdp-buy">${WHOLESALE_SITE ? html`<${WsBuy} p=${sp} sh=${sh} bump=${bump} />` : html`<${Tiers} p=${sp} sh=${sh} bump=${bump} />`}</div>
+        <ul class="pdp-trust">
+          ${bac ? html`<li><img src="assets/features/auto.svg" alt="" /><span><b>Free ${bac} bac water</b> in the box. Nothing extra to buy.</span></li>` : null}
+          ${coa ? html`<li><img src="assets/features/tested.svg" alt="" /><span><b>${coa[0]} pure.</b> Batch certificate with every order.</span></li>` : null}
+          <li><img src="assets/features/discreet.svg" alt="" /><span>${WHOLESALE_SITE ? html`<b>Free express shipping</b> in Australia. Tracked and discreet.` : html`<b>Express shipping</b>, tracked and discreet. Free over $200.`}</span></li>
+        </ul>
+        ${INFO[sku] ? html`<p class="pintro">${INFO[sku]}</p>` : null}
     ${it ? html`
       <div class="seg full" role="tablist" aria-label="Product information" style="margin-top:20px">
         <button type="button" role="tab" aria-selected=${String(t === 'use')} aria-pressed=${String(t === 'use')} onClick=${() => setTab('use')}>How to use</button>
@@ -334,5 +353,9 @@ function ProductPage({ sku, st, set, sh, bump, tab, setTab, flash, exportPdf }) 
           ${coa ? html`<a class="btn outline" href=${COA_BASE + coa[2]} target="_blank" rel="noopener">Certificate of analysis · ${coa[0]} · tested ${coa[1]}</a>` : null}
           <p class="tiny muted">${DISCLAIMER}</p>` : null}
       </div>` : null}
+      </div>
+    </div>
+    ${related.length ? html`<${TopSellers} groups=${allGroups} current=${rcur} pick=${rpick} sh=${sh} onOpen=${(key, k) => { if (k) setRpick(key, k); setRq(key); }} bump=${bump} onPick=${setRpick} title="You may also like" skus=${related.slice(0, 8)} id="h-rel" />` : null}
+    ${rg ? html`<${QuickAdd} g=${rg} cur=${rcur(rg)} setPick=${setRpick} sh=${sh} bump=${bump} o=${o} onClose=${() => setRq(null)} />` : null}
   </div>`;
 }
