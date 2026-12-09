@@ -44,6 +44,17 @@ function CardRows({ head, list, card }) {
 
 function printDoc() { window.print(); }
 
+// Links that stay live in the saved PDF: the batch certificate (COA) for the size in the plan, and its page on the price list.
+function docLinks(it, st) {
+  if (!it.p) return null;
+  const idx = (st.sizeIdx && st.sizeIdx[it.p.id]) || 0;
+  const sku = Object.keys(SKU_PROTOCOL).find(k => SKU_PROTOCOL[k][0] === it.p.id && SKU_PROTOCOL[k][1] === idx) || Object.keys(SKU_PROTOCOL).find(k => SKU_PROTOCOL[k][0] === it.p.id);
+  if (!sku) return null;
+  const coa = COAS[sku], page = 'https://stayoptml.vercel.app/#/p/' + sku;
+  // The address is printed in full so it can be read, highlighted and copied from the PDF, as well as tapped.
+  return html`<div class="dlinks">${coa ? html`<div><b>Certificate of analysis (COA)</b><span>${coa[0]} pure, tested ${coa[1]}</span><a href=${COA_BASE + coa[2]} target="_blank" rel="noopener">${COA_BASE + coa[2]}</a></div>` : null}
+    <div><b>Product page</b><a href=${page} target="_blank" rel="noopener">${page}</a></div></div>`;
+}
 function Doc({ st, items }) {
   if (!items.length) return null;
   const generated = new Date();
@@ -96,6 +107,7 @@ function Doc({ st, items }) {
       ${it.desc ? html`<p class="small" style="margin:10px 0">${it.desc}</p>` : null}
       <dl class="kv"><div><dt>${it.vialLabel}</dt><dd>${it.vial || '—'}</dd></div>${!it.oral ? html`<div><dt>Bac water</dt><dd>${it.water ? trimNum(it.water, 2) + 'ml' : '—'}</dd></div><div><dt>Strength once mixed</dt><dd>${it.conc || '—'}</dd></div>` : null}
         <div><dt>When</dt><dd>${it.timing || it.whenLabel}</dd></div><div><dt>How often</dt><dd>${it.freqText}</dd></div><div><dt>Site</dt><dd>${it.site}</dd></div>${it.duration ? html`<div><dt>Duration</dt><dd>${it.duration}</dd></div>` : null}${protocolSupply(it).count ? html`<div><dt>${protocolSupply(it).label}</dt><dd>${protocolSupply(it).text}${protocolSupply(it).more ? ' (' + protocolSupply(it).more + ')' : ''}${protocolSupply(it).forText ? ' ' + protocolSupply(it).forText : ''}</dd></div>` : null}</dl>
+      ${docLinks(it, st)}
       ${!it.oral && it.water ? html`<div class="note"><b style="color:var(--ink)">To mix:</b> add ${trimNum(it.water, 2)}ml of bac water slowly down the inside wall of the vial. Roll gently, never shake. Write today's date on the label and refrigerate at 2–8°C.${it.vialStart ? ' One vial lasts about ' + weeksText(Math.min(it.vialStart, MIXED_WEEKS)) + ' at the starting dose' + (it.vialTop && Math.abs(Math.min(it.vialTop, MIXED_WEEKS) - Math.min(it.vialStart, MIXED_WEEKS)) > 0.4 ? ' and ' + weeksText(Math.min(it.vialTop, MIXED_WEEKS)) + ' at the top dose.' : '.') + ' Use a mixed vial within 4 weeks.' : ''}</div>` : null}</div>
       <div class="keep"><h3 class="dh3">Dose plan</h3>
       <div class="tblwrap"><table class="tbl"><thead><tr>${it.headers.map(h => html`<th scope="col">${h}</th>`)}</tr></thead><tbody>${it.tableRows.map(r => html`<tr>${r.map((c, i) => html`<td>${i === r.length - 1 ? html`<b style="color:var(--ink)">${c}</b>` : c}</td>`)}</tr>`)}</tbody></table></div>
