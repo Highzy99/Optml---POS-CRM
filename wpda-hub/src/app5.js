@@ -257,10 +257,10 @@ function ShopHero() {
   const best = Math.max.apply(null, SHOP_PRODUCTS.map(p => Math.max.apply(null, TIERS.filter(n => n > 1 && p.prices[n]).map(n => 1 - p.prices[n] / (p.prices[1] * n)).concat([0]))));
   return html`<section class="wrap"><div class="shero">
     <figure class="sh-photo"><img src="assets/brand/hero-box.webp" alt="Open blue optml box with two labelled vials in a fitted tray" fetchpriority="high" />
-      <figcaption class="sh-pill"><img src="assets/features/save.svg" alt="" />Packs up to ${Math.floor(best * 100)}% off</figcaption></figure>
+      <figcaption class="sh-pill"><img src="assets/features/save.svg" alt="" />${WHOLESALE_SITE ? 'Up to ' + Math.floor(best * 100) + '% under RRP' : 'Packs up to ' + Math.floor(best * 100) + '% off'}</figcaption></figure>
     <div class="sh-copy">
       <h1>${WHOLESALE ? 'Wholesale price list' : 'Research‑grade peptides, properly tested.'}</h1>
-      <p class="lead">${WHOLESALE ? 'Your confirmed wholesale rates, boxed with bac water and a batch certificate.' : 'Boxed with free bac water and a batch certificate. Order before 2pm AEST and it ships today.'}</p>
+      <p class="lead">${WHOLESALE_SITE ? 'Wholesale rates by the 10-pack. Every vial is boxed with bac water and a batch certificate.' : WHOLESALE ? 'Your confirmed wholesale rates, boxed with bac water and a batch certificate.' : 'Boxed with free bac water and a batch certificate. Order before 2pm AEST and it ships today.'}</p>
       <ul class="sh-feats">
         <li><a href="#/coa"><img src="assets/features/tested.svg" alt="" /><span><b>98%+ purity</b>View certificates</span></a></li>
         <li><div><img src="assets/features/auto.svg" alt="" /><span><b>Free bac water</b>In every box</span></div></li>

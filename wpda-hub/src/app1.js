@@ -300,7 +300,7 @@ function ProductPage({ sku, st, set, sh, bump, tab, setTab, flash, exportPdf }) 
       <div class="plid-foot">${SALE_ON && sp.reg ? html`<span class="plid-chip bfchip">${SALE.name} −${Math.round((1 - sp.prices[1] / sp.reg[1]) * 100)}%</span>` : null}<span class="lock"><img src=${GOAL_ICONS[sp.goal]} alt="" /><span>${GOAL_LABELS[sp.goal]}</span></span>
         ${coa ? html`<a class="plid-chip" href=${COA_BASE + coa[2]} target="_blank" rel="noopener" aria-label=${coa[0] + ' pure, open the certificate of analysis'}>${coa[0]} pure<${Icon} name="ext" size=${14} /></a>` : null}</div>
     </div>
-    <div style="margin-top:12px"><${Tiers} p=${sp} sh=${sh} bump=${bump} /></div>
+    <div style="margin-top:12px">${WHOLESALE_SITE ? html`<${WsBuy} p=${sp} sh=${sh} bump=${bump} />` : html`<${Tiers} p=${sp} sh=${sh} bump=${bump} />`}</div>
     ${bac ? html`<div class="inbox" style="margin-top:10px"><${Icon} name="drop" size=${20} /><span>Comes with a <b>free ${bac} vial of bac water</b> to mix it. Nothing extra to buy.</span></div>` : null}
     ${INFO[sku] ? html`<p class="pintro" style="margin-top:16px">${INFO[sku]}</p>` : null}
     ${it ? html`

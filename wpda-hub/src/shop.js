@@ -1,10 +1,12 @@
 // ================= Shop: price list, order, certificates =================
 
 // The wholesale price list is its own Vercel project (optml-wholesale) built from this same code. On an address with
-// "wholesale" in it the site opens in wholesale mode with 1, 5 and 10 vial prices. /wholesale here keeps 1, 3, 5 and 10.
+// "wholesale" in it the site opens in wholesale mode and sells one thing per product: the 10-pack, shown with what a
+// single works out to and the retail price (RRP) of one. /wholesale on the retail address keeps 1, 3, 5 and 10.
 const WHOLESALE_SITE = /wholesale/i.test(location.hostname);
 const WHOLESALE = WHOLESALE_SITE || /^\/wholesale/i.test(location.pathname) || /[?&]wholesale\b/i.test(location.search);
-const TIERS = WHOLESALE_SITE ? [1, 5, 10] : WHOLESALE ? [1, 3, 5, 10] : [1, 3, 5];
+const TIERS = WHOLESALE_SITE ? [10] : WHOLESALE ? [1, 3, 5, 10] : [1, 3, 5];
+const WS_PACK = 10;
 // Payment link mode (?send): build a customer's order here and send it to them as a link. It keeps its own saved cart,
 // so it never mixes with an order of the sender's own, and it never touches My plan.
 const SELLER = /[?&]send\b/i.test(location.search);
@@ -116,6 +118,7 @@ function cartLinkFor(sh, name, id) {
 const isCaps = sku => { const m = SKU_PROTOCOL[sku]; const p = m && PRODUCTS.find(x => x.id === m[0]); return !!p && isOral(p); };
 const unitWord = (sku, n) => (isCaps(sku) ? 'bottle' : 'vial') + (n === 1 ? '' : 's');
 const money = n => '$' + Math.round(n).toLocaleString('en-AU');
+const moneyC = n => Math.abs(n - Math.round(n)) < 0.005 ? money(n) : '$' + n.toFixed(2);   // cents only when there are some
 
 // Price list SKU -> WPDA protocol (and which vial size it is)
 const SKU_PROTOCOL = {
@@ -141,7 +144,7 @@ function loadShop() {
   // Saved data of the wrong shape is dropped field by field; one bad value must never blank the site.
   try { const saved = JSON.parse(localStorage.getItem(SHOP_KEY) || 'null');
     if (saved && typeof saved === 'object') SHOP_SAVED.forEach(k => { const v = saved[k]; if (v !== undefined && v !== null && typeof v === (SHOP_TYPES[k] || 'string') && !Array.isArray(v)) sh[k] = v; }); } catch (e) {}
-  const cart = {}; Object.keys(sh.cart).forEach(k => { const q = Math.floor(Number(sh.cart[k])); if (/^[A-Z0-9]+:(1|3|5|10)$/.test(k) && q >= 1) cart[k] = Math.min(q, MAX_QTY); }); sh.cart = cart;
+  const cart = {}; Object.keys(sh.cart).forEach(k => { const q = Math.floor(Number(sh.cart[k])); if (/^[A-Z0-9]+:(1|3|5|10)$/.test(k) && q >= 1 && (!WHOLESALE_SITE || TIERS.indexOf(+k.split(':')[1]) > -1)) cart[k] = Math.min(q, MAX_QTY); }); sh.cart = cart;
   if (!/^OPT-[A-Z0-9]{4,10}$/.test(sh.ref)) sh.ref = makeRef();
   if (sh.country !== 'NZ') sh.country = 'AU';
   if (sh.nzShip !== 'express') sh.nzShip = 'standard';
@@ -282,7 +285,49 @@ function groupProducts(list) {
   return groups;
 }
 
-function ProductCard({ g, cur, sh, onOpen }) {
+// Wholesale site: the 10-pack price, what one works out to, and the retail price of one.
+function wsPrice(p) {
+  const price = p.prices[WS_PACK]; if (!price) return null;
+  return { price, each: price / WS_PACK, rrp: p.prices[1] || 0, units: WS_PACK + ' ' + unitWord(p.sku, WS_PACK), key: p.sku + ':' + WS_PACK };
+}
+// Add button that turns into − n + once the pack is in the order.
+function WsAdd({ p, w, sh, bump, big }) {
+  const q = sh.cart[w.key] || 0;
+  return q ? html`<div class=${'pbuy ws on' + (big ? ' big' : '')} role="group" aria-label=${p.name + ', ' + q + ' ' + WS_PACK + '-pack' + (q === 1 ? '' : 's') + ' in your order'}>
+      <button type="button" aria-label=${'Remove one ' + WS_PACK + '-pack of ' + p.name} onClick=${() => bump(w.key, -1)}>−</button><b>${q}<span> in order</span></b><button type="button" aria-label=${'Add another ' + WS_PACK + '-pack of ' + p.name} onClick=${() => bump(w.key, 1)}>+</button></div>`
+    : html`<button type="button" class=${'pbuy ws' + (big ? ' big' : '')} aria-label=${'Add a ' + WS_PACK + '-pack of ' + p.name + ' to your order, ' + money(w.price)} onClick=${() => bump(w.key, 1)}>Add ${WS_PACK}-pack${big ? html`<b>${money(w.price)}</b>` : null}</button>`;
+}
+function WsCard({ g, cur, sh, bump, onPick }) {
+  const p = cur.p; const coa = COAS[p.sku]; const w = wsPrice(p); const photo = PRODUCT_PHOTOS[p.sku];
+  const go = () => { location.hash = '#/p/' + p.sku; };
+  return html`<article class=${'pcard wsc s-' + g.goal}>
+    <div class="pmedia" onClick=${go}>
+      ${photo ? html`<img class="pphoto" src=${photo} alt=${p.name + ' vial'} loading="lazy" />` : html`<img class="pglyph" src=${GOAL_ICONS[g.goal]} alt="" />`}
+    </div>
+    <div class="pbody">
+      <a class="ptitle" href=${'#/p/' + p.sku}>${g.base}${g.items.length === 1 && cur.strength ? ' ' + cur.strength : ''}</a>
+      <span class="psub">${coa ? html`<a class="pur-btn" href=${COA_BASE + coa[2]} target="_blank" rel="noopener" aria-label=${coa[0] + ' pure. Open the certificate of analysis for ' + p.name}><i class="okdot"></i>${coa[0]} pure<${Icon} name="ext" size=${12} /></a>` : 'Research peptide'}</span>
+      ${g.items.length > 1 ? html`<div class="dose-row" role="group" aria-label=${g.base + ' strength'}>${g.items.map(x => html`<button type="button" class="dose-pill" aria-pressed=${String(x.p.sku === p.sku)} aria-label=${g.base + ' ' + x.strength} onClick=${() => onPick(g.key, x.p.sku)}>${x.strength}</button>`)}</div>` : null}
+      ${w ? html`<div class="wsp" aria-label=${money(w.price) + ' for ' + w.units + ', ' + moneyC(w.each) + ' each. Retail price ' + money(w.rrp) + ' each'}>
+          <div class="wsp-main"><b>${money(w.price)}</b><span>${moneyC(w.each)} each</span></div>
+          <div class="wsp-rrp">RRP ${money(w.rrp)}</div></div>
+        <${WsAdd} p=${p} w=${w} sh=${sh} bump=${bump} />` : html`<div class="wsp"><div class="wsp-rrp">Ask us for a 10-pack price</div></div>`}
+    </div>
+  </article>`;
+}
+// The same on a product's own page.
+function WsBuy({ p, sh, bump }) {
+  const w = wsPrice(p); if (!w) return null;
+  const save = w.rrp > w.each ? Math.round((1 - w.each / w.rrp) * 100) : 0;
+  return html`<div class="wsbuy">
+    <div class="wsbuy-top"><div class="wsbuy-price"><b>${money(w.price)}</b><span>for ${w.units}</span></div>${save ? html`<span class="wsbuy-save">${save}% under RRP</span>` : null}</div>
+    <dl class="wsbuy-facts"><div><dt>Each</dt><dd>${moneyC(w.each)}</dd></div><div><dt>RRP each</dt><dd>${money(w.rrp)}</dd></div><div><dt>Margin each</dt><dd>${moneyC(w.rrp - w.each)}</dd></div></dl>
+    <${WsAdd} p=${p} w=${w} sh=${sh} bump=${bump} big />
+  </div>`;
+}
+
+function ProductCard({ g, cur, sh, onOpen, bump, onPick }) {
+  if (WHOLESALE_SITE) return html`<${WsCard} g=${g} cur=${cur} sh=${sh} bump=${bump} onPick=${onPick} />`;
   const p = cur.p; const coa = COAS[p.sku]; const t1 = tierInfo(p, 1, 0);
   const inOrder = g.items.reduce((a, x) => a + TIERS.reduce((b, n) => b + (sh.cart[x.p.sku + ':' + n] || 0), 0), 0);
   const photo = PRODUCT_PHOTOS[p.sku];
@@ -332,7 +377,7 @@ function QuickAdd({ g, cur, setPick, sh, bump, o, onClose }) {
   </div>`;
 }
 
-function TopSellers({ groups, current, pick, sh, onOpen, title = 'Top sellers', skus = TOP_SELLERS, id = 'h-top' }) {
+function TopSellers({ groups, current, pick, sh, onOpen, bump, onPick, title = 'Top sellers', skus = TOP_SELLERS, id = 'h-top' }) {
   const ref = useRef(null);
   const [edge, setEdge] = useState({ start: true, end: false });
   const sync = () => { const el = ref.current; if (el) setEdge({ start: el.scrollLeft < 8, end: el.scrollLeft + el.clientWidth > el.scrollWidth - 8 }); };
@@ -346,7 +391,7 @@ function TopSellers({ groups, current, pick, sh, onOpen, title = 'Top sellers', 
       <div class="tsell-nav"><button type="button" aria-label=${'Previous ' + title.toLowerCase()} disabled=${edge.start} onClick=${() => step(-1)}><${Icon} name="back" size=${18} /></button><button type="button" aria-label=${'More ' + title.toLowerCase()} disabled=${edge.end} onClick=${() => step(1)}><${Icon} name="arrow" size=${18} /></button></div></div>
     <div class="tsell-track" ref=${ref} onScroll=${sync}>
       ${items.map(x => { const cur = pick[x.g.key] ? current(x.g) : x.top;
-        return html`<${ProductCard} key=${x.g.key} g=${x.g} cur=${cur} sh=${sh} onOpen=${onOpen} />`; })}
+        return html`<${ProductCard} key=${x.g.key} g=${x.g} cur=${cur} sh=${sh} onOpen=${onOpen} bump=${bump} onPick=${onPick} />`; })}
     </div>
   </section>`;
 }
@@ -366,7 +411,7 @@ function ShopSection({ sh, setSh, bump, o }) {
   const open = (key, sku) => { if (sku) setPick(key, sku); setQuick(key); };
   return html`<section id="shop" aria-labelledby="h-shop"><div class="wrap">
     ${browsing && SALE_DOORS.length ? html`<${TopSellers} groups=${allGroups} current=${current} pick=${pick} sh=${sh} onOpen=${open} title=${SALE.name + ' doorbusters'} skus=${SALE_DOORS} id="h-door" />` : null}
-    ${browsing ? html`<${TopSellers} groups=${allGroups} current=${current} pick=${pick} sh=${sh} onOpen=${open} />` : null}
+    ${browsing ? html`<${TopSellers} groups=${allGroups} current=${current} pick=${pick} sh=${sh} onOpen=${open} bump=${bump} onPick=${setPick} />` : null}
     <h2 id="h-shop" class=${browsing ? 'allhead' : 'sr'}>${WHOLESALE ? 'Wholesale price list' : 'All products'}</h2>
     <div class="finder">
       <label class="field"><span class="sr">Search the price list</span><input class="input" type="search" placeholder="Search — reta, bpc, ghk…" value=${sh.q} onInput=${e => setSh({ q: e.target.value })} /></label>
@@ -377,12 +422,13 @@ function ShopSection({ sh, setSh, bump, o }) {
         </div>
       </div>
     </div>
-    <p class="taphint"><span aria-hidden="true">+</span>Tap a product to choose ${TIERS.slice(0, -1).join(', ')} or ${TIERS[TIERS.length - 1]} vials.</p>
+    ${WHOLESALE_SITE ? html`<p class="wsnote">Every price is for a pack of ${WS_PACK}. RRP is the retail price of one.</p>`
+      : html`<p class="taphint"><span aria-hidden="true">+</span>Tap a product to choose ${TIERS.slice(0, -1).join(', ')} or ${TIERS[TIERS.length - 1]} vials.</p>`}
     <div class="pgrid">
-      ${groups.map(g => html`<${ProductCard} key=${g.key} g=${g} cur=${current(g)} sh=${sh} onOpen=${open} />`)}
+      ${groups.map(g => html`<${ProductCard} key=${g.key} g=${g} cur=${current(g)} sh=${sh} onOpen=${open} bump=${bump} onPick=${setPick} />`)}
     </div>
     ${list.length === 0 ? html`<div class="empty" style="margin-top:12px">Nothing matches "${sh.q.trim()}". Try a compound name or clear the search.</div>` : null}
-    <p class="listnote">Prices in AUD${WHOLESALE ? '; 10-vial rates are wholesale only' : ''}. Express shipping is $15 in Australia and free over $200. New Zealand from $20.</p>
+    <p class="listnote">${WHOLESALE_SITE ? 'Prices in AUD for a pack of ' + WS_PACK + '. Express shipping is free in Australia on every pack. New Zealand from $20.' : 'Prices in AUD' + (WHOLESALE ? '; 10-vial rates are wholesale only' : '') + '. Express shipping is $15 in Australia and free over $200. New Zealand from $20.'}</p>
     ${qg ? html`<${QuickAdd} g=${qg} cur=${current(qg)} setPick=${setPick} sh=${sh} bump=${bump} o=${o} onClose=${() => setQuick(null)} />` : null}
   </div></section>`;
 }
