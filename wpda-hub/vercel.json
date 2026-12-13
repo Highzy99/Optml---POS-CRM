@@ -21,6 +21,15 @@
       ]
     },
     {
+      "source": "/protocol(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    },
+    {
       "source": "/(.*)",
       "headers": [
         {
@@ -39,6 +48,10 @@
     {
       "source": "/wholesale",
       "destination": "/"
+    },
+    {
+      "source": "/protocol/:id",
+      "destination": "/protocol"
     }
   ]
 }

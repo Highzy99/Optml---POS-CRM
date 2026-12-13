@@ -88,9 +88,9 @@ function ItemEditor({ it, st, set, act }) {
   </div>`;
 }
 
-function planLink(st) {
+function planLink(st, base) {
   // A plan starts the day its first dose is ticked, so the day this device started stays behind and whoever opens the link starts fresh.
-  return location.origin + location.pathname + '#plan=' + encodePlan(planPayload(Object.assign({}, st, { start: '' })));
+  return (base || location.origin + location.pathname) + '#plan=' + encodePlan(planPayload(Object.assign({}, st, { start: '' })));
 }
 
 function Builder({ st, set, items, act }) {
@@ -129,7 +129,7 @@ function Builder({ st, set, items, act }) {
         : html`<div class="empty">Nothing in the plan yet. Tap a compound above, add one from the catalogue, or add a custom compound.</div>`}
     </div></div>
 
-    <div class="bstep"><span class="n">3</span><div class="stack g16"><div><h3>Export and share</h3><p class="small muted">The PDF and the web page both hold the plan, a four-week tracker, a supplies list and the full mixing and injection guide. The web page is one file that fits any screen, with boxes to tick. The link opens this page with the plan loaded and a daily tracker.</p></div>
+    <div class="bstep"><span class="n">3</span><div class="stack g16"><div><h3>Export and share</h3><p class="small muted">The PDF and the web page both hold the plan, a four-week tracker, a supplies list and the full mixing and injection guide. The web page goes out as a link with a preview, fits any screen and has boxes to tick. Share link opens this site with the plan loaded and a daily tracker.</p></div>
       ${items.length ? html`<div class="summary"><span>${items.length} compound${items.length === 1 ? '' : 's'}</span><span>${injPerWeek} injection${injPerWeek === 1 ? '' : 's'} a week to start</span></div>
       <div class="needlist"><div class="lbl">What the full protocol takes</div>
         ${items.map(it => { const ps = protocolSupply(it); return html`<div class="nrow"><span><b>${it.name}</b><small>${[it.vial && it.vial !== '—' ? (it.oral ? it.vial : it.vial + ' vial') : '', ps.durText].filter(Boolean).join(' · ')}</small></span>
@@ -137,7 +137,7 @@ function Builder({ st, set, items, act }) {
       </div>` : null}
       <div class="row g8 wrapx">
         <button type="button" class="btn" disabled=${!items.length} onClick=${() => printDoc()}><${Icon} name="print" size=${16} /> Export PDF</button>
-        <button type="button" class="btn outline" disabled=${!items.length} onClick=${() => exportWeb(st, act.flash)}><${Icon} name="share" size=${16} /> Export web page</button>
+        <button type="button" class="btn outline" disabled=${!items.length} onClick=${() => exportWeb(st, act.flash)}><${Icon} name="share" size=${16} /> Send web page</button>
         <button type="button" class="btn outline" disabled=${!items.length} onClick=${share}><${Icon} name="link" size=${16} /> Share link</button>
         <button type="button" class="btn ghost" disabled=${!items.length} onClick=${copy}>${copied || 'Copy link'}</button>
         <button type="button" class="btn ghost" disabled=${!items.length} aria-pressed=${String(st.preview)} onClick=${() => set({ preview: !st.preview })}><${Icon} name="eye" size=${16} /> ${st.preview ? 'Hide preview' : 'Preview document'}</button>

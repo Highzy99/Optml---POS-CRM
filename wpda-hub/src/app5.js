@@ -143,7 +143,7 @@ const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platfo
 const IS_ANDROID = /Android/i.test(navigator.userAgent);
 const IS_STANDALONE = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
 // Android/desktop Chrome can install from a manifest. iOS is left without one on purpose so its Home Screen icon keeps the page address, which carries the plan.
-if (!IS_IOS && !WHOLESALE) { const l = document.createElement('link'); l.rel = 'manifest'; l.href = 'manifest.webmanifest'; document.head.appendChild(l); }
+if (!IS_IOS && !WHOLESALE && !PROTOCOL_PAGE) { const l = document.createElement('link'); l.rel = 'manifest'; l.href = 'manifest.webmanifest'; document.head.appendChild(l); }
 if (WHOLESALE) document.title = 'optml · wholesale price list';
 if (WHOLESALE_SITE) { const m = document.createElement('meta'); m.name = 'robots'; m.content = 'noindex, nofollow'; document.head.appendChild(m); }   // wholesale rates stay out of search
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); window.__bip = e; window.dispatchEvent(new Event('bipready')); });
@@ -391,6 +391,8 @@ function App() {
   // PDF export of chosen protocols (from a product page or the All protocols list) without touching My plan.
   const [a2hs, setA2hs] = useState(false);
   const openInstall = () => setA2hs(true);
+  const [weblink, setWeblink] = useState(null);   // the plan being sent as a web page link
+  useEffect(() => { openWebLink = s => setWeblink({ st: s, n: Date.now() }); return () => { openWebLink = null; }; }, []);
   const [exp, setExp] = useState(null);
   useEffect(() => { if (!exp) return; const t = setTimeout(() => printDoc(), 120); return () => clearTimeout(t); }, [exp]);
   const exportPdf = picks => setExp({ picks, n: Date.now() });
@@ -511,8 +513,9 @@ function App() {
     <${Doc} st=${docSt} items=${docItems} />
     <${Footer} openInstall=${openInstall} />
     ${a2hs ? html`<${InstallSheet} st=${st} onClose=${() => setA2hs(false)} />` : null}
+    ${weblink ? html`<${WebLinkSheet} key=${weblink.n} st=${weblink.st} flash=${flash} onClose=${() => setWeblink(null)} />` : null}
     <${TabBar} route=${route} count=${o.packCount} planCount=${items.length} />
     ${toast ? html`<div class="toast screen" role="status">${toast}</div>` : null}`;
 }
 
-render(html`<${App} />`, document.getElementById('app'));
+if (PROTOCOL_PAGE) openProtocolPage(); else render(html`<${App} />`, document.getElementById('app'));

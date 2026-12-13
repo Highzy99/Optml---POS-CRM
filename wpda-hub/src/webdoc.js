@@ -378,10 +378,13 @@ function WebDoc({ st, items, link, home, title }) {
       <p class="fine">${DISCLAIMER}</p></div></footer>`;
 }
 
-function buildWebDoc(st, items) {
-  const title = st.client ? 'Protocol for ' + st.client.trim() : (items.length === 1 ? items[0].name + ' protocol' : 'Your protocol');
-  const home = location.origin + location.pathname;
-  const link = planLink(st);
+function webDocTitle(st, items) { return st.client && st.client.trim() ? 'Protocol for ' + st.client.trim() : (items.length === 1 ? items[0].name + ' protocol' : 'Your protocol'); }
+// opts.id: the key its ticks are saved under (a sent link keeps the same one on every visit). opts.home, opts.link: where its two links go.
+function buildWebDoc(st, items, opts) {
+  opts = opts || {};
+  const title = webDocTitle(st, items);
+  const home = opts.home || location.origin + location.pathname;
+  const link = opts.link || planLink(st);
   const box = document.createElement('div');
   render(html`<${WebDoc} st=${st} items=${items} link=${link} home=${home} title=${title} />`, box);
   const range = box.querySelector('[data-range]'); if (range) range.setAttribute('value', '20');
@@ -390,13 +393,13 @@ function buildWebDoc(st, items) {
   body = body.split('<i data-mark="1"></i>').join(WEB_ASSETS.mark || 'optml');
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const font = WEB_ASSETS.font ? "@font-face{font-family:'Onest';src:url(" + WEB_ASSETS.font + ") format('woff2');font-weight:100 900;font-display:swap}" : '';
-  const doc = '<!DOCTYPE html>\n<html lang="en-AU" data-id="g' + Date.now().toString(36) + '">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n<title>' + esc(title) + ' · optml</title>\n<meta name="robots" content="noindex">\n<meta name="theme-color" content="#ffffff">\n<style>' + font + WEB_CSS + '</style>\n</head>\n<body>\n' + body + '\n<scr' + 'ipt>' + WEB_JS + '</scr' + 'ipt>\n</body>\n</html>\n';
+  const doc = '<!DOCTYPE html>\n<html lang="en-AU" data-id="' + esc(opts.id || 'g' + Date.now().toString(36)) + '">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n<title>' + esc(title) + ' · optml</title>\n<meta name="robots" content="noindex">\n<meta name="theme-color" content="#ffffff">\n<style>' + font + WEB_CSS + '</style>\n</head>\n<body>\n' + body + '\n<scr' + 'ipt>' + WEB_JS + '</scr' + 'ipt>\n</body>\n</html>\n';
   const slug = String(st.client || (items.length === 1 ? items[0].name : '')).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
   return { name: 'optml-protocol' + (slug ? '-' + slug : '') + '.html', html: doc, title };
 }
 
-// Share sheet on phones (Mail, WhatsApp, Files…), a plain download everywhere else.
-function exportWeb(st, flash) {
+// The guide as a file: share sheet on phones (Mail, WhatsApp, Files…), a plain download everywhere else.
+function saveWebFile(st, flash) {
   const items = planItems(st);
   if (!items.length) return;
   const say = m => { if (flash) flash(m); };
@@ -418,6 +421,119 @@ function exportWeb(st, flash) {
     } else download();
   };
   if (WEB_ASSETS.ready) go(); else warmWebAssets().then(go, go);
+}
+
+// ================= The web guide as a link =================
+// Sent as a file, the guide lands in a chat as a bare .html attachment. Sent as a link it arrives with a preview card,
+// like any other optml link. The plan is saved in the POS database under a short id, and the page at
+// <site>/protocol/<id> builds the same guide from it. If saving fails the plan rides in the link itself: long, still works.
+
+const PROTOCOL_RE = /\/protocol(?:\.html)?(?:\/([a-z0-9]{8,20}))?\/?$/i;
+const PROTOCOL_PAGE = PROTOCOL_RE.test(location.pathname);
+const DEV_HOST = location.protocol === 'file:' || /^(localhost|127\.0\.0\.1)$|\.test$/i.test(location.hostname);   // no /protocol/<id> rewrite off Vercel
+
+function siteRoot() {
+  if (WHOLESALE_SITE) return 'https://stayoptml.vercel.app/';   // whoever opens it lands on the retail site, never the wholesale list
+  if (location.protocol === 'file:') return location.href.replace(/[?#].*$/, '').replace(/[^/]*$/, '');
+  return location.origin + (PROTOCOL_PAGE ? location.pathname.replace(PROTOCOL_RE, '/') : location.pathname.replace(/[^/]*$/, ''));
+}
+function protocolUrl(id, enc) {
+  const root = siteRoot(), dev = DEV_HOST && !WHOLESALE_SITE;
+  if (!id) return root + (dev ? 'protocol.html' : 'protocol') + '#plan=' + enc;
+  return root + (dev ? 'protocol.html?id=' + id : 'protocol/' + id);
+}
+function posRpc(name, body, ms) {
+  const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const t = ctl ? setTimeout(() => ctl.abort(), ms || 8000) : 0;
+  const done = () => clearTimeout(t);
+  return fetch(POS_RPC.replace('submit_web_order', name), { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: POS_KEY, Authorization: 'Bearer ' + POS_KEY }, body: JSON.stringify(body), signal: ctl ? ctl.signal : undefined })
+    .then(r => { done(); return r.ok ? r.json() : Promise.reject(new Error('rpc ' + r.status)); }, e => { done(); throw e; });
+}
+const protoLinks = {};   // plan → its short link, so sending the same plan twice gives the same link
+function protocolLink(st) {
+  const payload = planPayload(Object.assign({}, st, { start: '' }));   // whoever opens it starts fresh
+  const enc = encodePlan(payload);
+  if (protoLinks[enc]) return Promise.resolve(protoLinks[enc]);
+  return posRpc('share_protocol', { p: payload }, 8000)
+    .then(id => { if (typeof id !== 'string' || !/^[a-z0-9]{8,20}$/.test(id)) throw new Error('no id'); return (protoLinks[enc] = { url: protocolUrl(id), short: true }); })
+    .catch(() => ({ url: protocolUrl('', enc), short: false }));
+}
+
+let openWebLink = null;   // set by the app root: opens the sheet below
+function exportWeb(st, flash) {
+  if (!planItems(st).length) return;
+  if (openWebLink) openWebLink(st); else saveWebFile(st, flash);
+}
+
+// Makes the link, then hands it to the phone's share sheet. A phone only opens that sheet off a tap, and the tap can
+// lapse while the link is being made, so the sheet stays up with a Send link button that always works.
+function WebLinkSheet({ st, onClose, flash }) {
+  const [l, setL] = useState(null);
+  const [done, setDone] = useState('');
+  const items = planItems(st);
+  const title = webDocTitle(st, items);
+  const who = st.client && st.client.trim();
+  const text = (who ? who + ', here' : 'Here') + ' is your protocol' + (st.by && st.by.trim() ? ' from ' + st.by.trim() : '') + '. Open it to see your doses, the mixing and injection guide, and a tracker:';
+  const phone = !!navigator.share && !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+  const send = url => navigator.share({ title: title + ' · optml', text, url }).then(() => setDone('sent'), e => { if (!e || e.name !== 'AbortError') setDone('tap'); });
+  const make = auto => { setL(null); setDone(''); protocolLink(st).then(x => { setL(x); if (auto && phone) send(x.url); }); };
+  useEffect(() => {
+    make(true);
+    const k = e => { if (e.key === 'Escape') onClose(); };
+    document.addEventListener('keydown', k);
+    const prev = document.body.style.overflow; document.body.style.overflow = 'hidden';
+    return () => { document.removeEventListener('keydown', k); document.body.style.overflow = prev; };
+  }, []);
+  const copy = () => { const ok = () => setDone('copied'), no = () => setDone('select'); try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(l.url).then(ok, no); else no(); } catch (e) { no(); } };
+  const note = done === 'sent' ? 'Sent.' : done === 'copied' ? 'Link copied. Paste it into a message.' : '';
+  return html`<div class="qa-back" onClick=${e => { if (e.target === e.currentTarget) onClose(); }}>
+    <div class="qa wl" role="dialog" aria-modal="true" aria-label="Send as a web page" tabindex="-1">
+      <div class="qa-head"><div class="grow"><h2>Send as a web page</h2><div class="psub">${title}</div></div>
+        <button type="button" class="qa-x" aria-label="Close" onClick=${onClose}>×</button></div>
+      ${!l ? html`<div class="wl-wait" role="status"><i class="wl-spin"></i>Making your link…</div>` : html`
+        <div class="wl-card" aria-label="How the link looks in a chat"><img src="og-protocol.jpg" alt="" width="1200" height="630" /><div><b>Your protocol · optml</b><span>${l.url.replace(/^https?:\/\//, '').replace(/[/?#].*$/, '')}</span></div></div>
+        ${done === 'select' ? html`<input class="input" readonly value=${l.url} onFocus=${e => e.target.select()} aria-label="The link" />` : html`<div class=${'sendmsg wl-url' + (l.short ? '' : ' long')}>${l.url}</div>`}
+        ${l.short ? null : html`<p class="tiny muted">The short link couldn't be made just now, so this one is long. It opens the same page. <button type="button" class="linkbtn" onClick=${() => make(false)}>Try again</button></p>`}
+        ${note ? html`<div class="onote ok" role="status"><span class="tkc"><${Tick} /></span><span>${note}</span></div>` : null}
+        ${done === 'select' ? html`<p class="tiny muted">Press and hold the link above to copy it.</p>` : null}
+        <div class="wl-btns">${phone ? html`<button type="button" class="btn" onClick=${() => send(l.url)}><${Icon} name="share" size=${16} /> Send link</button>` : null}
+          <button type="button" class=${'btn' + (phone ? ' outline' : '')} onClick=${copy}><${Icon} name="link" size=${16} /> Copy link</button></div>
+        <p class="tiny muted">It opens as a web page with the doses, the mixing and injection guide and a tracker. Anyone with the link can open it. <button type="button" class="linkbtn" onClick=${() => { saveWebFile(st, flash); onClose(); }}>Save it as a file</button></p>`}
+    </div>
+  </div>`;
+}
+
+// The page behind a sent link: /protocol/<id> (or /protocol#plan=… when the plan rides in the link).
+function openProtocolPage() {
+  const app = document.getElementById('app');
+  const home = siteRoot();
+  const page = body => render(html`<main class="ppage"><a class="ppage-mark" href=${home} aria-label="optml"><img src="assets/brand/optml-wordmark-dark.svg" alt="optml" width="112" height="33" /></a>${body}</main>`, app);
+  const fail = (head, body, retry) => page(html`<h1>${head}</h1><p>${body}</p>
+    <div class="row g8 wrapx">${retry ? html`<button type="button" class="btn" onClick=${() => location.reload()}>Try again</button>` : null}<a class=${'btn' + (retry ? ' outline' : '')} href=${home}>Go to optml</a></div>`);
+  const hashKey = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0; return h.toString(36); };
+  const open = (payload, key) => {
+    let st = null, items = [];
+    try { st = Object.assign(defaultState(), stateFromPayload(payload)); cleanState(st); items = planItems(st); } catch (e) { items = []; }
+    if (!items.length) return fail("This protocol can't be opened", 'The link is incomplete or out of date. Ask whoever sent it for a new one.');
+    const go = () => { const out = buildWebDoc(st, items, { id: key, home, link: planLink(st, home) }); document.open(); document.write(out.html); document.close(); };
+    warmWebAssets().then(go, go);
+  };
+  const seg = PROTOCOL_RE.exec(location.pathname), q = /[?&]id=([a-z0-9]{8,20})(?:&|$)/i.exec(location.search);
+  const id = String((seg && seg[1]) || (q && q[1]) || '').toLowerCase();
+  const h = (location.hash || '').replace(/^#/, '');
+  let inline = h.startsWith('plan=') ? h.slice(5) : '';
+  // Tapping a link inside the guide (#tracker) replaces the hash, so keep the plan it arrived with for a reload.
+  try { if (inline) sessionStorage.setItem('optml-doc-plan', inline); else if (!id) inline = sessionStorage.getItem('optml-doc-plan') || ''; } catch (e) {}
+  if (inline && !id) { let p = null; try { p = decodePlan(inline); } catch (e) {} return p ? open(p, 'i' + hashKey(inline)) : fail("This protocol can't be opened", 'The link is incomplete. Ask whoever sent it to send it again.'); }
+  if (!id) return fail('There is no protocol at this address', 'Open the link you were sent again, or ask for a new one.');
+  let cached = null; try { cached = JSON.parse(localStorage.getItem('optml-doc-' + id) || 'null'); } catch (e) {}
+  if (cached) return open(cached, 'p' + id);   // a sent protocol never changes, so the copy kept on this phone opens at once, offline too
+  page(html`<div class="wl-wait" role="status"><i class="wl-spin"></i>Opening your protocol…</div>`);
+  posRpc('get_shared_protocol', { p_id: id }, 12000).then(p => {
+    if (!p) return fail("This protocol link isn't working", 'It may have lost its last few characters when it was copied. Ask whoever sent it to send it again.');
+    try { localStorage.setItem('optml-doc-' + id, JSON.stringify(p)); } catch (e) {}
+    open(p, 'p' + id);
+  }, () => fail("Your protocol didn't load", 'Check your connection, then try again.', true));
 }
 
 // Plan state for a hand-picked set of listed protocols (product page, All protocols), leaving My plan alone.
