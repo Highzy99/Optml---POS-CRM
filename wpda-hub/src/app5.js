@@ -238,7 +238,7 @@ function SaleHero() {
       <h1><span class="o">${SALE.name.split(' ').map((w, i, a) => html`${w}${i === a.length - 1 ? '.' : html`<br />`}`)}</span><span>${big ? html`Up to<br />${SALE_CLAIM}% off.` : html`${SALE_PCT}% off<br />everything.`}</span></h1>
       <p class="lead">${SALE_EARLY ? html`Until ${SALE_ENDS_SHORT}. Then ${SALE.pct}% off until ${SALE_FINAL_TEXT}.` : SALE.early ? html`Every product, until ${SALE_FINAL_TEXT} at midnight.` : html`Every product on the list is reduced until ${SALE_ENDS_TEXT}.`}<span class="more"> Free bac water and a batch certificate in every box.</span></p>
       <div class="bfh-count"><span class="bfh-count-l">${SALE_EARLY ? SALE_PCT + '% off ends in' : 'Sale prices end in'}</span><${SaleClock} boxes /></div>
-      <div class="bfh-act"><button type="button" class="btn bfh-cta" onClick=${toDeals}>${XMAS ? html`<span class="cta-gift" aria-hidden="true">🎁</span>Shop the Christmas deals` : 'Shop the deals'}</button></div>
+      <div class="bfh-act"><button type="button" class="btn bfh-cta" onClick=${toDeals}>Shop the deals</button></div>
     </div>
     <div class="bfh-deals">${deals.map((p, i) => html`<a class=${'bfd bfd' + i} href=${'#/p/' + p.sku} aria-label=${p.name + ', was ' + money(p.reg[1]) + ', now ' + money(p.prices[1])}>
       <img src=${PRODUCT_PHOTOS[p.sku]} alt="" />
