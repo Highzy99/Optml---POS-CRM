@@ -136,7 +136,9 @@ const TOP_SELLERS = ['RE20', 'WO20', 'CJ10', 'KL80', 'MO10', 'TE10'];
 // door      → doorbusters: sku → sale price for ONE vial (packs are that price × vials). Empty = none.
 // claim     → the biggest "up to X% off" the headline may say. It is capped at the real biggest saving, so it can't overclaim.
 // theme     → 'xmas' dresses the site for Christmas while the sale shows (festive bar, hero, holly on the photos). '' = plain sale look.
+// feature   → optional: three SKUs to picture in the hero with their was/now prices. Left out = the three deepest cuts.
 // orderBy   → optional line in the ticker, e.g. 'Order by Mon 21 Dec for delivery before Christmas'. '' = not shown.
 // Seven days: 50% for the first two days (to Wed 16 Dec 11:59pm), then 40% to Mon 21 Dec 11:59pm.
 const SALE = { on: true, name: 'Christmas special', theme: 'xmas', starts: '2026-12-14T18:00:00+10:00', ends: '2026-12-21T23:59:59+10:00',
-  pct: 40, early: { pct: 50, ends: '2026-12-16T23:59:59+10:00' }, door: {}, claim: 50, orderBy: '' };
+  pct: 40, early: { pct: 50, ends: '2026-12-16T23:59:59+10:00' }, door: {}, claim: 50, orderBy: '',
+  feature: ['KL80', 'RE20', 'CJ10'] };   // the three products pictured in the hero, left to right (the middle one sits in front)

@@ -230,6 +230,8 @@ function SaleHero() {
   // the three deepest deals that have a photo: doorbusters first, then whatever is cut the most
   const off = p => 1 - p.prices[1] / p.reg[1];
   const deals = SHOP_PRODUCTS.filter(p => p.reg && PRODUCT_PHOTOS[p.sku]).slice().sort((a, b) => (b.door ? 1 : 0) - (a.door ? 1 : 0) || off(b) - off(a)).slice(0, 3);
+  const chosen = (SALE.feature || []).map(k => SHOP_PRODUCTS.find(p => p.sku === k && p.reg && PRODUCT_PHOTOS[k])).filter(Boolean);
+  if (chosen.length === 3) deals.splice(0, 3, chosen[0], chosen[1], chosen[2]);
   const big = SALE_CLAIM > SALE_PCT;
   const toDeals = () => { const el = document.getElementById('shop'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   return html`<section class="wrap"><div class=${'bfhero' + (XMAS ? ' xm' : '')}>
