@@ -2018,9 +2018,10 @@ const SELLER = /[?&]send\b/i.test(location.search);
 // ---- Sale engine. When the sale is on, each product's prices become the sale prices and `was` becomes the price
 // charged the day before (never an older, higher figure), so every crossed-out price on the site is a real one.
 const SALE_STARTS = Date.parse(SALE.starts), SALE_ENDS = Date.parse(SALE.ends);
+// The preview (?bf=1 / ?bf=2) works while the sale is switched off and, once it is switched on, until it starts.
 const SALE_PREVIEW_STAGE = (() => { try { const v = new URLSearchParams(location.search).get('bf');
   if (v === '1' || v === '2') localStorage.setItem('optml-bf-preview', v); if (v === '0') localStorage.removeItem('optml-bf-preview');
-  const s = localStorage.getItem('optml-bf-preview'); return !SALE.on && (s === '1' || s === '2') ? s : ''; } catch (e) { return ''; } })();
+  const s = localStorage.getItem('optml-bf-preview'); return (!SALE.on || Date.now() < SALE_STARTS) && (s === '1' || s === '2') ? s : ''; } catch (e) { return ''; } })();
 const SALE_PREVIEW = !!SALE_PREVIEW_STAGE;
 const SALE_ON = !WHOLESALE && Date.now() < SALE_ENDS && ((SALE.on && Date.now() >= SALE_STARTS) || SALE_PREVIEW);
 // Opening deal: a bigger % until its own deadline, then the sale steps back to SALE.pct (?bf=2 previews the later stage).
