@@ -90,7 +90,7 @@
 
   <!-- CUSTOMERS -->
   <section class="screen" id="sc-customers">
-    <div class="sh"><h1>Customers</h1><button class="btn sm" onclick="Cust.openEdit()">+ Add</button></div>
+    <div class="sh"><h1>Customers</h1><div style="display:flex;gap:8px"><button class="btn sm owner-only" onclick="Blast.open()">Message all</button><button class="btn sm" onclick="Cust.openEdit()">+ Add</button></div></div>
     <div class="strip" id="cust-strip"></div>
     <div class="search" style="margin-bottom:12px"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg><input id="cust-q" placeholder="Search customers" oninput="Cust.render()"></div>
     <div class="card" id="cust-list"></div>
@@ -226,6 +226,19 @@
 <div class="sheet" id="sh-cust">
   <div class="sheet-h"><button class="iconb" onclick="Sheet.close('sh-cust')">×</button><h2 id="cd-title">Customer</h2><button class="btn sm" id="cd-edit">Edit</button></div>
   <div class="sheet-b" id="cd-body" style="padding-bottom:40px"></div>
+</div>
+
+<!-- ================= MESSAGE ALL CLIENTS ================= -->
+<div class="sheet" id="sh-blast">
+  <div class="sheet-h"><button class="iconb" onclick="Sheet.close('sh-blast')">×</button><h2>Message clients</h2><button class="btn sm" onclick="Blast.copy()">Copy</button></div>
+  <div class="sheet-b" style="padding-bottom:40px">
+    <textarea class="in" id="bl-text" aria-label="Message" style="min-height:300px;font-size:14px" onblur="Blast.saveText()"></textarea>
+    <div class="hint" style="margin-bottom:14px">WhatsApp takes one chat at a time from here. Tap Send, press send in WhatsApp, then come back for the next client.</div>
+    <div id="bl-next" style="margin-bottom:16px"></div>
+    <div class="seg" id="bl-seg" style="margin-bottom:12px"></div>
+    <div class="card" id="bl-list"></div>
+    <div class="actions" style="margin-top:14px"><button class="btn" onclick="Blast.clear()">Clear sent ticks</button><button class="btn" onclick="Blast.reset()">Reset message</button></div>
+  </div>
 </div>
 
 <!-- ================= SETTINGS SHEET ================= -->

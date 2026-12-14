@@ -123,7 +123,7 @@ const Radar={
     (s.items||[]).forEach(i=>{ const q=+i.pack_qty||1, n=+i.count||1;
       if(i.product_id){ const p=Store.cache.products.find(x=>x.id===i.product_id); if(!p){ warn.push(i.name+' (no longer listed)'); return; }
         const ix=[1,3,5,10].indexOf(q); const pr=ix>=0?[p.sell1,p.sell3,p.sell5,p.sell10][ix]:null; const ex=Sell.cart.find(c=>c.product_id===p.id&&c.pack_qty===q);
-        if(ex) ex.count+=n; else Sell.cart.push({product_id:p.id,name:p.name,sku:p.sku,pack_qty:q,count:n,price:(+pr?Sale.price(+pr,q):0)||+i.price||0,list:+pr||undefined,bac_size:p.bac_size||'3ml'});
+        if(ex) ex.count+=n; else Sell.cart.push({product_id:p.id,name:p.name,sku:p.sku,pack_qty:q,count:n,price:(+pr?Sale.price(+pr,q,p.sell1):0)||+i.price||0,list:+pr||undefined,list1:p.sell1,bac_size:p.bac_size||'3ml'});
         if((+p.stock||0)<q*n) warn.push(p.name+(App.courier?' (low stock)':` (${+p.stock||0} in stock)`)); }
       else Sell.cart.push({product_id:null,name:i.name,sku:'',pack_qty:1,count:n,price:+i.price||0,custom:true}); });
     Sell.autoBac(); Sell.renderCart(); if(s.customer_id&&Store.cache.customers.find(c=>c.id===s.customer_id)) Sell.fillCustomer(s.customer_id);
@@ -472,3 +472,53 @@ const PayLink={
   async copy(){ const ok=await copyText(this.text()); toast(ok?'Reply copied · paste it to them':'Couldn\'t copy, press and hold the text to copy it',ok?'ok':'err'); },
   build(){ window.open(this.URL,'_blank','noopener'); },
 };
+
+// ============================================================
+// BLAST — one message to every client (Customers → Message all).
+// WhatsApp only takes one chat at a time from a link, so each Send opens that client's chat with the message already
+// typed; you press send there and come back for the next one. Who has been sent it is ticked off and kept in
+// settings.broadcast, with the message, so the list is the same on every device.
+// ============================================================
+const Blast = {
+  who:'buyers',
+  DEFAULT:`🎄 optml Fitmas is here!
+
+50% off EVERYTHING until Friday 11:59pm.
+After that it drops to 40% off until Monday 21 December.
+
+🔥 Retatrutide 10mg: $149 → $74
+🔥 Klow Stack 80mg: $179 → $89
+🔥 CJC / Ipamorelin: $129 → $64
+
+✅ Free bac water in every box
+✅ Batch certificate with every order
+📦 Order before 2pm for same-day dispatch
+
+Get in before Friday 👉 https://stayoptml.vercel.app/christmas`,
+  cfg(){ return Store.get('broadcast')||{}; },
+  text(){ const t=this.cfg().text; return t&&t.trim()?t:this.DEFAULT; },
+  // every client with a mobile number, one row per number, most recent buyers first
+  all(){ const seen=new Set(); return [...Store.cache.customers].sort((a,b)=>(b.last_seen||'')>(a.last_seen||'')?1:-1).filter(c=>{ const n=WA.num(c.phone); if(!n||seen.has(n)) return false; seen.add(n); return true; }); },
+  people(){ const A=this.all(); return this.who==='buyers'?A.filter(c=>(c.order_count||0)>0):A; },
+  open(){ $('bl-text').value=this.text(); this.render(); Sheet.open('sh-blast'); },
+  view(w){ this.who=w; this.render(); },
+  render(){
+    const A=this.all(), L=this.people(), sent=this.cfg().sent||{}; const todo=L.filter(c=>!sent[c.id]), done=L.length-todo.length;
+    $('bl-seg').innerHTML=[['buyers','Ordered before',A.filter(c=>(c.order_count||0)>0).length],['all','Everyone',A.length]].map(([v,l,n])=>`<button class="${this.who===v?'on':''}" onclick="Blast.view('${v}')">${l} <b>${n}</b></button>`).join('');
+    $('bl-next').innerHTML=!L.length?'':todo.length
+      ?`<button class="btn go block" onclick="Blast.send(${jsq(todo[0].id)})">Send to ${esc(firstName(todo[0].name))} on WhatsApp</button><div class="hint" style="text-align:center">${done} of ${L.length} sent. Next up: ${esc(todo[0].name)}.</div>`
+      :`<div class="note go">Sent to all ${L.length}.</div>`;
+    $('bl-list').innerHTML=[...todo,...L.filter(c=>sent[c.id])].map(c=>`<div class="row"><div class="av">${esc((c.name||'?')[0].toUpperCase())}</div><div class="m"><div class="t">${esc(c.name)}${sent[c.id]?'<span class="tag go">sent</span>':''}</div><div class="u">${esc([c.phone,c.last_seen?'last order '+fmtDate(c.last_seen):'no orders yet'].filter(Boolean).join(' · '))}</div></div><button class="btn xs ${sent[c.id]?'':'go'}" onclick="Blast.send(${jsq(c.id)})">${sent[c.id]?'Again':'Send'}</button></div>`).join('')||'<div class="empty">No clients with a mobile number yet</div>';
+  },
+  async saveText(){ const v=$('bl-text').value; if(v===this.text()) return; await Store.setSetting('broadcast',{...this.cfg(),text:v}); },
+  copy(){ copyText($('bl-text').value).then(ok=>toast(ok?'Message copied':'Couldn’t copy — select the text instead',ok?'ok':'err')); },
+  async send(id){
+    const c=Store.cache.customers.find(x=>x.id===id), text=$('bl-text').value.trim(); if(!c) return;
+    if(!text){ toast('Write the message first','err'); return; }
+    if(!WA.open(c.phone,text)) return;   // opens their chat with the message typed in; it goes when you press send in WhatsApp
+    const b=this.cfg(); await Store.setSetting('broadcast',{...b,text:$('bl-text').value,sent:{...(b.sent||{}),[id]:new Date().toISOString()}}); this.render();
+  },
+  async clear(){ const b=this.cfg(); if(!Object.keys(b.sent||{}).length||!confirm('Clear the sent ticks and start the list again?')) return; await Store.setSetting('broadcast',{...b,sent:{}}); this.render(); },
+  async reset(){ if(!confirm('Put the Fitmas message back?')) return; $('bl-text').value=this.DEFAULT; await Store.setSetting('broadcast',{...this.cfg(),text:this.DEFAULT}); },
+};
+

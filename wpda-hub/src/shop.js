@@ -30,7 +30,11 @@ if (SALE_ON) SHOP_PRODUCTS.forEach(p => {
   const reg = Object.assign({}, p.prices), next = {}, door = SALE.door[p.sku];
   Object.keys(reg).forEach(k => { const n = +k;
     if (n === 10) { next[n] = reg[n]; return; }
-    const cut = Math.floor(reg[n] * (1 - SALE_PCT / 100)); next[n] = door ? Math.min(cut, door * n) : cut;   // rounds down, so the saving is never less than promised
+    // packs:'single' → the % comes off the single vial and a pack is that price times the vials in it (never more than
+    // the pack's usual price). Otherwise the % comes off each pack's own price. Rounds down, so the saving is never less than promised.
+    const one = Math.floor(reg[1] * (1 - SALE_PCT / 100));
+    const cut = SALE.packs === 'single' && reg[1] ? Math.min(reg[n], one * n) : Math.floor(reg[n] * (1 - SALE_PCT / 100));
+    next[n] = door ? Math.min(cut, door * n) : cut;
     SALE_MAX = Math.max(SALE_MAX, 1 - next[n] / reg[n]); });
   p.reg = reg; p.was = reg; p.prices = next; p.door = !!door;
 });
@@ -269,7 +273,8 @@ function PackNudge({ p, sh, bump, dark }) {
 }
 function bestTier(p) {
   const ts = TIERS.filter(n => n > 1 && p.prices[n]);
-  return ts.length ? ts.reduce((a, n) => p.prices[n] / n < p.prices[a] / a ? n : a, ts[0]) : 0;
+  const b = ts.length ? ts.reduce((a, n) => p.prices[n] / n < p.prices[a] / a ? n : a, ts[0]) : 0;
+  return b && p.prices[b] / b < p.prices[1] ? b : 0;   // no "best value" when every pack costs the same per vial
 }
 
 // With onSel (the quick-add sheet) a tap chooses a pack and the sheet's button adds it; without, a tap adds straight away.
