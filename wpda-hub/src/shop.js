@@ -14,24 +14,31 @@ const SELLER = /[?&]send\b/i.test(location.search);
 // ---- Sale engine. When the sale is on, each product's prices become the sale prices and `was` becomes the price
 // charged the day before (never an older, higher figure), so every crossed-out price on the site is a real one.
 const SALE_STARTS = Date.parse(SALE.starts), SALE_ENDS = Date.parse(SALE.ends);
-const SALE_PREVIEW = (() => { try { const v = new URLSearchParams(location.search).get('bf');
-  if (v === '1') localStorage.setItem('optml-bf-preview', '1'); if (v === '0') localStorage.removeItem('optml-bf-preview');
-  return !SALE.on && localStorage.getItem('optml-bf-preview') === '1'; } catch (e) { return false; } })();
+const SALE_PREVIEW_STAGE = (() => { try { const v = new URLSearchParams(location.search).get('bf');
+  if (v === '1' || v === '2') localStorage.setItem('optml-bf-preview', v); if (v === '0') localStorage.removeItem('optml-bf-preview');
+  const s = localStorage.getItem('optml-bf-preview'); return !SALE.on && (s === '1' || s === '2') ? s : ''; } catch (e) { return ''; } })();
+const SALE_PREVIEW = !!SALE_PREVIEW_STAGE;
 const SALE_ON = !WHOLESALE && Date.now() < SALE_ENDS && ((SALE.on && Date.now() >= SALE_STARTS) || SALE_PREVIEW);
+// Opening deal: a bigger % until its own deadline, then the sale steps back to SALE.pct (?bf=2 previews the later stage).
+const SALE_EARLY_ENDS = SALE.early ? Math.min(Date.parse(SALE.early.ends), SALE_ENDS) : 0;
+const SALE_EARLY = SALE_ON && !!SALE.early && SALE_PREVIEW_STAGE !== '2' && Date.now() < SALE_EARLY_ENDS;
+const SALE_PCT = SALE_EARLY ? SALE.early.pct : SALE.pct;
+const SALE_DEADLINE = SALE_EARLY ? SALE_EARLY_ENDS : SALE_ENDS;   // what every clock counts down to
 let SALE_MAX = 0;
 if (SALE_ON) SHOP_PRODUCTS.forEach(p => {
   const reg = Object.assign({}, p.prices), next = {}, door = SALE.door[p.sku];
   Object.keys(reg).forEach(k => { const n = +k;
     if (n === 10) { next[n] = reg[n]; return; }
-    const cut = Math.floor(reg[n] * (1 - SALE.pct / 100)); next[n] = door ? Math.min(cut, door * n) : cut;   // rounds down, so the saving is never less than promised
+    const cut = Math.floor(reg[n] * (1 - SALE_PCT / 100)); next[n] = door ? Math.min(cut, door * n) : cut;   // rounds down, so the saving is never less than promised
     SALE_MAX = Math.max(SALE_MAX, 1 - next[n] / reg[n]); });
   p.reg = reg; p.was = reg; p.prices = next; p.door = !!door;
 });
 const XMAS = SALE_ON && SALE.theme === 'xmas';
 if (SALE_ON && SALE.theme) document.documentElement.classList.add('sale-' + SALE.theme);   // the festive look lives and dies with the sale
 const SALE_CLAIM = SALE_ON ? Math.min(SALE.claim, Math.floor(SALE_MAX * 100 + 1e-9)) : 0;
-const SALE_HEAD = SALE_ON ? SALE.name + '. ' + (SALE_CLAIM > SALE.pct ? 'Up to ' + SALE_CLAIM + '% off.' : SALE.pct + '% off everything.') : '';
-const SALE_ENDS_TEXT = (() => { const d = new Date(SALE_ENDS); const o = { timeZone: 'Australia/Brisbane' };
+const SALE_HEAD = SALE_ON ? SALE.name + '. ' + (SALE_CLAIM > SALE_PCT ? 'Up to ' + SALE_CLAIM + '% off.' : SALE_PCT + '% off everything.') : '';
+const SALE_FINAL_TEXT = new Date(SALE_ENDS).toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Australia/Brisbane' });
+const SALE_ENDS_TEXT = (() => { const d = new Date(SALE_DEADLINE); const o = { timeZone: 'Australia/Brisbane' };
   return d.toLocaleDateString('en-AU', Object.assign({ weekday: 'long', day: 'numeric', month: 'long' }, o)) + ', ' + d.toLocaleTimeString('en-AU', Object.assign({ hour: 'numeric', minute: '2-digit' }, o)).replace(/\s/g, '') + ' AEST'; })();
 const SALE_DOORS = SALE_ON ? Object.keys(SALE.door).filter(k => SHOP_PRODUCTS.some(p => p.sku === k)) : [];
 function useCountdown(to) {
@@ -42,7 +49,7 @@ function useCountdown(to) {
 }
 // Counts down to the end of the sale; at zero the page reloads on normal prices.
 function SaleClock({ boxes }) {
-  const c = useCountdown(SALE_ENDS); const over = c.ms <= 0; const pad = n => String(n).padStart(2, '0');
+  const c = useCountdown(SALE_DEADLINE); const over = c.ms <= 0; const pad = n => String(n).padStart(2, '0');
   useEffect(() => { if (over) location.reload(); }, [over]);
   const say = 'Ends in ' + c.d + ' days, ' + c.h + ' hours, ' + c.m + ' minutes';
   return boxes ? html`<div class="bfclock" role="timer" aria-label=${say}>${[['Days', c.d], ['Hours', c.h], ['Mins', c.m], ['Secs', c.s]].map(x => html`<span><b>${pad(x[1])}</b>${x[0]}</span>`)}</div>`

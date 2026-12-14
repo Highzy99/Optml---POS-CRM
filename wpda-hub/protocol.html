@@ -1988,12 +1988,16 @@ const TOP_SELLERS = ['RE20', 'WO20', 'CJ10', 'KL80', 'MO10', 'TE10'];
 // on:false  → nobody sees it. Open the site with ?bf=1 to preview it on your own device (?bf=0 to leave the preview).
 // on:true   → everyone sees it from `starts` until `ends`, then prices and the look go back by themselves.
 // pct       → % off every retail price (1, 3 and 5 vials). Wholesale 10-packs and the wholesale site are never discounted.
+// early     → optional opening deal: { pct, ends }. Until `ends` the sale runs at this bigger % and every clock counts down to it;
+//             after that the prices step back to `pct` by themselves until the sale's own `ends`. Leave it out for one flat sale.
+//             Preview the opening deal with ?bf=1 and the later stage with ?bf=2.
 // door      → doorbusters: sku → sale price for ONE vial (packs are that price × vials). Empty = none.
 // claim     → the biggest "up to X% off" the headline may say. It is capped at the real biggest saving, so it can't overclaim.
 // theme     → 'xmas' dresses the site for Christmas while the sale shows (festive bar, hero, holly on the photos). '' = plain sale look.
 // orderBy   → optional line in the ticker, e.g. 'Order by Mon 21 Dec for delivery before Christmas'. '' = not shown.
-const SALE = { on: false, name: 'Christmas special', theme: 'xmas', starts: '2026-12-15T00:00:00+10:00', ends: '2026-12-21T23:59:59+10:00',   // 7 days: Tue 15 to Mon 21 Dec
-  pct: 50, door: {}, claim: 50, orderBy: '' };
+// Seven days: 50% for the first two days (to Wed 16 Dec 11:59pm), then 40% to Mon 21 Dec 11:59pm.
+const SALE = { on: false, name: 'Christmas special', theme: 'xmas', starts: '2026-12-14T18:00:00+10:00', ends: '2026-12-21T23:59:59+10:00',
+  pct: 40, early: { pct: 50, ends: '2026-12-16T23:59:59+10:00' }, door: {}, claim: 50, orderBy: '' };
 
 // ================= Shop: price list, order, certificates =================
 
@@ -2011,24 +2015,31 @@ const SELLER = /[?&]send\b/i.test(location.search);
 // ---- Sale engine. When the sale is on, each product's prices become the sale prices and `was` becomes the price
 // charged the day before (never an older, higher figure), so every crossed-out price on the site is a real one.
 const SALE_STARTS = Date.parse(SALE.starts), SALE_ENDS = Date.parse(SALE.ends);
-const SALE_PREVIEW = (() => { try { const v = new URLSearchParams(location.search).get('bf');
-  if (v === '1') localStorage.setItem('optml-bf-preview', '1'); if (v === '0') localStorage.removeItem('optml-bf-preview');
-  return !SALE.on && localStorage.getItem('optml-bf-preview') === '1'; } catch (e) { return false; } })();
+const SALE_PREVIEW_STAGE = (() => { try { const v = new URLSearchParams(location.search).get('bf');
+  if (v === '1' || v === '2') localStorage.setItem('optml-bf-preview', v); if (v === '0') localStorage.removeItem('optml-bf-preview');
+  const s = localStorage.getItem('optml-bf-preview'); return !SALE.on && (s === '1' || s === '2') ? s : ''; } catch (e) { return ''; } })();
+const SALE_PREVIEW = !!SALE_PREVIEW_STAGE;
 const SALE_ON = !WHOLESALE && Date.now() < SALE_ENDS && ((SALE.on && Date.now() >= SALE_STARTS) || SALE_PREVIEW);
+// Opening deal: a bigger % until its own deadline, then the sale steps back to SALE.pct (?bf=2 previews the later stage).
+const SALE_EARLY_ENDS = SALE.early ? Math.min(Date.parse(SALE.early.ends), SALE_ENDS) : 0;
+const SALE_EARLY = SALE_ON && !!SALE.early && SALE_PREVIEW_STAGE !== '2' && Date.now() < SALE_EARLY_ENDS;
+const SALE_PCT = SALE_EARLY ? SALE.early.pct : SALE.pct;
+const SALE_DEADLINE = SALE_EARLY ? SALE_EARLY_ENDS : SALE_ENDS;   // what every clock counts down to
 let SALE_MAX = 0;
 if (SALE_ON) SHOP_PRODUCTS.forEach(p => {
   const reg = Object.assign({}, p.prices), next = {}, door = SALE.door[p.sku];
   Object.keys(reg).forEach(k => { const n = +k;
     if (n === 10) { next[n] = reg[n]; return; }
-    const cut = Math.floor(reg[n] * (1 - SALE.pct / 100)); next[n] = door ? Math.min(cut, door * n) : cut;   // rounds down, so the saving is never less than promised
+    const cut = Math.floor(reg[n] * (1 - SALE_PCT / 100)); next[n] = door ? Math.min(cut, door * n) : cut;   // rounds down, so the saving is never less than promised
     SALE_MAX = Math.max(SALE_MAX, 1 - next[n] / reg[n]); });
   p.reg = reg; p.was = reg; p.prices = next; p.door = !!door;
 });
 const XMAS = SALE_ON && SALE.theme === 'xmas';
 if (SALE_ON && SALE.theme) document.documentElement.classList.add('sale-' + SALE.theme);   // the festive look lives and dies with the sale
 const SALE_CLAIM = SALE_ON ? Math.min(SALE.claim, Math.floor(SALE_MAX * 100 + 1e-9)) : 0;
-const SALE_HEAD = SALE_ON ? SALE.name + '. ' + (SALE_CLAIM > SALE.pct ? 'Up to ' + SALE_CLAIM + '% off.' : SALE.pct + '% off everything.') : '';
-const SALE_ENDS_TEXT = (() => { const d = new Date(SALE_ENDS); const o = { timeZone: 'Australia/Brisbane' };
+const SALE_HEAD = SALE_ON ? SALE.name + '. ' + (SALE_CLAIM > SALE_PCT ? 'Up to ' + SALE_CLAIM + '% off.' : SALE_PCT + '% off everything.') : '';
+const SALE_FINAL_TEXT = new Date(SALE_ENDS).toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Australia/Brisbane' });
+const SALE_ENDS_TEXT = (() => { const d = new Date(SALE_DEADLINE); const o = { timeZone: 'Australia/Brisbane' };
   return d.toLocaleDateString('en-AU', Object.assign({ weekday: 'long', day: 'numeric', month: 'long' }, o)) + ', ' + d.toLocaleTimeString('en-AU', Object.assign({ hour: 'numeric', minute: '2-digit' }, o)).replace(/\s/g, '') + ' AEST'; })();
 const SALE_DOORS = SALE_ON ? Object.keys(SALE.door).filter(k => SHOP_PRODUCTS.some(p => p.sku === k)) : [];
 function useCountdown(to) {
@@ -2039,7 +2050,7 @@ function useCountdown(to) {
 }
 // Counts down to the end of the sale; at zero the page reloads on normal prices.
 function SaleClock({ boxes }) {
-  const c = useCountdown(SALE_ENDS); const over = c.ms <= 0; const pad = n => String(n).padStart(2, '0');
+  const c = useCountdown(SALE_DEADLINE); const over = c.ms <= 0; const pad = n => String(n).padStart(2, '0');
   useEffect(() => { if (over) location.reload(); }, [over]);
   const say = 'Ends in ' + c.d + ' days, ' + c.h + ' hours, ' + c.m + ' minutes';
   return boxes ? html`<div class="bfclock" role="timer" aria-label=${say}>${[['Days', c.d], ['Hours', c.h], ['Mins', c.m], ['Secs', c.s]].map(x => html`<span><b>${pad(x[1])}</b>${x[0]}</span>`)}</div>`
@@ -4429,7 +4440,7 @@ function parseRoute() {
 
 function Ticker() {
   const row = hidden => html`<div class="tk-row" aria-hidden=${hidden ? 'true' : null}>
-    ${SALE_ON ? html`<span><b>${XMAS ? '🎅 ' : ''}${SALE_HEAD}</b></span><i></i><span>Ends ${SALE_ENDS_TEXT}</span><i></i>${SALE.orderBy ? html`<span>${XMAS ? '🎁 ' : ''}${SALE.orderBy}</span><i></i>` : null}` : null}
+    ${SALE_ON ? html`<span><b>${XMAS ? '🎅 ' : ''}${SALE_HEAD}</b></span><i></i><span>${SALE_EARLY ? SALE_PCT + '% ends ' + SALE_ENDS_TEXT : 'Ends ' + SALE_ENDS_TEXT}</span><i></i>${SALE_EARLY ? html`<span>Then ${SALE.pct}% off until ${SALE_FINAL_TEXT}</span><i></i>` : null}${SALE.orderBy ? html`<span>${XMAS ? '🎁 ' : ''}${SALE.orderBy}</span><i></i>` : null}` : null}
     <span>Free express shipping over $200 AUD</span><i></i><span><${ShipCountdown} /></span><i></i>
     <span>Free bac water with every vial</span><i></i><span>Batch-matched certificate with every order</span><i></i></div>`;
   return html`<div class="ticker screen"><div class="tk-track">${row(false)}${row(true)}</div></div>`;
@@ -4453,15 +4464,15 @@ function SaleHero() {
   // the three deepest deals that have a photo: doorbusters first, then whatever is cut the most
   const off = p => 1 - p.prices[1] / p.reg[1];
   const deals = SHOP_PRODUCTS.filter(p => p.reg && PRODUCT_PHOTOS[p.sku]).slice().sort((a, b) => (b.door ? 1 : 0) - (a.door ? 1 : 0) || off(b) - off(a)).slice(0, 3);
-  const big = SALE_CLAIM > SALE.pct;
+  const big = SALE_CLAIM > SALE_PCT;
   const toDeals = () => { const el = document.getElementById('shop'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   return html`<section class="wrap"><div class=${'bfhero' + (XMAS ? ' xm' : '')}>
     ${XMAS ? html`<span class="xm-lights" aria-hidden="true"></span><span class="xm-snow" aria-hidden="true"></span><span class="xm-snow far" aria-hidden="true"></span>` : null}
     <div class="bfh-copy">
-      <h1><span class="o">${SALE.name.split(' ').map((w, i, a) => html`${w}${i === a.length - 1 ? '.' : html`<br />`}`)}</span><span>${big ? html`Up to<br />${SALE_CLAIM}% off.` : html`${SALE.pct}% off<br />everything.`}</span></h1>
-      <p class="lead">Every product on the list is reduced until ${SALE_ENDS_TEXT}.<span class="more"> Free bac water and a batch certificate in every box.</span></p>
+      <h1><span class="o">${SALE.name.split(' ').map((w, i, a) => html`${w}${i === a.length - 1 ? '.' : html`<br />`}`)}</span><span>${big ? html`Up to<br />${SALE_CLAIM}% off.` : html`${SALE_PCT}% off<br />everything.`}</span></h1>
+      <p class="lead">${SALE_EARLY ? html`${SALE_PCT}% off every product until ${SALE_ENDS_TEXT}. Then ${SALE.pct}% off until ${SALE_FINAL_TEXT}.` : html`Every product on the list is reduced until ${SALE_ENDS_TEXT}.`}<span class="more"> Free bac water and a batch certificate in every box.</span></p>
       <div class="bfh-act"><button type="button" class="btn bfh-cta" onClick=${toDeals}>Shop the deals</button>
-        <div class="bfh-end"><span>Prices go back in</span><${SaleClock} /></div></div>
+        <div class="bfh-end"><span>${SALE_EARLY ? SALE_PCT + '% off ends in' : 'Prices go back in'}</span><${SaleClock} /></div></div>
     </div>
     <div class="bfh-deals">${deals.map((p, i) => html`<a class=${'bfd bfd' + i} href=${'#/p/' + p.sku} aria-label=${p.name + ', was ' + money(p.reg[1]) + ', now ' + money(p.prices[1])}>
       <img src=${PRODUCT_PHOTOS[p.sku]} alt="" />
@@ -4520,9 +4531,9 @@ function Header({ route, count, total, planCount }) {
   const [stuck, setStuck] = useState(false);
   useEffect(() => { const on = () => setStuck(window.scrollY > 4); on(); window.addEventListener('scroll', on, { passive: true }); return () => window.removeEventListener('scroll', on); }, []);
   return html`<header class=${'top screen' + (stuck ? ' stuck' : '')}>
-    ${SALE_PREVIEW ? html`<div class="bfprev">Preview on this device only. The ${SALE.name} is not live.</div>` : null}
+    ${SALE_PREVIEW ? html`<div class="bfprev">Preview on this device only. The ${SALE.name} is not live.${SALE.early ? ' Showing the ' + SALE_PCT + '% stage.' : ''}</div>` : null}
     ${SELLER ? html`<div class="sendbar"><span><b>Payment link mode.</b> ${WHOLESALE ? 'Wholesale prices.' : 'Retail prices.'}</span><span class="row g12"><a href=${WHOLESALE_SITE ? 'https://stayoptml.vercel.app/?send' : WHOLESALE ? '/?send' : '/wholesale?send'}>${WHOLESALE ? 'Retail' : 'Wholesale'}</a><a href=${WHOLESALE && !WHOLESALE_SITE ? '/wholesale' : '/'}>Exit</a></span></div>` : null}
-    ${SALE_ON && route.page !== 'pay' ? html`<a class="bfbar" href="#/"><span>${XMAS ? '🎄 ' : ''}${SALE.name} prices end in</span><${SaleClock} /></a>` : null}
+    ${SALE_ON && route.page !== 'pay' ? html`<a class="bfbar" href="#/"><span>${XMAS ? '🎄 ' : ''}${SALE.early ? SALE_PCT + '% off ends in' : SALE.name + ' prices end in'}</span><${SaleClock} /></a>` : null}
     <div class="wrap inner">
     <a href="#/" aria-label=${WHOLESALE ? 'optml wholesale price list home' : 'optml price list home'} style="justify-self:start;display:flex;align-items:center;gap:10px;min-height:40px;text-decoration:none">${XMAS ? html`<span class="logo-w"><img class="logo" src="assets/brand/optml-wordmark-dark.svg" alt="optml" style="height:24px" /><img class="xhat" src="assets/xmas/hat.svg" alt="" /></span>` : html`<img class="logo" src="assets/brand/optml-wordmark-dark.svg" alt="optml" style="height:24px" />`}${WHOLESALE ? html`<span class="wtag" aria-hidden="true"><span class="wl">Wholesale price list</span><span class="ws">Wholesale</span></span>` : null}</a>
     <a class=${'btn sm plan' + (count ? '' : ' outline')} href="#/order" aria-label=${count ? 'Your order, ' + count + ' pack' + (count === 1 ? '' : 's') + ', ' + money(total) : 'Your order, empty'}>${count ? html`${money(total)}<span class="count">${count}</span>` : 'Order'}</a>

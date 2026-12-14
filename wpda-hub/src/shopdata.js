@@ -130,9 +130,13 @@ const TOP_SELLERS = ['RE20', 'WO20', 'CJ10', 'KL80', 'MO10', 'TE10'];
 // on:false  → nobody sees it. Open the site with ?bf=1 to preview it on your own device (?bf=0 to leave the preview).
 // on:true   → everyone sees it from `starts` until `ends`, then prices and the look go back by themselves.
 // pct       → % off every retail price (1, 3 and 5 vials). Wholesale 10-packs and the wholesale site are never discounted.
+// early     → optional opening deal: { pct, ends }. Until `ends` the sale runs at this bigger % and every clock counts down to it;
+//             after that the prices step back to `pct` by themselves until the sale's own `ends`. Leave it out for one flat sale.
+//             Preview the opening deal with ?bf=1 and the later stage with ?bf=2.
 // door      → doorbusters: sku → sale price for ONE vial (packs are that price × vials). Empty = none.
 // claim     → the biggest "up to X% off" the headline may say. It is capped at the real biggest saving, so it can't overclaim.
 // theme     → 'xmas' dresses the site for Christmas while the sale shows (festive bar, hero, holly on the photos). '' = plain sale look.
 // orderBy   → optional line in the ticker, e.g. 'Order by Mon 21 Dec for delivery before Christmas'. '' = not shown.
-const SALE = { on: false, name: 'Christmas special', theme: 'xmas', starts: '2026-12-15T00:00:00+10:00', ends: '2026-12-21T23:59:59+10:00',   // 7 days: Tue 15 to Mon 21 Dec
-  pct: 50, door: {}, claim: 50, orderBy: '' };
+// Seven days: 50% for the first two days (to Wed 16 Dec 11:59pm), then 40% to Mon 21 Dec 11:59pm.
+const SALE = { on: false, name: 'Christmas special', theme: 'xmas', starts: '2026-12-14T18:00:00+10:00', ends: '2026-12-21T23:59:59+10:00',
+  pct: 40, early: { pct: 50, ends: '2026-12-16T23:59:59+10:00' }, door: {}, claim: 50, orderBy: '' };

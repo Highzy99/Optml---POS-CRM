@@ -206,7 +206,7 @@ function parseRoute() {
 
 function Ticker() {
   const row = hidden => html`<div class="tk-row" aria-hidden=${hidden ? 'true' : null}>
-    ${SALE_ON ? html`<span><b>${XMAS ? '🎅 ' : ''}${SALE_HEAD}</b></span><i></i><span>Ends ${SALE_ENDS_TEXT}</span><i></i>${SALE.orderBy ? html`<span>${XMAS ? '🎁 ' : ''}${SALE.orderBy}</span><i></i>` : null}` : null}
+    ${SALE_ON ? html`<span><b>${XMAS ? '🎅 ' : ''}${SALE_HEAD}</b></span><i></i><span>${SALE_EARLY ? SALE_PCT + '% ends ' + SALE_ENDS_TEXT : 'Ends ' + SALE_ENDS_TEXT}</span><i></i>${SALE_EARLY ? html`<span>Then ${SALE.pct}% off until ${SALE_FINAL_TEXT}</span><i></i>` : null}${SALE.orderBy ? html`<span>${XMAS ? '🎁 ' : ''}${SALE.orderBy}</span><i></i>` : null}` : null}
     <span>Free express shipping over $200 AUD</span><i></i><span><${ShipCountdown} /></span><i></i>
     <span>Free bac water with every vial</span><i></i><span>Batch-matched certificate with every order</span><i></i></div>`;
   return html`<div class="ticker screen"><div class="tk-track">${row(false)}${row(true)}</div></div>`;
@@ -230,15 +230,15 @@ function SaleHero() {
   // the three deepest deals that have a photo: doorbusters first, then whatever is cut the most
   const off = p => 1 - p.prices[1] / p.reg[1];
   const deals = SHOP_PRODUCTS.filter(p => p.reg && PRODUCT_PHOTOS[p.sku]).slice().sort((a, b) => (b.door ? 1 : 0) - (a.door ? 1 : 0) || off(b) - off(a)).slice(0, 3);
-  const big = SALE_CLAIM > SALE.pct;
+  const big = SALE_CLAIM > SALE_PCT;
   const toDeals = () => { const el = document.getElementById('shop'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   return html`<section class="wrap"><div class=${'bfhero' + (XMAS ? ' xm' : '')}>
     ${XMAS ? html`<span class="xm-lights" aria-hidden="true"></span><span class="xm-snow" aria-hidden="true"></span><span class="xm-snow far" aria-hidden="true"></span>` : null}
     <div class="bfh-copy">
-      <h1><span class="o">${SALE.name.split(' ').map((w, i, a) => html`${w}${i === a.length - 1 ? '.' : html`<br />`}`)}</span><span>${big ? html`Up to<br />${SALE_CLAIM}% off.` : html`${SALE.pct}% off<br />everything.`}</span></h1>
-      <p class="lead">Every product on the list is reduced until ${SALE_ENDS_TEXT}.<span class="more"> Free bac water and a batch certificate in every box.</span></p>
+      <h1><span class="o">${SALE.name.split(' ').map((w, i, a) => html`${w}${i === a.length - 1 ? '.' : html`<br />`}`)}</span><span>${big ? html`Up to<br />${SALE_CLAIM}% off.` : html`${SALE_PCT}% off<br />everything.`}</span></h1>
+      <p class="lead">${SALE_EARLY ? html`${SALE_PCT}% off every product until ${SALE_ENDS_TEXT}. Then ${SALE.pct}% off until ${SALE_FINAL_TEXT}.` : html`Every product on the list is reduced until ${SALE_ENDS_TEXT}.`}<span class="more"> Free bac water and a batch certificate in every box.</span></p>
       <div class="bfh-act"><button type="button" class="btn bfh-cta" onClick=${toDeals}>Shop the deals</button>
-        <div class="bfh-end"><span>Prices go back in</span><${SaleClock} /></div></div>
+        <div class="bfh-end"><span>${SALE_EARLY ? SALE_PCT + '% off ends in' : 'Prices go back in'}</span><${SaleClock} /></div></div>
     </div>
     <div class="bfh-deals">${deals.map((p, i) => html`<a class=${'bfd bfd' + i} href=${'#/p/' + p.sku} aria-label=${p.name + ', was ' + money(p.reg[1]) + ', now ' + money(p.prices[1])}>
       <img src=${PRODUCT_PHOTOS[p.sku]} alt="" />
@@ -297,9 +297,9 @@ function Header({ route, count, total, planCount }) {
   const [stuck, setStuck] = useState(false);
   useEffect(() => { const on = () => setStuck(window.scrollY > 4); on(); window.addEventListener('scroll', on, { passive: true }); return () => window.removeEventListener('scroll', on); }, []);
   return html`<header class=${'top screen' + (stuck ? ' stuck' : '')}>
-    ${SALE_PREVIEW ? html`<div class="bfprev">Preview on this device only. The ${SALE.name} is not live.</div>` : null}
+    ${SALE_PREVIEW ? html`<div class="bfprev">Preview on this device only. The ${SALE.name} is not live.${SALE.early ? ' Showing the ' + SALE_PCT + '% stage.' : ''}</div>` : null}
     ${SELLER ? html`<div class="sendbar"><span><b>Payment link mode.</b> ${WHOLESALE ? 'Wholesale prices.' : 'Retail prices.'}</span><span class="row g12"><a href=${WHOLESALE_SITE ? 'https://stayoptml.vercel.app/?send' : WHOLESALE ? '/?send' : '/wholesale?send'}>${WHOLESALE ? 'Retail' : 'Wholesale'}</a><a href=${WHOLESALE && !WHOLESALE_SITE ? '/wholesale' : '/'}>Exit</a></span></div>` : null}
-    ${SALE_ON && route.page !== 'pay' ? html`<a class="bfbar" href="#/"><span>${XMAS ? '🎄 ' : ''}${SALE.name} prices end in</span><${SaleClock} /></a>` : null}
+    ${SALE_ON && route.page !== 'pay' ? html`<a class="bfbar" href="#/"><span>${XMAS ? '🎄 ' : ''}${SALE.early ? SALE_PCT + '% off ends in' : SALE.name + ' prices end in'}</span><${SaleClock} /></a>` : null}
     <div class="wrap inner">
     <a href="#/" aria-label=${WHOLESALE ? 'optml wholesale price list home' : 'optml price list home'} style="justify-self:start;display:flex;align-items:center;gap:10px;min-height:40px;text-decoration:none">${XMAS ? html`<span class="logo-w"><img class="logo" src="assets/brand/optml-wordmark-dark.svg" alt="optml" style="height:24px" /><img class="xhat" src="assets/xmas/hat.svg" alt="" /></span>` : html`<img class="logo" src="assets/brand/optml-wordmark-dark.svg" alt="optml" style="height:24px" />`}${WHOLESALE ? html`<span class="wtag" aria-hidden="true"><span class="wl">Wholesale price list</span><span class="ws">Wholesale</span></span>` : null}</a>
     <a class=${'btn sm plan' + (count ? '' : ' outline')} href="#/order" aria-label=${count ? 'Your order, ' + count + ' pack' + (count === 1 ? '' : 's') + ', ' + money(total) : 'Your order, empty'}>${count ? html`${money(total)}<span class="count">${count}</span>` : 'Order'}</a>
