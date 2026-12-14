@@ -721,9 +721,28 @@ const Home = {
 // ============================================================
 // SELL (stepped)
 // ============================================================
+// ============================================================
+// SALE — the sale the price list is running (settings.web_sale; keep it the same as SALE in wpda-hub/src/shopdata.js).
+// While it runs, singles, 3-packs and 5-packs in New sale are priced the way the website prices them (rounded down
+// to the dollar). 10-packs are wholesale and never discounted. `off` switches it off for the sale being rung up.
+// ============================================================
+const Sale = {
+  off:false,
+  cfg(){ const s=Store.get('web_sale'); return s&&s.on?s:null; },
+  pct(){ const s=this.cfg(); if(!s) return 0; const now=Date.now(), a=Date.parse(s.starts), z=Date.parse(s.ends); if(!(now>=a&&now<z)) return 0;
+    const e=s.early?Date.parse(s.early.ends):0; const pc=(e&&now<e)?+s.early.pct:+s.pct; return pc>0&&pc<100?pc:0; },
+  price(list,pack){ const pc=this.pct(); return (!list||pack===10||!pc||this.off)?list:Math.floor(list*(1-pc/100)); },
+  until(){ const s=this.cfg(); if(!s) return ''; const e=s.early?Date.parse(s.early.ends):0; const t=new Date((e&&Date.now()<e)?e:Date.parse(s.ends)); const o={timeZone:'Australia/Brisbane'};
+    return t.toLocaleDateString('en-AU',{weekday:'short',...o})+' '+t.toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit',...o}).replace(/\s/g,''); },
+  render(){ const el=$('sale-note'); if(!el) return; const pc=this.pct(), s=this.cfg();
+    el.innerHTML=pc?`<div class="note ${this.off?'':'go'} sale-note"><span><b>${esc(s.name||'Sale')}: ${pc}% off</b> singles, 3-packs and 5-packs until ${this.until()}.${this.off?' Off for this sale: list prices.':''}</span><button class="btn sm" onclick="Sale.toggle()">${this.off?'Use sale prices':'Use list prices'}</button></div>`:''; },
+  // switch between sale and list prices for the sale being rung up; lines typed in by hand or loaded from an order keep their price
+  toggle(){ this.off=!this.off; Sell.cart.forEach(c=>{ if(c.list) c.price=this.price(c.list,c.pack_qty); }); this.render(); Sell.renderCart(); },
+};
+
 const Sell = {
   s:1, cart:[], bac:{bac3:0,bac10:0}, shipMode:'auto', discMode:'none', payment:'Cash', splits:[], fulfilment:'Shipped', isPaid:true, customerId:null, packP:null, packI:null,
-  open(){ Sheet.open('sh-sell'); this.applyShipping(); this.render(); setTimeout(()=>$('sell-q').focus(),200); },
+  open(){ Sheet.open('sh-sell'); this.applyShipping(); this.render(); Sale.render(); setTimeout(()=>$('sell-q').focus(),200); },
   close(){ if(this.cart.length&&!confirm('Discard this sale?')) return; this.reset(); Sheet.close('sh-sell'); },
   applyShipping(){ const sh=Store.get('shipping')||{flat:15,free_over:200}; $('ship-flat').textContent=sh.flat; },
   render(){ this.renderCart(); this.search(); this.recent(); this.foot(); },
@@ -750,14 +769,14 @@ const Sell = {
   },
   openPack(id){
     const p=Store.cache.products.find(x=>x.id===id); this.packP=p; this.packI=null; $('pack-title').innerHTML=`${goalBadge(p.category)}${esc(p.name)}`;
-    const o=[['Single',1,p.sell1],['3 pack',3,p.sell3],['5 pack',5,p.sell5],['10 · wholesale',10,p.sell10]];
-    $('pack-grid').innerHTML=o.map(([l,q,pr],i)=>{ const off=!pr||p.stock<q; const sv=q>1&&p.sell1?Math.round((1-pr/(p.sell1*q))*100):0; return `<button class="pack ${off?'off':''}" id="pk${i}" onclick="Sell.selPack(${i})"><div class="l">${l}</div><div class="p">${pr?'$'+pr:'—'}</div><div class="s">${off?(p.stock<q?'need '+q:'n/a'):(sv>0?'save '+sv+'%':'')}</div></button>`; }).join('');
+    const o=[['Single',1,p.sell1],['3 pack',3,p.sell3],['5 pack',5,p.sell5],['10 · wholesale',10,p.sell10]].map(([l,q,list])=>[l,q,Sale.price(list,q),list]);
+    $('pack-grid').innerHTML=o.map(([l,q,pr,list],i)=>{ const off=!pr||p.stock<q; const sv=q>1&&p.sell1?Math.round((1-list/(p.sell1*q))*100):0; return `<button class="pack ${off?'off':''}" id="pk${i}" onclick="Sell.selPack(${i})"><div class="l">${l}</div><div class="p">${pr?'$'+pr:'—'}</div><div class="s">${off?(p.stock<q?'need '+q:'n/a'):(pr<list?'was $'+list:(sv>0?'save '+sv+'%':''))}</div></button>`; }).join('');
     Sheet.open('dr-pack'); const f=o.findIndex(([,q,pr])=>pr&&p.stock>=q); if(f>=0) this.selPack(f);
   },
   selPack(i){ this.packI=i; [0,1,2,3].forEach(j=>$('pk'+j)&&$('pk'+j).classList.toggle('on',j===i)); },
   addPack(){
-    if(this.packI===null) return; const p=this.packP, q=[1,3,5,10][this.packI], pr=[p.sell1,p.sell3,p.sell5,p.sell10][this.packI];
-    const ex=this.cart.find(c=>c.product_id===p.id&&c.pack_qty===q); if(ex) ex.count++; else this.cart.push({product_id:p.id,name:p.name,sku:p.sku,pack_qty:q,count:1,price:pr,bac_size:p.bac_size||'3ml'});
+    if(this.packI===null) return; const p=this.packP, q=[1,3,5,10][this.packI], list=[p.sell1,p.sell3,p.sell5,p.sell10][this.packI], pr=Sale.price(list,q);
+    const ex=this.cart.find(c=>c.product_id===p.id&&c.pack_qty===q); if(ex) ex.count++; else this.cart.push({product_id:p.id,name:p.name,sku:p.sku,pack_qty:q,count:1,price:pr,list,bac_size:p.bac_size||'3ml'});
     this.autoBac(); Sheet.close('dr-pack'); $('sell-q').value=''; this.search(); this.renderCart(); toast(`Added ${p.name}`);
   },
   addCustom(){
@@ -959,7 +978,7 @@ const Sell = {
     this._saving=false; $('sell-next').disabled=false;
   },
   reset(keepOpen){
-    this.cart=[]; this.bac={bac3:0,bac10:0}; this.splits=[]; this.customerId=null; this.s=1; this.shipOverride=null; this.orderRef=''; this._orderText=''; $('order-paste-wrap').style.display='none'; $('order-paste-box').value=''; $('order-paste-status').textContent='';
+    Sale.off=false; Sale.render(); this.cart=[]; this.bac={bac3:0,bac10:0}; this.splits=[]; this.customerId=null; this.s=1; this.shipOverride=null; this.orderRef=''; this._orderText=''; $('order-paste-wrap').style.display='none'; $('order-paste-box').value=''; $('order-paste-status').textContent='';
     ['bac3','bac10'].forEach(k=>$(k).textContent='0'); $('sell-q').value=''; ['m-name','m-price'].forEach(k=>$(k).value=''); $('m-qty').value='1'; $('sell-results').innerHTML='';
     this.ship('auto'); this.disc('none'); this.pay('Cash'); this.fulfil('Shipped'); this.paidNow(true); this.clearCustomer(); if($('paste-wrap').style.display!=='none') this.togglePaste();
     $$('#sell-steps .st').forEach((e,i)=>e.className='st'+(i===0?' on':'')); [1,2,3].forEach(n=>$('sell-'+n).style.display=n===1?'block':'none'); $('sell-back').style.display='none'; $('sell-next').textContent='Next'; $('sell-next').className='btn ink';

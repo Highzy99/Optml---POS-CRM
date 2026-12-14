@@ -1984,6 +1984,8 @@ const PRODUCT_PHOTOS = {};
 const TOP_SELLERS = ['RE20', 'WO20', 'CJ10', 'KL80', 'MO10', 'TE10'];
 
 // ---- Sale (Christmas special; the same engine ran Black Friday) ----
+// The POS keeps its own copy of the dates and percentages (Supabase settings.web_sale, see migrations/web_sale.sql): it uses
+// them to price New sale and to check web orders. Change both together.
 // on:false  → nobody sees it. Open the site with ?bf=1 to preview it on your own device (?bf=0 to leave the preview).
 // on:true   → everyone sees it from `starts` until `ends`, then prices and the look go back by themselves.
 // pct       → % off every retail price (1, 3 and 5 vials). Wholesale 10-packs and the wholesale site are never discounted.

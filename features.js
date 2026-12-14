@@ -123,7 +123,7 @@ const Radar={
     (s.items||[]).forEach(i=>{ const q=+i.pack_qty||1, n=+i.count||1;
       if(i.product_id){ const p=Store.cache.products.find(x=>x.id===i.product_id); if(!p){ warn.push(i.name+' (no longer listed)'); return; }
         const ix=[1,3,5,10].indexOf(q); const pr=ix>=0?[p.sell1,p.sell3,p.sell5,p.sell10][ix]:null; const ex=Sell.cart.find(c=>c.product_id===p.id&&c.pack_qty===q);
-        if(ex) ex.count+=n; else Sell.cart.push({product_id:p.id,name:p.name,sku:p.sku,pack_qty:q,count:n,price:+pr||+i.price||0,bac_size:p.bac_size||'3ml'});
+        if(ex) ex.count+=n; else Sell.cart.push({product_id:p.id,name:p.name,sku:p.sku,pack_qty:q,count:n,price:(+pr?Sale.price(+pr,q):0)||+i.price||0,list:+pr||undefined,bac_size:p.bac_size||'3ml'});
         if((+p.stock||0)<q*n) warn.push(p.name+(App.courier?' (low stock)':` (${+p.stock||0} in stock)`)); }
       else Sell.cart.push({product_id:null,name:i.name,sku:'',pack_qty:1,count:n,price:+i.price||0,custom:true}); });
     Sell.autoBac(); Sell.renderCart(); if(s.customer_id&&Store.cache.customers.find(c=>c.id===s.customer_id)) Sell.fillCustomer(s.customer_id);

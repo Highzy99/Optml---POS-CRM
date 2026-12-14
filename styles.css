@@ -354,3 +354,8 @@ img.logo{height:24px;width:auto;display:block}
 
 /* courier login: hide stock, costs, reports, settings */
 body.courier .owner-only{display:none!important}
+
+/* sale note in New sale (shows only while the price list's sale is running) */
+.sale-note{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.sale-note span{min-width:0}
+.sale-note .btn{flex:0 0 auto;white-space:nowrap}
