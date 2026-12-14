@@ -893,6 +893,43 @@ footer.foot { margin-top: 56px; }
   .pgrid .pcard.bf .pflag i { display: none; }
   .pgrid .pbuy .pp s { display: none; }
 }
+/* ---------- Christmas dress (html.sale-xmas, set only while a sale with theme:'xmas' is showing) ----------
+   Accents only: the optml white, ink and product colours stay. Pine for the sale panels, berry red for the price flags,
+   holly on the photos, a string of lights and light snow in the hero. Everything here disappears when the sale ends. */
+.sale-xmas { --pine: #0f3d2e; --pine-2: #17543f; --berry: #c62536; --gold: #f6cf6b; }
+.logo-w { position: relative; display: inline-flex; align-items: center; }
+.xhat { position: absolute; left: -7px; top: -9px; width: 19px; height: auto; rotate: -16deg; pointer-events: none; }
+.xmoji { font-size: .78em; letter-spacing: 0; vertical-align: .04em; }
+.sale-xmas .bfbar { background: var(--pine); }
+.sale-xmas .bfbar .bfc { color: var(--gold); }
+.sale-xmas .bfhero { background: radial-gradient(120% 90% at 85% 0%, var(--pine-2), var(--pine) 62%); }
+.sale-xmas .bfhero.xm { padding-top: 46px; }
+.xm-lights { position: absolute; left: 0; right: 0; top: 0; height: 30px; background: url(assets/xmas/garland.svg) repeat-x left top / 168px 30px; z-index: 5; pointer-events: none; }
+.xm-snow { position: absolute; inset: -140px 0 0; z-index: 0; pointer-events: none; opacity: .42; -webkit-mask-image: linear-gradient(180deg, rgba(0,0,0,.3) 0 46%, #000 78%); mask-image: linear-gradient(180deg, rgba(0,0,0,.3) 0 46%, #000 78%);
+  background-image: radial-gradient(circle, #fff 0 1.6px, transparent 2.2px), radial-gradient(circle, #fff 0 1.1px, transparent 1.7px), radial-gradient(circle, #fff 0 2px, transparent 2.6px);
+  background-size: 96px 140px, 62px 140px, 148px 140px; background-position: 14px 20px, 40px 84px, 92px 52px; animation: xmsnow 16s linear infinite; }
+.xm-snow.far { opacity: .22; background-size: 74px 140px, 118px 140px, 52px 140px; background-position: 30px 110px, 6px 36px, 22px 72px; animation-duration: 27s; }
+@keyframes xmsnow { to { transform: translateY(140px); } }
+@media (prefers-reduced-motion: reduce) { .xm-snow { animation: none; } }
+.sale-xmas .bfhero h1 { font-size: clamp(44px, 15vw, 62px); line-height: .9; }
+.sale-xmas .bfd-off { background: var(--berry); color: #fff; }
+.sale-xmas .bfd-tag { background: var(--pine); }
+.sale-xmas .bfd { box-shadow: 0 20px 44px rgba(0,0,0,.38); }
+.sale-xmas .bfd::after, .sale-xmas .pmedia::after, .sale-xmas .pdp-media::after { content: ""; position: absolute; top: 4px; right: 4px; width: 46px; aspect-ratio: 72 / 64; background: url(assets/xmas/holly.svg) center / contain no-repeat; pointer-events: none; z-index: 2; filter: drop-shadow(0 2px 3px rgba(0,0,0,.16)); }
+.sale-xmas .bfd::after { display: none; }
+.sale-xmas .pdp-media::after { top: 12px; right: 12px; width: 76px; }
+.sale-xmas .pflag, .sale-xmas .pcard.bf .pflag { background: var(--berry); color: #fff; }
+.sale-xmas .pbuy .pp b { color: #fff; }
+.sale-xmas .pbuy .pp s { color: rgba(255,255,255,.62); }
+.xm-foot { margin: 0; color: #fff; font-size: 16px; font-weight: 600; }
+@media (min-width: 640px) {
+  .sale-xmas .bfhero.xm { padding-top: 56px; }
+  .xm-snow { -webkit-mask-image: linear-gradient(90deg, rgba(0,0,0,.18) 0 40%, #000 66%); mask-image: linear-gradient(90deg, rgba(0,0,0,.18) 0 40%, #000 66%); }
+  .sale-xmas .bfhero h1 { font-size: clamp(44px, 6.3vw, 84px); }
+  .sale-xmas .pmedia::after { width: 54px; top: 6px; right: 6px; }
+  .xhat { width: 21px; left: -8px; top: -10px; }
+}
+@media (max-width: 380px) { .sale-xmas .pgrid .pmedia::after { width: 38px; } }
 @media (max-width: 380px) { .tsell-track .pbuy .pp s { display: none; } }
 
 /* ---------- Export document ---------- */

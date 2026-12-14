@@ -206,7 +206,7 @@ function parseRoute() {
 
 function Ticker() {
   const row = hidden => html`<div class="tk-row" aria-hidden=${hidden ? 'true' : null}>
-    ${SALE_ON ? html`<span><b>${SALE_HEAD}</b></span><i></i><span>Ends ${SALE_ENDS_TEXT}</span><i></i>` : null}
+    ${SALE_ON ? html`<span><b>${XMAS ? '🎅 ' : ''}${SALE_HEAD}</b></span><i></i><span>Ends ${SALE_ENDS_TEXT}</span><i></i>${SALE.orderBy ? html`<span>${XMAS ? '🎁 ' : ''}${SALE.orderBy}</span><i></i>` : null}` : null}
     <span>Free express shipping over $200 AUD</span><i></i><span><${ShipCountdown} /></span><i></i>
     <span>Free bac water with every vial</span><i></i><span>Batch-matched certificate with every order</span><i></i></div>`;
   return html`<div class="ticker screen"><div class="tk-track">${row(false)}${row(true)}</div></div>`;
@@ -232,7 +232,8 @@ function SaleHero() {
   const deals = SHOP_PRODUCTS.filter(p => p.reg && PRODUCT_PHOTOS[p.sku]).slice().sort((a, b) => (b.door ? 1 : 0) - (a.door ? 1 : 0) || off(b) - off(a)).slice(0, 3);
   const big = SALE_CLAIM > SALE.pct;
   const toDeals = () => { const el = document.getElementById('shop'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
-  return html`<section class="wrap"><div class="bfhero">
+  return html`<section class="wrap"><div class=${'bfhero' + (XMAS ? ' xm' : '')}>
+    ${XMAS ? html`<span class="xm-lights" aria-hidden="true"></span><span class="xm-snow" aria-hidden="true"></span><span class="xm-snow far" aria-hidden="true"></span>` : null}
     <div class="bfh-copy">
       <h1><span class="o">${SALE.name.split(' ').map((w, i, a) => html`${w}${i === a.length - 1 ? '.' : html`<br />`}`)}</span><span>${big ? html`Up to<br />${SALE_CLAIM}% off.` : html`${SALE.pct}% off<br />everything.`}</span></h1>
       <p class="lead">Every product on the list is reduced until ${SALE_ENDS_TEXT}.<span class="more"> Free bac water and a batch certificate in every box.</span></p>
@@ -241,7 +242,7 @@ function SaleHero() {
     </div>
     <div class="bfh-deals">${deals.map((p, i) => html`<a class=${'bfd bfd' + i} href=${'#/p/' + p.sku} aria-label=${p.name + ', was ' + money(p.reg[1]) + ', now ' + money(p.prices[1])}>
       <img src=${PRODUCT_PHOTOS[p.sku]} alt="" />
-      <i class="bfd-off">−${Math.round(off(p) * 100)}%</i>
+      <i class="bfd-off">−${Math.floor(off(p) * 100 + 1e-9)}%</i>
       <span class="bfd-tag"><s>${money(p.reg[1])}</s><${PriceDrop} from=${p.reg[1]} to=${p.prices[1]} /></span></a>`)}</div>
   </div>
   <ul class="sh-feats bfh-feats">
@@ -296,11 +297,11 @@ function Header({ route, count, total, planCount }) {
   const [stuck, setStuck] = useState(false);
   useEffect(() => { const on = () => setStuck(window.scrollY > 4); on(); window.addEventListener('scroll', on, { passive: true }); return () => window.removeEventListener('scroll', on); }, []);
   return html`<header class=${'top screen' + (stuck ? ' stuck' : '')}>
-    ${SALE_PREVIEW ? html`<div class="bfprev">Preview. ${SALE.name} is not live and these prices are placeholders.</div>` : null}
+    ${SALE_PREVIEW ? html`<div class="bfprev">Preview on this device only. The ${SALE.name} is not live.</div>` : null}
     ${SELLER ? html`<div class="sendbar"><span><b>Payment link mode.</b> ${WHOLESALE ? 'Wholesale prices.' : 'Retail prices.'}</span><span class="row g12"><a href=${WHOLESALE_SITE ? 'https://stayoptml.vercel.app/?send' : WHOLESALE ? '/?send' : '/wholesale?send'}>${WHOLESALE ? 'Retail' : 'Wholesale'}</a><a href=${WHOLESALE && !WHOLESALE_SITE ? '/wholesale' : '/'}>Exit</a></span></div>` : null}
-    ${SALE_ON && route.page !== 'pay' ? html`<a class="bfbar" href="#/"><span>${SALE.name} prices end in</span><${SaleClock} /></a>` : null}
+    ${SALE_ON && route.page !== 'pay' ? html`<a class="bfbar" href="#/"><span>${XMAS ? '🎄 ' : ''}${SALE.name} prices end in</span><${SaleClock} /></a>` : null}
     <div class="wrap inner">
-    <a href="#/" aria-label=${WHOLESALE ? 'optml wholesale price list home' : 'optml price list home'} style="justify-self:start;display:flex;align-items:center;gap:10px;min-height:40px;text-decoration:none"><img class="logo" src="assets/brand/optml-wordmark-dark.svg" alt="optml" style="height:24px" />${WHOLESALE ? html`<span class="wtag" aria-hidden="true"><span class="wl">Wholesale price list</span><span class="ws">Wholesale</span></span>` : null}</a>
+    <a href="#/" aria-label=${WHOLESALE ? 'optml wholesale price list home' : 'optml price list home'} style="justify-self:start;display:flex;align-items:center;gap:10px;min-height:40px;text-decoration:none">${XMAS ? html`<span class="logo-w"><img class="logo" src="assets/brand/optml-wordmark-dark.svg" alt="optml" style="height:24px" /><img class="xhat" src="assets/xmas/hat.svg" alt="" /></span>` : html`<img class="logo" src="assets/brand/optml-wordmark-dark.svg" alt="optml" style="height:24px" />`}${WHOLESALE ? html`<span class="wtag" aria-hidden="true"><span class="wl">Wholesale price list</span><span class="ws">Wholesale</span></span>` : null}</a>
     <a class=${'btn sm plan' + (count ? '' : ' outline')} href="#/order" aria-label=${count ? 'Your order, ' + count + ' pack' + (count === 1 ? '' : 's') + ', ' + money(total) : 'Your order, empty'}>${count ? html`${money(total)}<span class="count">${count}</span>` : 'Order'}</a>
     <nav aria-label="Pages" class="desk"><a href="#/" aria-current=${cur('shop')}>Price list</a><a href="#/guide" aria-current=${cur('guide')}>How to use</a><a href="#/plan" aria-current=${cur('plan') || cur('protocols')}>My plan${planCount ? html`<i class="navdot">${planCount}</i>` : null}</a><a href="#/coa" aria-current=${cur('coa')}>Certificates</a><a href="#/build" aria-current=${cur('build')}>Build a protocol</a></nav>
   </div></header>`;
@@ -376,6 +377,7 @@ function Footer({ openInstall }) {
     <div class="stack g12"><img src="assets/brand/optml-wordmark-dark.svg" alt="optml" style="height:22px;width:auto;align-self:flex-start;filter:invert(1)" /><p>Research-grade peptides with free bac water and a batch-matched certificate. Guides by the World Peptide Dosage Association.</p></div>
     <div class="stack g8"><div class="lbl" style="color:rgba(255,255,255,.6)">Contact</div><a href=${'https://wa.me/' + WA_NUMBER} target="_blank" rel="noopener">WhatsApp</a><a href=${'mailto:' + CONTACT}>${CONTACT}</a></div>
     <div class="stack g8"><div class="lbl" style="color:rgba(255,255,255,.6)">Pages</div><a href="#/">Price list</a><a href="#/guide">How to use</a><a href="#/protocols">All protocols</a><a href="#/coa">Certificates</a><a href="#/build">Build a protocol</a></div>
+    ${XMAS ? html`<p class="xm-foot" style="grid-column:1/-1">Merry Christmas from all of us at optml 🎄</p>` : null}
     <p class="tiny" style="grid-column:1/-1;border-top:1px solid rgba(255,255,255,.14);padding-top:18px;color:rgba(255,255,255,.6)">Supplied for laboratory research use. ${DISCLAIMER}</p>
   </div></footer>`;
 }

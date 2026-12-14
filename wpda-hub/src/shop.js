@@ -23,11 +23,13 @@ if (SALE_ON) SHOP_PRODUCTS.forEach(p => {
   const reg = Object.assign({}, p.prices), next = {}, door = SALE.door[p.sku];
   Object.keys(reg).forEach(k => { const n = +k;
     if (n === 10) { next[n] = reg[n]; return; }
-    const cut = Math.round(reg[n] * (1 - SALE.pct / 100)); next[n] = door ? Math.min(cut, door * n) : cut;
+    const cut = Math.floor(reg[n] * (1 - SALE.pct / 100)); next[n] = door ? Math.min(cut, door * n) : cut;   // rounds down, so the saving is never less than promised
     SALE_MAX = Math.max(SALE_MAX, 1 - next[n] / reg[n]); });
   p.reg = reg; p.was = reg; p.prices = next; p.door = !!door;
 });
-const SALE_CLAIM = SALE_ON ? Math.min(SALE.claim, Math.round(SALE_MAX * 100)) : 0;
+const XMAS = SALE_ON && SALE.theme === 'xmas';
+if (SALE_ON && SALE.theme) document.documentElement.classList.add('sale-' + SALE.theme);   // the festive look lives and dies with the sale
+const SALE_CLAIM = SALE_ON ? Math.min(SALE.claim, Math.floor(SALE_MAX * 100 + 1e-9)) : 0;
 const SALE_HEAD = SALE_ON ? SALE.name + '. ' + (SALE_CLAIM > SALE.pct ? 'Up to ' + SALE_CLAIM + '% off.' : SALE.pct + '% off everything.') : '';
 const SALE_ENDS_TEXT = (() => { const d = new Date(SALE_ENDS); const o = { timeZone: 'Australia/Brisbane' };
   return d.toLocaleDateString('en-AU', Object.assign({ weekday: 'long', day: 'numeric', month: 'long' }, o)) + ', ' + d.toLocaleTimeString('en-AU', Object.assign({ hour: 'numeric', minute: '2-digit' }, o)).replace(/\s/g, '') + ' AEST'; })();
@@ -228,7 +230,7 @@ function tierInfo(p, n, qty) {
   const onSale = wasN > p.prices[n];
   return { n, qty, price: money(p.prices[n]), was: onSale ? money(wasN) : '', label: n + ' ' + unitWord(p.sku, n),
     each: n > 1 ? money(Math.round(p.prices[n] / n)) + ' each' : '', saveAmt: SALE_ON && onSale ? 'Save ' + money(wasN - p.prices[n]) : saveAmt > 0 ? 'Save ' + money(saveAmt) : '',
-    badge: onSale ? '−' + Math.round((1 - p.prices[n] / wasN) * 100) + '%' : (save >= 5 ? 'Save ' + save + '%' : '') };
+    badge: onSale ? '−' + (SALE_ON ? Math.floor((1 - p.prices[n] / wasN) * 100 + 1e-9) : Math.round((1 - p.prices[n] / wasN) * 100)) + '%' : (save >= 5 ? 'Save ' + save + '%' : '') };
 }
 
 function ShipCountdown() {
@@ -387,7 +389,7 @@ function TopSellers({ groups, current, pick, sh, onOpen, bump, onPick, title = '
   const items = skus.map(sku => { const g = groups.find(x => x.items.some(i => i.p.sku === sku)); return g ? { g, top: g.items.find(i => i.p.sku === sku) } : null; }).filter(Boolean);
   if (!items.length) return null;
   return html`<section class="tsell" aria-labelledby=${id}>
-    <div class="tsell-head"><h2 id=${id}>${title}</h2>
+    <div class="tsell-head"><h2 id=${id}>${title}${XMAS ? html` <span class="xmoji" aria-hidden="true">${id === 'h-top' ? '🎅' : '🎁'}</span>` : null}</h2>
       <div class="tsell-nav"><button type="button" aria-label=${'Previous ' + title.toLowerCase()} disabled=${edge.start} onClick=${() => step(-1)}><${Icon} name="back" size=${18} /></button><button type="button" aria-label=${'More ' + title.toLowerCase()} disabled=${edge.end} onClick=${() => step(1)}><${Icon} name="arrow" size=${18} /></button></div></div>
     <div class="tsell-track" ref=${ref} onScroll=${sync}>
       ${items.map(x => { const cur = pick[x.g.key] ? current(x.g) : x.top;
@@ -412,7 +414,7 @@ function ShopSection({ sh, setSh, bump, o }) {
   return html`<section id="shop" aria-labelledby="h-shop"><div class="wrap">
     ${browsing && SALE_DOORS.length ? html`<${TopSellers} groups=${allGroups} current=${current} pick=${pick} sh=${sh} onOpen=${open} title=${SALE.name + ' doorbusters'} skus=${SALE_DOORS} id="h-door" />` : null}
     ${browsing ? html`<${TopSellers} groups=${allGroups} current=${current} pick=${pick} sh=${sh} onOpen=${open} bump=${bump} onPick=${setPick} />` : null}
-    <h2 id="h-shop" class=${browsing ? 'allhead' : 'sr'}>${WHOLESALE ? 'Wholesale price list' : 'All products'}</h2>
+    <h2 id="h-shop" class=${browsing ? 'allhead' : 'sr'}>${WHOLESALE ? 'Wholesale price list' : 'All products'}${XMAS ? html` <span class="xmoji" aria-hidden="true">🎄</span>` : null}</h2>
     <div class="finder">
       <label class="field"><span class="sr">Search the price list</span><input class="input" type="search" placeholder="Search — reta, bpc, ghk…" value=${sh.q} onInput=${e => setSh({ q: e.target.value })} /></label>
       <div class="sticky-filters">
@@ -631,7 +633,7 @@ function CheckoutPage({ sh, setSh, o, onSent }) {
         ${o.nz ? html`<div class="seg" role="group" aria-label="NZ shipping"><button type="button" aria-pressed=${String(!o.nzExp)} onClick=${() => setSh({ nzShip: 'standard' })}>Standard · $20</button><button type="button" aria-pressed=${String(o.nzExp)} onClick=${() => setSh({ nzShip: 'express' })}>Express · $25</button></div>` : null}
         <label class="field"><span>Delivery notes (optional)</span><textarea class="textarea" value=${sh.notes} onInput=${field('notes')}></textarea></label>
       </section>
-      ${SALE_PREVIEW ? html`<div class="warn">Preview only: these ${SALE.name} prices aren't final, so orders are switched off here. Open the site with ?bf=0 to leave the preview.</div>` : null}
+      ${SALE_PREVIEW ? html`<div class="warn">Preview only: the ${SALE.name} isn't live, so orders are switched off here. Open the site with ?bf=0 to leave the preview.</div>` : null}
       ${tried && !o.detailsOk ? html`<div class="oerr" role="alert">Still needed: ${o.missing.join(', ')}</div>` : null}
       ${sh.placeError ? html`<div class="warn" role="alert">${sh.placeError}</div>` : null}
       <p class="oassure">Next you'll see our PayID details. Nothing is charged on this site. Your details are saved as you fill them in, so we can help finish your order if you get stuck.</p>

@@ -907,6 +907,43 @@ footer.foot { margin-top: 56px; }
   .pgrid .pcard.bf .pflag i { display: none; }
   .pgrid .pbuy .pp s { display: none; }
 }
+/* ---------- Christmas dress (html.sale-xmas, set only while a sale with theme:'xmas' is showing) ----------
+   Accents only: the optml white, ink and product colours stay. Pine for the sale panels, berry red for the price flags,
+   holly on the photos, a string of lights and light snow in the hero. Everything here disappears when the sale ends. */
+.sale-xmas { --pine: #0f3d2e; --pine-2: #17543f; --berry: #c62536; --gold: #f6cf6b; }
+.logo-w { position: relative; display: inline-flex; align-items: center; }
+.xhat { position: absolute; left: -7px; top: -9px; width: 19px; height: auto; rotate: -16deg; pointer-events: none; }
+.xmoji { font-size: .78em; letter-spacing: 0; vertical-align: .04em; }
+.sale-xmas .bfbar { background: var(--pine); }
+.sale-xmas .bfbar .bfc { color: var(--gold); }
+.sale-xmas .bfhero { background: radial-gradient(120% 90% at 85% 0%, var(--pine-2), var(--pine) 62%); }
+.sale-xmas .bfhero.xm { padding-top: 46px; }
+.xm-lights { position: absolute; left: 0; right: 0; top: 0; height: 30px; background: url(assets/xmas/garland.svg) repeat-x left top / 168px 30px; z-index: 5; pointer-events: none; }
+.xm-snow { position: absolute; inset: -140px 0 0; z-index: 0; pointer-events: none; opacity: .42; -webkit-mask-image: linear-gradient(180deg, rgba(0,0,0,.3) 0 46%, #000 78%); mask-image: linear-gradient(180deg, rgba(0,0,0,.3) 0 46%, #000 78%);
+  background-image: radial-gradient(circle, #fff 0 1.6px, transparent 2.2px), radial-gradient(circle, #fff 0 1.1px, transparent 1.7px), radial-gradient(circle, #fff 0 2px, transparent 2.6px);
+  background-size: 96px 140px, 62px 140px, 148px 140px; background-position: 14px 20px, 40px 84px, 92px 52px; animation: xmsnow 16s linear infinite; }
+.xm-snow.far { opacity: .22; background-size: 74px 140px, 118px 140px, 52px 140px; background-position: 30px 110px, 6px 36px, 22px 72px; animation-duration: 27s; }
+@keyframes xmsnow { to { transform: translateY(140px); } }
+@media (prefers-reduced-motion: reduce) { .xm-snow { animation: none; } }
+.sale-xmas .bfhero h1 { font-size: clamp(44px, 15vw, 62px); line-height: .9; }
+.sale-xmas .bfd-off { background: var(--berry); color: #fff; }
+.sale-xmas .bfd-tag { background: var(--pine); }
+.sale-xmas .bfd { box-shadow: 0 20px 44px rgba(0,0,0,.38); }
+.sale-xmas .bfd::after, .sale-xmas .pmedia::after, .sale-xmas .pdp-media::after { content: ""; position: absolute; top: 4px; right: 4px; width: 46px; aspect-ratio: 72 / 64; background: url(assets/xmas/holly.svg) center / contain no-repeat; pointer-events: none; z-index: 2; filter: drop-shadow(0 2px 3px rgba(0,0,0,.16)); }
+.sale-xmas .bfd::after { display: none; }
+.sale-xmas .pdp-media::after { top: 12px; right: 12px; width: 76px; }
+.sale-xmas .pflag, .sale-xmas .pcard.bf .pflag { background: var(--berry); color: #fff; }
+.sale-xmas .pbuy .pp b { color: #fff; }
+.sale-xmas .pbuy .pp s { color: rgba(255,255,255,.62); }
+.xm-foot { margin: 0; color: #fff; font-size: 16px; font-weight: 600; }
+@media (min-width: 640px) {
+  .sale-xmas .bfhero.xm { padding-top: 56px; }
+  .xm-snow { -webkit-mask-image: linear-gradient(90deg, rgba(0,0,0,.18) 0 40%, #000 66%); mask-image: linear-gradient(90deg, rgba(0,0,0,.18) 0 40%, #000 66%); }
+  .sale-xmas .bfhero h1 { font-size: clamp(44px, 6.3vw, 84px); }
+  .sale-xmas .pmedia::after { width: 54px; top: 6px; right: 6px; }
+  .xhat { width: 21px; left: -8px; top: -10px; }
+}
+@media (max-width: 380px) { .sale-xmas .pgrid .pmedia::after { width: 38px; } }
 @media (max-width: 380px) { .tsell-track .pbuy .pp s { display: none; } }
 
 /* ---------- Export document ---------- */
@@ -1947,15 +1984,16 @@ const PRODUCT_PHOTOS = {};
 // Top sellers carousel, best first. From POS sales 25 Oct to 23 Nov 2026 (vials sold and number of orders). Edit this list to change the carousel.
 const TOP_SELLERS = ['RE20', 'WO20', 'CJ10', 'KL80', 'MO10', 'TE10'];
 
-// ---- Sale (Black Friday) ----
+// ---- Sale (Christmas special; the same engine ran Black Friday) ----
 // on:false  → nobody sees it. Open the site with ?bf=1 to preview it on your own device (?bf=0 to leave the preview).
-// on:true   → everyone sees it from `starts` until `ends`, then prices go back by themselves.
-// pct       → % off every retail price (1, 3 and 5 vials). Wholesale 10-packs are never discounted.
-// door      → doorbusters: sku → sale price for ONE vial (packs are that price × vials).
+// on:true   → everyone sees it from `starts` until `ends`, then prices and the look go back by themselves.
+// pct       → % off every retail price (1, 3 and 5 vials). Wholesale 10-packs and the wholesale site are never discounted.
+// door      → doorbusters: sku → sale price for ONE vial (packs are that price × vials). Empty = none.
 // claim     → the biggest "up to X% off" the headline may say. It is capped at the real biggest saving, so it can't overclaim.
-// PLACEHOLDER PRICING: pct and door are stand-ins for the design preview until the real deal is chosen.
-const SALE = { on: false, name: 'Black Friday', starts: '2026-11-27T00:00:00+10:00', ends: '2026-11-30T23:59:59+10:00',
-  pct: 40, door: { ME10: 23, GH10: 17, GH50: 17 }, claim: 70 };
+// theme     → 'xmas' dresses the site for Christmas while the sale shows (festive bar, hero, holly on the photos). '' = plain sale look.
+// orderBy   → optional line in the ticker, e.g. 'Order by Mon 21 Dec for delivery before Christmas'. '' = not shown.
+const SALE = { on: false, name: 'Christmas special', theme: 'xmas', starts: '2026-12-15T00:00:00+10:00', ends: '2026-12-26T23:59:59+10:00',
+  pct: 50, door: {}, claim: 50, orderBy: 'Last orders for pre-Christmas delivery: 2pm Tue 22 Dec' };
 
 // ================= Shop: price list, order, certificates =================
 
@@ -1982,11 +2020,13 @@ if (SALE_ON) SHOP_PRODUCTS.forEach(p => {
   const reg = Object.assign({}, p.prices), next = {}, door = SALE.door[p.sku];
   Object.keys(reg).forEach(k => { const n = +k;
     if (n === 10) { next[n] = reg[n]; return; }
-    const cut = Math.round(reg[n] * (1 - SALE.pct / 100)); next[n] = door ? Math.min(cut, door * n) : cut;
+    const cut = Math.floor(reg[n] * (1 - SALE.pct / 100)); next[n] = door ? Math.min(cut, door * n) : cut;   // rounds down, so the saving is never less than promised
     SALE_MAX = Math.max(SALE_MAX, 1 - next[n] / reg[n]); });
   p.reg = reg; p.was = reg; p.prices = next; p.door = !!door;
 });
-const SALE_CLAIM = SALE_ON ? Math.min(SALE.claim, Math.round(SALE_MAX * 100)) : 0;
+const XMAS = SALE_ON && SALE.theme === 'xmas';
+if (SALE_ON && SALE.theme) document.documentElement.classList.add('sale-' + SALE.theme);   // the festive look lives and dies with the sale
+const SALE_CLAIM = SALE_ON ? Math.min(SALE.claim, Math.floor(SALE_MAX * 100 + 1e-9)) : 0;
 const SALE_HEAD = SALE_ON ? SALE.name + '. ' + (SALE_CLAIM > SALE.pct ? 'Up to ' + SALE_CLAIM + '% off.' : SALE.pct + '% off everything.') : '';
 const SALE_ENDS_TEXT = (() => { const d = new Date(SALE_ENDS); const o = { timeZone: 'Australia/Brisbane' };
   return d.toLocaleDateString('en-AU', Object.assign({ weekday: 'long', day: 'numeric', month: 'long' }, o)) + ', ' + d.toLocaleTimeString('en-AU', Object.assign({ hour: 'numeric', minute: '2-digit' }, o)).replace(/\s/g, '') + ' AEST'; })();
@@ -2187,7 +2227,7 @@ function tierInfo(p, n, qty) {
   const onSale = wasN > p.prices[n];
   return { n, qty, price: money(p.prices[n]), was: onSale ? money(wasN) : '', label: n + ' ' + unitWord(p.sku, n),
     each: n > 1 ? money(Math.round(p.prices[n] / n)) + ' each' : '', saveAmt: SALE_ON && onSale ? 'Save ' + money(wasN - p.prices[n]) : saveAmt > 0 ? 'Save ' + money(saveAmt) : '',
-    badge: onSale ? '−' + Math.round((1 - p.prices[n] / wasN) * 100) + '%' : (save >= 5 ? 'Save ' + save + '%' : '') };
+    badge: onSale ? '−' + (SALE_ON ? Math.floor((1 - p.prices[n] / wasN) * 100 + 1e-9) : Math.round((1 - p.prices[n] / wasN) * 100)) + '%' : (save >= 5 ? 'Save ' + save + '%' : '') };
 }
 
 function ShipCountdown() {
@@ -2346,7 +2386,7 @@ function TopSellers({ groups, current, pick, sh, onOpen, bump, onPick, title = '
   const items = skus.map(sku => { const g = groups.find(x => x.items.some(i => i.p.sku === sku)); return g ? { g, top: g.items.find(i => i.p.sku === sku) } : null; }).filter(Boolean);
   if (!items.length) return null;
   return html`<section class="tsell" aria-labelledby=${id}>
-    <div class="tsell-head"><h2 id=${id}>${title}</h2>
+    <div class="tsell-head"><h2 id=${id}>${title}${XMAS ? html` <span class="xmoji" aria-hidden="true">${id === 'h-top' ? '🎅' : '🎁'}</span>` : null}</h2>
       <div class="tsell-nav"><button type="button" aria-label=${'Previous ' + title.toLowerCase()} disabled=${edge.start} onClick=${() => step(-1)}><${Icon} name="back" size=${18} /></button><button type="button" aria-label=${'More ' + title.toLowerCase()} disabled=${edge.end} onClick=${() => step(1)}><${Icon} name="arrow" size=${18} /></button></div></div>
     <div class="tsell-track" ref=${ref} onScroll=${sync}>
       ${items.map(x => { const cur = pick[x.g.key] ? current(x.g) : x.top;
@@ -2371,7 +2411,7 @@ function ShopSection({ sh, setSh, bump, o }) {
   return html`<section id="shop" aria-labelledby="h-shop"><div class="wrap">
     ${browsing && SALE_DOORS.length ? html`<${TopSellers} groups=${allGroups} current=${current} pick=${pick} sh=${sh} onOpen=${open} title=${SALE.name + ' doorbusters'} skus=${SALE_DOORS} id="h-door" />` : null}
     ${browsing ? html`<${TopSellers} groups=${allGroups} current=${current} pick=${pick} sh=${sh} onOpen=${open} bump=${bump} onPick=${setPick} />` : null}
-    <h2 id="h-shop" class=${browsing ? 'allhead' : 'sr'}>${WHOLESALE ? 'Wholesale price list' : 'All products'}</h2>
+    <h2 id="h-shop" class=${browsing ? 'allhead' : 'sr'}>${WHOLESALE ? 'Wholesale price list' : 'All products'}${XMAS ? html` <span class="xmoji" aria-hidden="true">🎄</span>` : null}</h2>
     <div class="finder">
       <label class="field"><span class="sr">Search the price list</span><input class="input" type="search" placeholder="Search — reta, bpc, ghk…" value=${sh.q} onInput=${e => setSh({ q: e.target.value })} /></label>
       <div class="sticky-filters">
@@ -2590,7 +2630,7 @@ function CheckoutPage({ sh, setSh, o, onSent }) {
         ${o.nz ? html`<div class="seg" role="group" aria-label="NZ shipping"><button type="button" aria-pressed=${String(!o.nzExp)} onClick=${() => setSh({ nzShip: 'standard' })}>Standard · $20</button><button type="button" aria-pressed=${String(o.nzExp)} onClick=${() => setSh({ nzShip: 'express' })}>Express · $25</button></div>` : null}
         <label class="field"><span>Delivery notes (optional)</span><textarea class="textarea" value=${sh.notes} onInput=${field('notes')}></textarea></label>
       </section>
-      ${SALE_PREVIEW ? html`<div class="warn">Preview only: these ${SALE.name} prices aren't final, so orders are switched off here. Open the site with ?bf=0 to leave the preview.</div>` : null}
+      ${SALE_PREVIEW ? html`<div class="warn">Preview only: the ${SALE.name} isn't live, so orders are switched off here. Open the site with ?bf=0 to leave the preview.</div>` : null}
       ${tried && !o.detailsOk ? html`<div class="oerr" role="alert">Still needed: ${o.missing.join(', ')}</div>` : null}
       ${sh.placeError ? html`<div class="warn" role="alert">${sh.placeError}</div>` : null}
       <p class="oassure">Next you'll see our PayID details. Nothing is charged on this site. Your details are saved as you fill them in, so we can help finish your order if you get stuck.</p>
@@ -3023,7 +3063,7 @@ function ProductPage({ sku, st, set, sh, bump, o, tab, setTab, flash, exportPdf 
     <div class="pdp">
       <div class=${'pdp-media s-' + sp.goal}>
         ${photo ? html`<img class="pdp-photo" src=${photo} alt=${sp.name + (it && it.oral ? ' bottle' : ' vial')} width="640" height="640" fetchpriority="high" />` : html`<img class="pglyph" src=${GOAL_ICONS[sp.goal]} alt="" />`}
-        ${SALE_ON && sp.reg ? html`<span class="pflag">${SALE.name} −${Math.round((1 - sp.prices[1] / sp.reg[1]) * 100)}%</span>` : null}
+        ${SALE_ON && sp.reg ? html`<span class="pflag">${SALE.name} −${Math.floor((1 - sp.prices[1] / sp.reg[1]) * 100 + 1e-9)}%</span>` : null}
       </div>
       <div class="pdp-info">
         <div class="pdp-head">
@@ -4389,7 +4429,7 @@ function parseRoute() {
 
 function Ticker() {
   const row = hidden => html`<div class="tk-row" aria-hidden=${hidden ? 'true' : null}>
-    ${SALE_ON ? html`<span><b>${SALE_HEAD}</b></span><i></i><span>Ends ${SALE_ENDS_TEXT}</span><i></i>` : null}
+    ${SALE_ON ? html`<span><b>${XMAS ? '🎅 ' : ''}${SALE_HEAD}</b></span><i></i><span>Ends ${SALE_ENDS_TEXT}</span><i></i>${SALE.orderBy ? html`<span>${XMAS ? '🎁 ' : ''}${SALE.orderBy}</span><i></i>` : null}` : null}
     <span>Free express shipping over $200 AUD</span><i></i><span><${ShipCountdown} /></span><i></i>
     <span>Free bac water with every vial</span><i></i><span>Batch-matched certificate with every order</span><i></i></div>`;
   return html`<div class="ticker screen"><div class="tk-track">${row(false)}${row(true)}</div></div>`;
@@ -4415,7 +4455,8 @@ function SaleHero() {
   const deals = SHOP_PRODUCTS.filter(p => p.reg && PRODUCT_PHOTOS[p.sku]).slice().sort((a, b) => (b.door ? 1 : 0) - (a.door ? 1 : 0) || off(b) - off(a)).slice(0, 3);
   const big = SALE_CLAIM > SALE.pct;
   const toDeals = () => { const el = document.getElementById('shop'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
-  return html`<section class="wrap"><div class="bfhero">
+  return html`<section class="wrap"><div class=${'bfhero' + (XMAS ? ' xm' : '')}>
+    ${XMAS ? html`<span class="xm-lights" aria-hidden="true"></span><span class="xm-snow" aria-hidden="true"></span><span class="xm-snow far" aria-hidden="true"></span>` : null}
     <div class="bfh-copy">
       <h1><span class="o">${SALE.name.split(' ').map((w, i, a) => html`${w}${i === a.length - 1 ? '.' : html`<br />`}`)}</span><span>${big ? html`Up to<br />${SALE_CLAIM}% off.` : html`${SALE.pct}% off<br />everything.`}</span></h1>
       <p class="lead">Every product on the list is reduced until ${SALE_ENDS_TEXT}.<span class="more"> Free bac water and a batch certificate in every box.</span></p>
@@ -4424,7 +4465,7 @@ function SaleHero() {
     </div>
     <div class="bfh-deals">${deals.map((p, i) => html`<a class=${'bfd bfd' + i} href=${'#/p/' + p.sku} aria-label=${p.name + ', was ' + money(p.reg[1]) + ', now ' + money(p.prices[1])}>
       <img src=${PRODUCT_PHOTOS[p.sku]} alt="" />
-      <i class="bfd-off">−${Math.round(off(p) * 100)}%</i>
+      <i class="bfd-off">−${Math.floor(off(p) * 100 + 1e-9)}%</i>
       <span class="bfd-tag"><s>${money(p.reg[1])}</s><${PriceDrop} from=${p.reg[1]} to=${p.prices[1]} /></span></a>`)}</div>
   </div>
   <ul class="sh-feats bfh-feats">
@@ -4479,11 +4520,11 @@ function Header({ route, count, total, planCount }) {
   const [stuck, setStuck] = useState(false);
   useEffect(() => { const on = () => setStuck(window.scrollY > 4); on(); window.addEventListener('scroll', on, { passive: true }); return () => window.removeEventListener('scroll', on); }, []);
   return html`<header class=${'top screen' + (stuck ? ' stuck' : '')}>
-    ${SALE_PREVIEW ? html`<div class="bfprev">Preview. ${SALE.name} is not live and these prices are placeholders.</div>` : null}
+    ${SALE_PREVIEW ? html`<div class="bfprev">Preview on this device only. The ${SALE.name} is not live.</div>` : null}
     ${SELLER ? html`<div class="sendbar"><span><b>Payment link mode.</b> ${WHOLESALE ? 'Wholesale prices.' : 'Retail prices.'}</span><span class="row g12"><a href=${WHOLESALE_SITE ? 'https://stayoptml.vercel.app/?send' : WHOLESALE ? '/?send' : '/wholesale?send'}>${WHOLESALE ? 'Retail' : 'Wholesale'}</a><a href=${WHOLESALE && !WHOLESALE_SITE ? '/wholesale' : '/'}>Exit</a></span></div>` : null}
-    ${SALE_ON && route.page !== 'pay' ? html`<a class="bfbar" href="#/"><span>${SALE.name} prices end in</span><${SaleClock} /></a>` : null}
+    ${SALE_ON && route.page !== 'pay' ? html`<a class="bfbar" href="#/"><span>${XMAS ? '🎄 ' : ''}${SALE.name} prices end in</span><${SaleClock} /></a>` : null}
     <div class="wrap inner">
-    <a href="#/" aria-label=${WHOLESALE ? 'optml wholesale price list home' : 'optml price list home'} style="justify-self:start;display:flex;align-items:center;gap:10px;min-height:40px;text-decoration:none"><img class="logo" src="assets/brand/optml-wordmark-dark.svg" alt="optml" style="height:24px" />${WHOLESALE ? html`<span class="wtag" aria-hidden="true"><span class="wl">Wholesale price list</span><span class="ws">Wholesale</span></span>` : null}</a>
+    <a href="#/" aria-label=${WHOLESALE ? 'optml wholesale price list home' : 'optml price list home'} style="justify-self:start;display:flex;align-items:center;gap:10px;min-height:40px;text-decoration:none">${XMAS ? html`<span class="logo-w"><img class="logo" src="assets/brand/optml-wordmark-dark.svg" alt="optml" style="height:24px" /><img class="xhat" src="assets/xmas/hat.svg" alt="" /></span>` : html`<img class="logo" src="assets/brand/optml-wordmark-dark.svg" alt="optml" style="height:24px" />`}${WHOLESALE ? html`<span class="wtag" aria-hidden="true"><span class="wl">Wholesale price list</span><span class="ws">Wholesale</span></span>` : null}</a>
     <a class=${'btn sm plan' + (count ? '' : ' outline')} href="#/order" aria-label=${count ? 'Your order, ' + count + ' pack' + (count === 1 ? '' : 's') + ', ' + money(total) : 'Your order, empty'}>${count ? html`${money(total)}<span class="count">${count}</span>` : 'Order'}</a>
     <nav aria-label="Pages" class="desk"><a href="#/" aria-current=${cur('shop')}>Price list</a><a href="#/guide" aria-current=${cur('guide')}>How to use</a><a href="#/plan" aria-current=${cur('plan') || cur('protocols')}>My plan${planCount ? html`<i class="navdot">${planCount}</i>` : null}</a><a href="#/coa" aria-current=${cur('coa')}>Certificates</a><a href="#/build" aria-current=${cur('build')}>Build a protocol</a></nav>
   </div></header>`;
@@ -4559,6 +4600,7 @@ function Footer({ openInstall }) {
     <div class="stack g12"><img src="assets/brand/optml-wordmark-dark.svg" alt="optml" style="height:22px;width:auto;align-self:flex-start;filter:invert(1)" /><p>Research-grade peptides with free bac water and a batch-matched certificate. Guides by the World Peptide Dosage Association.</p></div>
     <div class="stack g8"><div class="lbl" style="color:rgba(255,255,255,.6)">Contact</div><a href=${'https://wa.me/' + WA_NUMBER} target="_blank" rel="noopener">WhatsApp</a><a href=${'mailto:' + CONTACT}>${CONTACT}</a></div>
     <div class="stack g8"><div class="lbl" style="color:rgba(255,255,255,.6)">Pages</div><a href="#/">Price list</a><a href="#/guide">How to use</a><a href="#/protocols">All protocols</a><a href="#/coa">Certificates</a><a href="#/build">Build a protocol</a></div>
+    ${XMAS ? html`<p class="xm-foot" style="grid-column:1/-1">Merry Christmas from all of us at optml 🎄</p>` : null}
     <p class="tiny" style="grid-column:1/-1;border-top:1px solid rgba(255,255,255,.14);padding-top:18px;color:rgba(255,255,255,.6)">Supplied for laboratory research use. ${DISCLAIMER}</p>
   </div></footer>`;
 }

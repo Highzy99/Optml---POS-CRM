@@ -306,7 +306,7 @@ function ProductPage({ sku, st, set, sh, bump, o, tab, setTab, flash, exportPdf 
     <div class="pdp">
       <div class=${'pdp-media s-' + sp.goal}>
         ${photo ? html`<img class="pdp-photo" src=${photo} alt=${sp.name + (it && it.oral ? ' bottle' : ' vial')} width="640" height="640" fetchpriority="high" />` : html`<img class="pglyph" src=${GOAL_ICONS[sp.goal]} alt="" />`}
-        ${SALE_ON && sp.reg ? html`<span class="pflag">${SALE.name} −${Math.round((1 - sp.prices[1] / sp.reg[1]) * 100)}%</span>` : null}
+        ${SALE_ON && sp.reg ? html`<span class="pflag">${SALE.name} −${Math.floor((1 - sp.prices[1] / sp.reg[1]) * 100 + 1e-9)}%</span>` : null}
       </div>
       <div class="pdp-info">
         <div class="pdp-head">
