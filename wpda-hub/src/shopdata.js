@@ -130,7 +130,8 @@ const TOP_SELLERS = ['RE20', 'WO20', 'CJ10', 'KL80', 'MO10', 'TE10'];
 // The POS keeps its own copy of the dates and percentages (Supabase settings.web_sale, see migrations/web_sale.sql): it uses
 // them to price New sale and to check web orders. Change both together.
 // packs:'single' → the % comes off the single vial; a 3-pack or 5-pack is the sale single price × 3 or × 5 (Retatrutide 10mg:
-//   $74, $222, $370). Leave `packs` out and the % comes off each pack's own price instead.
+//   $75, $225, $375). Leave `packs` out and the % comes off each pack's own price instead.
+// round:'up'  → sale prices round up to the dollar ($149 at 50% is $75) and the badge still reads −50%. Leave it out to round down.
 // on:false  → nobody sees it. Open the site with ?bf=1 to preview it on your own device (?bf=0 to leave the preview).
 // on:true   → everyone sees it from `starts` until `ends`, then prices and the look go back by themselves.
 // pct       → % off every retail price (1, 3 and 5 vials). Wholesale 10-packs and the wholesale site are never discounted.
@@ -144,5 +145,5 @@ const TOP_SELLERS = ['RE20', 'WO20', 'CJ10', 'KL80', 'MO10', 'TE10'];
 // orderBy   → optional line in the ticker, e.g. 'Order by Mon 21 Dec for delivery before Christmas'. '' = not shown.
 // Starts Tue 15 Dec 12:00am: 50% to Fri 18 Dec 11:59pm, then 40% to Mon 21 Dec 11:59pm.
 const SALE = { on: true, name: 'Christmas special', theme: 'xmas', starts: '2026-12-15T00:00:00+10:00', ends: '2026-12-21T23:59:59+10:00',
-  pct: 40, early: { pct: 50, ends: '2026-12-18T23:59:59+10:00' }, packs: 'single', door: {}, claim: 50, orderBy: '',
+  pct: 40, early: { pct: 50, ends: '2026-12-18T23:59:59+10:00' }, packs: 'single', round: 'up', door: {}, claim: 50, orderBy: '',
   feature: ['KL80', 'RE10', 'CJ10'] };   // the three products pictured in the hero, left to right (the middle one sits in front)

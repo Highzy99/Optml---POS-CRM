@@ -486,9 +486,9 @@ const Blast = {
 50% off EVERYTHING until Friday 11:59pm.
 After that it drops to 40% off until Monday 21 December.
 
-🔥 Retatrutide 10mg: $149 → $74
-🔥 Klow Stack 80mg: $179 → $89
-🔥 CJC / Ipamorelin: $129 → $64
+🔥 Retatrutide 10mg: $149 → $75
+🔥 Klow Stack 80mg: $179 → $90
+🔥 CJC / Ipamorelin: $129 → $65
 
 ✅ Free bac water in every box
 ✅ Batch certificate with every order

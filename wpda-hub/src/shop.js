@@ -31,8 +31,9 @@ if (SALE_ON) SHOP_PRODUCTS.forEach(p => {
   Object.keys(reg).forEach(k => { const n = +k;
     if (n === 10) { next[n] = reg[n]; return; }
     // packs:'single' → the % comes off the single vial and a pack is that price times the vials in it (never more than
-    // the pack's usual price). Otherwise the % comes off each pack's own price. Rounds down, so the saving is never less than promised.
-    const one = Math.floor(reg[1] * (1 - SALE_PCT / 100));
+    // the pack's usual price). Otherwise the % comes off each pack's own price. Prices round down to the dollar, or up with
+    // round:'up' ($149 at 50% is $75, not $74).
+    const one = (SALE.round === 'up' ? Math.ceil : Math.floor)(reg[1] * (1 - SALE_PCT / 100) - 1e-9 * (SALE.round === 'up' ? 1 : 0));
     const cut = SALE.packs === 'single' && reg[1] ? Math.min(reg[n], one * n) : Math.floor(reg[n] * (1 - SALE_PCT / 100));
     next[n] = door ? Math.min(cut, door * n) : cut;
     SALE_MAX = Math.max(SALE_MAX, 1 - next[n] / reg[n]); });
@@ -40,7 +41,10 @@ if (SALE_ON) SHOP_PRODUCTS.forEach(p => {
 });
 const XMAS = SALE_ON && SALE.theme === 'xmas';
 if (SALE_ON && SALE.theme) document.documentElement.classList.add('sale-' + SALE.theme);   // the festive look lives and dies with the sale
-const SALE_CLAIM = SALE_ON ? Math.min(SALE.claim, Math.floor(SALE_MAX * 100 + 1e-9)) : 0;
+// The % shown on a sale price. With round:'up' a price a dollar's rounding short of the promised % still reads as that %
+// ($75 on $149 and $35 on $69 both read −50%); anything else shows its real saving, rounded down.
+const SALE_OFF = f => { const v = f * 100; return SALE.round === 'up' && v < SALE_PCT && v > SALE_PCT - 2 ? SALE_PCT : Math.floor(v + 1e-9); };
+const SALE_CLAIM = SALE_ON ? Math.min(SALE.claim, SALE_OFF(SALE_MAX)) : 0;
 const SALE_HEAD = SALE_ON ? SALE.name + '. ' + (SALE_CLAIM > SALE_PCT ? 'Up to ' + SALE_CLAIM + '% off.' : SALE_PCT + '% off everything.') : '';
 const SALE_FINAL_TEXT = new Date(SALE_ENDS).toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Australia/Brisbane' });
 const SALE_ENDS_SHORT = (() => { const d = new Date(SALE_DEADLINE); const o = { timeZone: 'Australia/Brisbane' };   // "Wednesday 11:59pm"
@@ -244,7 +248,7 @@ function tierInfo(p, n, qty) {
   const onSale = wasN > p.prices[n];
   return { n, qty, price: money(p.prices[n]), was: onSale ? money(wasN) : '', label: n + ' ' + unitWord(p.sku, n),
     each: n > 1 ? money(Math.round(p.prices[n] / n)) + ' each' : '', saveAmt: SALE_ON && onSale ? 'Save ' + money(wasN - p.prices[n]) : saveAmt > 0 ? 'Save ' + money(saveAmt) : '',
-    badge: onSale ? '−' + (SALE_ON ? Math.floor((1 - p.prices[n] / wasN) * 100 + 1e-9) : Math.round((1 - p.prices[n] / wasN) * 100)) + '%' : (save >= 5 ? 'Save ' + save + '%' : '') };
+    badge: onSale ? '−' + (SALE_ON ? SALE_OFF(1 - p.prices[n] / wasN) : Math.round((1 - p.prices[n] / wasN) * 100)) + '%' : (save >= 5 ? 'Save ' + save + '%' : '') };
 }
 
 function ShipCountdown() {

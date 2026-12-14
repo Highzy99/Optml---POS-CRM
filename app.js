@@ -734,7 +734,8 @@ const Sale = {
   pct(){ const s=this.cfg(); if(!s) return 0; const now=Date.now(), a=Date.parse(s.starts), z=Date.parse(s.ends); if(!(now>=a&&now<z)) return 0;
     const e=s.early?Date.parse(s.early.ends):0; const pc=(e&&now<e)?+s.early.pct:+s.pct; return pc>0&&pc<100?pc:0; },
   price(list,pack,single){ const pc=this.pct(); if(!list||pack===10||!pc||this.off) return list;
-    return (this.cfg().packs==='single'&&single)?Math.min(list,Math.floor(single*(1-pc/100))*pack):Math.floor(list*(1-pc/100)); },
+    const c=this.cfg(), rd=c.round==='up'?(v=>Math.ceil(v-1e-9)):Math.floor;   // round:'up' → $149 at 50% is $75
+    return (c.packs==='single'&&single)?Math.min(list,rd(single*(1-pc/100))*pack):rd(list*(1-pc/100)); },
   until(){ const s=this.cfg(); if(!s) return ''; const e=s.early?Date.parse(s.early.ends):0; const t=new Date((e&&Date.now()<e)?e:Date.parse(s.ends)); const o={timeZone:'Australia/Brisbane'};
     return t.toLocaleDateString('en-AU',{weekday:'short',...o})+' '+t.toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit',...o}).replace(/\s/g,''); },
   render(){ const el=$('sale-note'); if(!el) return; const pc=this.pct(), s=this.cfg();

@@ -244,7 +244,7 @@ function SaleHero() {
     </div>
     <div class="bfh-deals">${deals.map((p, i) => html`<a class=${'bfd bfd' + i} href=${'#/p/' + p.sku} aria-label=${p.name + ', was ' + money(p.reg[1]) + ', now ' + money(p.prices[1])}>
       <img src=${PRODUCT_PHOTOS[p.sku]} alt="" />
-      <i class="bfd-off">−${Math.floor(off(p) * 100 + 1e-9)}%</i>
+      <i class="bfd-off">−${SALE_OFF(off(p))}%</i>
       <span class="bfd-tag"><s>${money(p.reg[1])}</s><${PriceDrop} from=${p.reg[1]} to=${p.prices[1]} /></span></a>`)}</div>
   </div>
   <ul class="sh-feats bfh-feats">
