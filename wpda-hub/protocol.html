@@ -864,6 +864,11 @@ footer.foot { margin-top: 56px; }
 .bfh-act { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 20px; }
 .btn.bfh-cta { min-height: 56px; padding: 0 30px; font-size: 17px; font-weight: 700; background: #fff; color: var(--ink); border-color: #fff; }
 .btn.bfh-cta:hover { background: #f0f1f3; }
+.bfh-count { display: flex; flex-direction: column; gap: 8px; }
+.bfh-count-l { font-size: 13.5px; font-weight: 600; color: rgba(255,255,255,.8); }
+.bfclock { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; max-width: 348px; }
+.bfclock span { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 11px 4px 9px; border-radius: 14px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.16); font-size: 12px; font-weight: 600; color: rgba(255,255,255,.74); }
+.bfclock b { font-size: 30px; line-height: 1; font-weight: 800; letter-spacing: -.02em; color: #fff; font-variant-numeric: tabular-nums; }
 .bfh-end { display: flex; flex-direction: column; gap: 1px; font-size: 12.5px; font-weight: 500; color: rgba(255,255,255,.66); }
 .bfh-end .bfc { font-size: 23px; line-height: 1.1; font-weight: 700; letter-spacing: -.015em; color: #fff; font-variant-numeric: tabular-nums; }
 .bfh-deals { position: relative; height: clamp(206px, 58vw, 280px); margin: 0 -20px; }
@@ -919,13 +924,11 @@ footer.foot { margin-top: 56px; }
 .sale-xmas .bfhero { background: radial-gradient(120% 90% at 85% 0%, var(--pine-2), var(--pine) 62%); }
 .sale-xmas .bfhero.xm { padding-top: 46px; }
 .xm-lights { position: absolute; left: 0; right: 0; top: 0; height: 30px; background: url(assets/xmas/garland.svg) repeat-x left top / 168px 30px; z-index: 5; pointer-events: none; }
-.xm-snow { position: absolute; inset: -140px 0 0; z-index: 0; pointer-events: none; opacity: .42; -webkit-mask-image: linear-gradient(180deg, rgba(0,0,0,.3) 0 46%, #000 78%); mask-image: linear-gradient(180deg, rgba(0,0,0,.3) 0 46%, #000 78%);
-  background-image: radial-gradient(circle, #fff 0 1.6px, transparent 2.2px), radial-gradient(circle, #fff 0 1.1px, transparent 1.7px), radial-gradient(circle, #fff 0 2px, transparent 2.6px);
-  background-size: 96px 140px, 62px 140px, 148px 140px; background-position: 14px 20px, 40px 84px, 92px 52px; animation: xmsnow 16s linear infinite; }
-.xm-snow.far { opacity: .22; background-size: 74px 140px, 118px 140px, 52px 140px; background-position: 30px 110px, 6px 36px, 22px 72px; animation-duration: 27s; }
-@keyframes xmsnow { to { transform: translateY(140px); } }
-@media (prefers-reduced-motion: reduce) { .xm-snow { animation: none; } }
 .sale-xmas .bfhero h1 { font-size: clamp(44px, 15vw, 62px); line-height: .9; }
+.sale-xmas .bfclock b { color: var(--gold); }
+.sale-xmas .btn.bfh-cta { position: relative; gap: 10px; background: var(--berry); border-color: var(--berry); color: #fff; box-shadow: 0 12px 26px rgba(0,0,0,.3), inset 0 -3px 0 rgba(0,0,0,.16); }
+.sale-xmas .btn.bfh-cta:hover { background: #b01f2f; border-color: #b01f2f; }
+.cta-gift { font-size: 1.1em; line-height: 1; }
 .sale-xmas .bfd-off { background: var(--berry); color: #fff; }
 .sale-xmas .bfd-tag { background: var(--pine); }
 .sale-xmas .bfd { box-shadow: 0 20px 44px rgba(0,0,0,.38); }
@@ -938,12 +941,11 @@ footer.foot { margin-top: 56px; }
 .xm-foot { margin: 0; color: #fff; font-size: 16px; font-weight: 600; }
 @media (min-width: 640px) {
   .sale-xmas .bfhero.xm { padding-top: 56px; }
-  .xm-snow { -webkit-mask-image: linear-gradient(90deg, rgba(0,0,0,.18) 0 40%, #000 66%); mask-image: linear-gradient(90deg, rgba(0,0,0,.18) 0 40%, #000 66%); }
   .sale-xmas .bfhero h1 { font-size: clamp(44px, 6.3vw, 84px); }
   .sale-xmas .pmedia::after { width: 54px; top: 6px; right: 6px; }
   .xhat { width: 21px; left: -8px; top: -10px; }
 }
-@media (max-width: 380px) { .sale-xmas .pgrid .pmedia::after { width: 38px; } }
+@media (max-width: 380px) { .sale-xmas .pgrid .pmedia::after { width: 38px; } .sale-xmas .btn.bfh-cta { font-size: 15.5px; padding: 0 14px; gap: 8px; } .bfclock b { font-size: 27px; } }
 @media (max-width: 380px) { .tsell-track .pbuy .pp s { display: none; } }
 
 /* ---------- Export document ---------- */
@@ -2039,6 +2041,8 @@ if (SALE_ON && SALE.theme) document.documentElement.classList.add('sale-' + SALE
 const SALE_CLAIM = SALE_ON ? Math.min(SALE.claim, Math.floor(SALE_MAX * 100 + 1e-9)) : 0;
 const SALE_HEAD = SALE_ON ? SALE.name + '. ' + (SALE_CLAIM > SALE_PCT ? 'Up to ' + SALE_CLAIM + '% off.' : SALE_PCT + '% off everything.') : '';
 const SALE_FINAL_TEXT = new Date(SALE_ENDS).toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Australia/Brisbane' });
+const SALE_ENDS_SHORT = (() => { const d = new Date(SALE_DEADLINE); const o = { timeZone: 'Australia/Brisbane' };   // "Wednesday 11:59pm"
+  return d.toLocaleDateString('en-AU', Object.assign({ weekday: 'long' }, o)) + ' ' + d.toLocaleTimeString('en-AU', Object.assign({ hour: 'numeric', minute: '2-digit' }, o)).replace(/\s/g, ''); })();
 const SALE_ENDS_TEXT = (() => { const d = new Date(SALE_DEADLINE); const o = { timeZone: 'Australia/Brisbane' };
   return d.toLocaleDateString('en-AU', Object.assign({ weekday: 'long', day: 'numeric', month: 'long' }, o)) + ', ' + d.toLocaleTimeString('en-AU', Object.assign({ hour: 'numeric', minute: '2-digit' }, o)).replace(/\s/g, '') + ' AEST'; })();
 const SALE_DOORS = SALE_ON ? Object.keys(SALE.door).filter(k => SHOP_PRODUCTS.some(p => p.sku === k)) : [];
@@ -4467,12 +4471,12 @@ function SaleHero() {
   const big = SALE_CLAIM > SALE_PCT;
   const toDeals = () => { const el = document.getElementById('shop'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   return html`<section class="wrap"><div class=${'bfhero' + (XMAS ? ' xm' : '')}>
-    ${XMAS ? html`<span class="xm-lights" aria-hidden="true"></span><span class="xm-snow" aria-hidden="true"></span><span class="xm-snow far" aria-hidden="true"></span>` : null}
+    ${XMAS ? html`<span class="xm-lights" aria-hidden="true"></span>` : null}
     <div class="bfh-copy">
       <h1><span class="o">${SALE.name.split(' ').map((w, i, a) => html`${w}${i === a.length - 1 ? '.' : html`<br />`}`)}</span><span>${big ? html`Up to<br />${SALE_CLAIM}% off.` : html`${SALE_PCT}% off<br />everything.`}</span></h1>
-      <p class="lead">${SALE_EARLY ? html`${SALE_PCT}% off every product until ${SALE_ENDS_TEXT}. Then ${SALE.pct}% off until ${SALE_FINAL_TEXT}.` : html`Every product on the list is reduced until ${SALE_ENDS_TEXT}.`}<span class="more"> Free bac water and a batch certificate in every box.</span></p>
-      <div class="bfh-act"><button type="button" class="btn bfh-cta" onClick=${toDeals}>Shop the deals</button>
-        <div class="bfh-end"><span>${SALE_EARLY ? SALE_PCT + '% off ends in' : 'Prices go back in'}</span><${SaleClock} /></div></div>
+      <p class="lead">${SALE_EARLY ? html`Until ${SALE_ENDS_SHORT}. Then ${SALE.pct}% off until ${SALE_FINAL_TEXT}.` : SALE.early ? html`Every product, until ${SALE_FINAL_TEXT} at midnight.` : html`Every product on the list is reduced until ${SALE_ENDS_TEXT}.`}<span class="more"> Free bac water and a batch certificate in every box.</span></p>
+      <div class="bfh-count"><span class="bfh-count-l">${SALE_EARLY ? SALE_PCT + '% off ends in' : 'Sale prices end in'}</span><${SaleClock} boxes /></div>
+      <div class="bfh-act"><button type="button" class="btn bfh-cta" onClick=${toDeals}>${XMAS ? html`<span class="cta-gift" aria-hidden="true">🎁</span>Shop the Christmas deals` : 'Shop the deals'}</button></div>
     </div>
     <div class="bfh-deals">${deals.map((p, i) => html`<a class=${'bfd bfd' + i} href=${'#/p/' + p.sku} aria-label=${p.name + ', was ' + money(p.reg[1]) + ', now ' + money(p.prices[1])}>
       <img src=${PRODUCT_PHOTOS[p.sku]} alt="" />
@@ -4531,9 +4535,9 @@ function Header({ route, count, total, planCount }) {
   const [stuck, setStuck] = useState(false);
   useEffect(() => { const on = () => setStuck(window.scrollY > 4); on(); window.addEventListener('scroll', on, { passive: true }); return () => window.removeEventListener('scroll', on); }, []);
   return html`<header class=${'top screen' + (stuck ? ' stuck' : '')}>
-    ${SALE_PREVIEW ? html`<div class="bfprev">Preview on this device only. The ${SALE.name} is not live.${SALE.early ? ' Showing the ' + SALE_PCT + '% stage.' : ''}</div>` : null}
+    ${SALE_PREVIEW ? html`<div class="bfprev">Preview only, not live${SALE.early ? ' · ' + SALE_PCT + '% stage' : ''}</div>` : null}
     ${SELLER ? html`<div class="sendbar"><span><b>Payment link mode.</b> ${WHOLESALE ? 'Wholesale prices.' : 'Retail prices.'}</span><span class="row g12"><a href=${WHOLESALE_SITE ? 'https://stayoptml.vercel.app/?send' : WHOLESALE ? '/?send' : '/wholesale?send'}>${WHOLESALE ? 'Retail' : 'Wholesale'}</a><a href=${WHOLESALE && !WHOLESALE_SITE ? '/wholesale' : '/'}>Exit</a></span></div>` : null}
-    ${SALE_ON && route.page !== 'pay' ? html`<a class="bfbar" href="#/"><span>${XMAS ? '🎄 ' : ''}${SALE.early ? SALE_PCT + '% off ends in' : SALE.name + ' prices end in'}</span><${SaleClock} /></a>` : null}
+    ${SALE_ON && route.page !== 'pay' && !(SALE.early && route.page === 'shop') ? html`<a class="bfbar" href="#/"><span>${XMAS ? '🎄 ' : ''}${SALE.early ? SALE_PCT + '% off ends in' : SALE.name + ' prices end in'}</span><${SaleClock} /></a>` : null}
     <div class="wrap inner">
     <a href="#/" aria-label=${WHOLESALE ? 'optml wholesale price list home' : 'optml price list home'} style="justify-self:start;display:flex;align-items:center;gap:10px;min-height:40px;text-decoration:none">${XMAS ? html`<span class="logo-w"><img class="logo" src="assets/brand/optml-wordmark-dark.svg" alt="optml" style="height:24px" /><img class="xhat" src="assets/xmas/hat.svg" alt="" /></span>` : html`<img class="logo" src="assets/brand/optml-wordmark-dark.svg" alt="optml" style="height:24px" />`}${WHOLESALE ? html`<span class="wtag" aria-hidden="true"><span class="wl">Wholesale price list</span><span class="ws">Wholesale</span></span>` : null}</a>
     <a class=${'btn sm plan' + (count ? '' : ' outline')} href="#/order" aria-label=${count ? 'Your order, ' + count + ' pack' + (count === 1 ? '' : 's') + ', ' + money(total) : 'Your order, empty'}>${count ? html`${money(total)}<span class="count">${count}</span>` : 'Order'}</a>

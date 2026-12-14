@@ -38,6 +38,8 @@ if (SALE_ON && SALE.theme) document.documentElement.classList.add('sale-' + SALE
 const SALE_CLAIM = SALE_ON ? Math.min(SALE.claim, Math.floor(SALE_MAX * 100 + 1e-9)) : 0;
 const SALE_HEAD = SALE_ON ? SALE.name + '. ' + (SALE_CLAIM > SALE_PCT ? 'Up to ' + SALE_CLAIM + '% off.' : SALE_PCT + '% off everything.') : '';
 const SALE_FINAL_TEXT = new Date(SALE_ENDS).toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Australia/Brisbane' });
+const SALE_ENDS_SHORT = (() => { const d = new Date(SALE_DEADLINE); const o = { timeZone: 'Australia/Brisbane' };   // "Wednesday 11:59pm"
+  return d.toLocaleDateString('en-AU', Object.assign({ weekday: 'long' }, o)) + ' ' + d.toLocaleTimeString('en-AU', Object.assign({ hour: 'numeric', minute: '2-digit' }, o)).replace(/\s/g, ''); })();
 const SALE_ENDS_TEXT = (() => { const d = new Date(SALE_DEADLINE); const o = { timeZone: 'Australia/Brisbane' };
   return d.toLocaleDateString('en-AU', Object.assign({ weekday: 'long', day: 'numeric', month: 'long' }, o)) + ', ' + d.toLocaleTimeString('en-AU', Object.assign({ hour: 'numeric', minute: '2-digit' }, o)).replace(/\s/g, '') + ' AEST'; })();
 const SALE_DOORS = SALE_ON ? Object.keys(SALE.door).filter(k => SHOP_PRODUCTS.some(p => p.sku === k)) : [];
