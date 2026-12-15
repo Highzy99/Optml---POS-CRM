@@ -481,7 +481,7 @@ const PayLink={
 // ============================================================
 const Blast = {
   who:'buyers',
-  DEFAULT:`🎄 optml Fitmas is here 🎄
+  DEFAULT:`🎄 Optml Fitmas is here 🎄
 
 50% OFF EVERYTHING
 Ends Friday 11:59pm.
@@ -499,7 +499,7 @@ Ends Friday 11:59pm.
 While stock lasts. Shop the sale 👇
 https://stayoptml.vercel.app/christmas`,
   // the same message for the second stage of the sale (40% off, from Saturday)
-  LATER:`🎄 optml Fitmas is still on 🎄
+  LATER:`🎄 Optml Fitmas is still on 🎄
 
 40% OFF EVERYTHING
 Ends Monday 21 December, 11:59pm.
