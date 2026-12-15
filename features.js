@@ -495,8 +495,24 @@ After that it drops to 40% off until Monday 21 December.
 📦 Order before 2pm for same-day dispatch
 
 Get in before Friday 👉 https://stayoptml.vercel.app/christmas`,
+  // the same message for the second stage of the sale (40% off, from Saturday)
+  LATER:`🎄 optml Fitmas is still on!
+
+40% off EVERYTHING until Monday 21 December, 11:59pm.
+
+🔥 Retatrutide 10mg: $149 → $90
+🔥 Klow Stack 80mg: $179 → $108
+🔥 CJC / Ipamorelin: $129 → $78
+
+✅ Free bac water in every box
+✅ Batch certificate with every order
+📦 Order before 2pm for same-day dispatch
+
+Get in before Monday 👉 https://stayoptml.vercel.app/christmas`,
   cfg(){ return Store.get('broadcast')||{}; },
-  text(){ const t=this.cfg().text; return t&&t.trim()?t:this.DEFAULT; },
+  // your own wording if you've changed it; otherwise the message for the stage the sale is in
+  std(){ const s=Sale.cfg(); return s&&s.early&&Date.now()>=Date.parse(s.early.ends)?this.LATER:this.DEFAULT; },
+  text(){ const t=this.cfg().text; return t&&t.trim()&&t!==this.DEFAULT&&t!==this.LATER?t:this.std(); },
   // every client with a mobile number, one row per number, most recent buyers first
   all(){ const seen=new Set(); return [...Store.cache.customers].sort((a,b)=>(b.last_seen||'')>(a.last_seen||'')?1:-1).filter(c=>{ const n=WA.num(c.phone); if(!n||seen.has(n)) return false; seen.add(n); return true; }); },
   people(){ const A=this.all(); return this.who==='buyers'?A.filter(c=>(c.order_count||0)>0):A; },
@@ -519,6 +535,6 @@ Get in before Friday 👉 https://stayoptml.vercel.app/christmas`,
     const b=this.cfg(); await Store.setSetting('broadcast',{...b,text:$('bl-text').value,sent:{...(b.sent||{}),[id]:new Date().toISOString()}}); this.render();
   },
   async clear(){ const b=this.cfg(); if(!Object.keys(b.sent||{}).length||!confirm('Clear the sent ticks and start the list again?')) return; await Store.setSetting('broadcast',{...b,sent:{}}); this.render(); },
-  async reset(){ if(!confirm('Put the Fitmas message back?')) return; $('bl-text').value=this.DEFAULT; await Store.setSetting('broadcast',{...this.cfg(),text:this.DEFAULT}); },
+  async reset(){ if(!confirm('Put the Fitmas message back?')) return; $('bl-text').value=this.std(); await Store.setSetting('broadcast',{...this.cfg(),text:''}); },
 };
 
