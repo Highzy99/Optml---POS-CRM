@@ -481,34 +481,41 @@ const PayLink={
 // ============================================================
 const Blast = {
   who:'buyers',
-  DEFAULT:`🎄 optml Fitmas is here!
+  DEFAULT:`🎄 optml Fitmas is here 🎄
 
-50% off EVERYTHING until Friday 11:59pm.
-After that it drops to 40% off until Monday 21 December.
+50% OFF EVERYTHING
+Ends Friday 11:59pm.
 
 🔥 Retatrutide 10mg: $149 → $75
 🔥 Klow Stack 80mg: $179 → $90
 🔥 CJC / Ipamorelin: $129 → $65
 
+✅ No minimum order
+✅ Free express shipping over $200 AUD
 ✅ Free bac water in every box
 ✅ Batch certificate with every order
 📦 Order before 2pm for same-day dispatch
 
-Get in before Friday 👉 https://stayoptml.vercel.app/christmas`,
+While stock lasts. Shop the sale 👇
+https://stayoptml.vercel.app/christmas`,
   // the same message for the second stage of the sale (40% off, from Saturday)
-  LATER:`🎄 optml Fitmas is still on!
+  LATER:`🎄 optml Fitmas is still on 🎄
 
-40% off EVERYTHING until Monday 21 December, 11:59pm.
+40% OFF EVERYTHING
+Ends Monday 21 December, 11:59pm.
 
 🔥 Retatrutide 10mg: $149 → $90
 🔥 Klow Stack 80mg: $179 → $108
 🔥 CJC / Ipamorelin: $129 → $78
 
+✅ No minimum order
+✅ Free express shipping over $200 AUD
 ✅ Free bac water in every box
 ✅ Batch certificate with every order
 📦 Order before 2pm for same-day dispatch
 
-Get in before Monday 👉 https://stayoptml.vercel.app/christmas`,
+While stock lasts. Shop the sale 👇
+https://stayoptml.vercel.app/christmas`,
   cfg(){ return Store.get('broadcast')||{}; },
   // your own wording if you've changed it; otherwise the message for the stage the sale is in
   std(){ const s=Sale.cfg(); return s&&s.early&&Date.now()>=Date.parse(s.early.ends)?this.LATER:this.DEFAULT; },
