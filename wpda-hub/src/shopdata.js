@@ -144,6 +144,6 @@ const TOP_SELLERS = ['RE20', 'WO20', 'CJ10', 'KL80', 'MO10', 'TE10'];
 // feature   → optional: three SKUs to picture in the hero with their was/now prices. Left out = the three deepest cuts.
 // orderBy   → optional line in the ticker, e.g. 'Order by Mon 21 Dec for delivery before Christmas'. '' = not shown.
 // Starts Tue 15 Dec 12:00am: 50% to Fri 18 Dec 11:59pm, then 40% to Mon 21 Dec 11:59pm.
-const SALE = { on: true, name: 'Christmas special', theme: 'xmas', starts: '2026-12-15T00:00:00+10:00', ends: '2026-12-21T23:59:59+10:00',
+const SALE = { on: true, name: 'Christmas special', theme: 'xmas', starts: '2026-12-15T18:00:00+10:00', ends: '2026-12-21T23:59:59+10:00',
   pct: 40, early: { pct: 50, ends: '2026-12-18T23:59:59+10:00' }, packs: 'single', round: 'up', door: {}, claim: 50, orderBy: '',
   feature: ['KL80', 'RE10', 'CJ10'] };   // the three products pictured in the hero, left to right (the middle one sits in front)
