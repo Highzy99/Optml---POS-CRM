@@ -2,7 +2,7 @@
 
 function supplyPlan(items) {
   // First four weeks: injections, vials, water. A course shorter than four weeks stops where it ends.
-  let injections = 0, vials = 0, water = 0;
+  let injections = 0, vials = 0, mixVials = 0, water = 0;   // mixVials: the ones you mix yourself (bac water, a syringe and swabs each)
   const lines = items.map(it => {
     const sup = protocolSupply(it);
     const last = sup.dur && !sup.dur.open ? Math.min(4, sup.dur.max) : 4;
@@ -21,10 +21,11 @@ function supplyPlan(items) {
     }
     const vialAmt = it.kind === 'listed' ? (vialStrength(it.p, it.sizeIdx || 0) || {}).v : num(it.model && it.model.vial);
     const nv = amountKnown && vialAmt > 0 ? Math.max(1, Math.ceil(amount / vialAmt - 1e-9)) : 1;
-    injections += inj; vials += nv; water += nv * (it.water || 0);
+    const mix = it.ready ? 0 : nv;
+    injections += inj; vials += nv; mixVials += mix; water += mix * (it.water || 0);
     return { it, inj, vials: nv, sup };
   });
-  return { lines, injections, vials, water, syringes: injections + vials, swabs: injections + vials * 2 };
+  return { lines, injections, vials, mixVials, water, syringes: injections + mixVials, swabs: injections + mixVials * 2 };
 }
 
 function DocSyringeRow({ label, units }) {
@@ -77,8 +78,8 @@ function Doc({ st, items }) {
       ${st.notes ? html`<div class="keep"><h3 class="dh3">Notes from ${st.by || 'your practitioner'}</h3><div class="note" style="white-space:pre-line">${st.notes}</div></div>` : null}
       <div class="keep"><h3 class="dh3">Your first five steps</h3>
       <ul class="checks">
-        <li><span class="box"></span><span>Check your supplies against the next page. Bacteriostatic water comes free with every optml vial.</span></li>
-        <li><span class="box"></span><span>Mix each vial with the volume of bac water shown for it (step-by-step guide near the end). Label it with the date.</span></li>
+        <li><span class="box"></span><span>Check your supplies against the next page.${sup.mixVials ? ' Bacteriostatic water comes free with every optml vial.' : ''}</span></li>
+        ${sup.mixVials ? html`<li><span class="box"></span><span>Mix each vial with the volume of bac water shown for it (step-by-step guide near the end). Label it with the date.</span></li>` : null}
         <li><span class="box"></span><span>Learn to read the syringe: 100 units is 1ml, every unit is 0.01ml.</span></li>
         <li><span class="box"></span><span>First injection: ${items.filter(i => !i.oral).map(i => i.name + ' ' + firstDraw(i).split(' · ')[0]).join(', ') || 'see your plan'}.</span></li>
         <li><span class="box"></span><span>Tick each dose off in the four-week tracker and rotate your injection site every time.</span></li>
@@ -89,10 +90,10 @@ function Doc({ st, items }) {
     <div class="dpage">
       <div class="keep"><h2 class="dh">What you need</h2><p class="dsub">Quantities cover the first four weeks.</p>
       <div class="tblwrap"><table class="tbl"><thead><tr><th scope="col">Item</th><th scope="col">How many</th><th scope="col">Notes</th></tr></thead><tbody>
-        ${sup.lines.map(l => html`<tr><td><b style="color:var(--ink)">${l.it.name}</b></td><td>${l.it.oral ? (l.it.unitWord ? (l.caps ? l.caps + ' ' + l.it.unitWord + (l.caps === 1 ? '' : 's') : capFirst(l.it.unitWord) + 's') : 'One bottle') : l.vials + ' vial' + (l.vials === 1 ? '' : 's')}</td><td>${l.it.oral ? l.it.vial : l.it.vial + ' vial' + (l.it.vialStart ? ' · one vial lasts about ' + weeksText(Math.min(l.it.vialStart, MIXED_WEEKS)) + ' at the starting dose' : '')}${l.sup.count ? html`<br /><b style="color:var(--ink)">Full protocol:</b> ${l.sup.line}` : null}</td></tr>`)}
-        ${sup.vials ? html`<tr><td><b style="color:var(--ink)">Bacteriostatic water</b></td><td>${sup.vials} vial${sup.vials === 1 ? '' : 's'}</td><td>Included free with every optml vial. You need ${trimNum(sup.water, 2)}ml in total.</td></tr>` : null}
-        ${sup.injections ? html`<tr><td><b style="color:var(--ink)">Insulin syringes</b></td><td>About ${sup.syringes}</td><td>1ml (100 unit), 31G, 6–8mm. One per injection plus one per vial you mix.</td></tr>
-        <tr><td><b style="color:var(--ink)">Alcohol swabs</b></td><td>About ${sup.swabs}</td><td>One per injection, two per vial you mix.</td></tr>
+        ${sup.lines.map(l => html`<tr><td><b style="color:var(--ink)">${l.it.name}</b></td><td>${l.it.oral ? (l.it.unitWord ? (l.caps ? l.caps + ' ' + l.it.unitWord + (l.caps === 1 ? '' : 's') : capFirst(l.it.unitWord) + 's') : 'One bottle') : l.vials + ' vial' + (l.vials === 1 ? '' : 's')}</td><td>${l.it.oral ? l.it.vial : l.it.vial + ' vial' + (l.it.vialStart ? ' · one vial lasts about ' + weeksText(Math.min(l.it.vialStart, vialKeeps(l.it))) + ' at the starting dose' : '')}${l.sup.count ? html`<br /><b style="color:var(--ink)">Full protocol:</b> ${l.sup.line}` : null}</td></tr>`)}
+        ${sup.mixVials ? html`<tr><td><b style="color:var(--ink)">Bacteriostatic water</b></td><td>${sup.mixVials} vial${sup.mixVials === 1 ? '' : 's'}</td><td>Included free with every optml vial. You need ${trimNum(sup.water, 2)}ml in total.</td></tr>` : null}
+        ${sup.injections ? html`<tr><td><b style="color:var(--ink)">Insulin syringes</b></td><td>About ${sup.syringes}</td><td>1ml (100 unit), 31G, 6–8mm. One per injection${sup.mixVials ? ' plus one per vial you mix' : ''}.</td></tr>
+        <tr><td><b style="color:var(--ink)">Alcohol swabs</b></td><td>About ${sup.swabs}</td><td>One per injection${sup.mixVials ? ', two per vial you mix' : ''}.</td></tr>
         <tr><td><b style="color:var(--ink)">Sharps container</b></td><td>1</td><td>Free from most Australian pharmacies.</td></tr>` : null}
       </tbody></table></div></div>
       <${CardRows} head=${html`<h3 class="dh3">Your daily rhythm</h3>`} list=${groups} card=${g => html`<div class="mini"><h4>${g.label}</h4>${g.items.map(it => { const w = it.week(1); return html`<p><b style="color:var(--ink)">${it.name}</b> · ${w ? w.dose : ''}${w && unitsOf(w.draw) !== null ? ' · draw ' + String(w.draw).split(' · ')[0] : ''}<br /><span class="muted">${it.freqText}</span></p>`; })}</div>`} />
@@ -105,9 +106,10 @@ function Doc({ st, items }) {
       <div class="keep"><div class="row g12" style="margin-bottom:6px">${it.icon ? html`<img src=${it.icon} alt="" style="width:44px;height:44px" />` : html`<span class="av" style="width:44px;height:44px">${initials(it.name)}</span>`}
         <div><h2 class="dh" style="margin:0">${it.name}</h2><div class="dsub" style="margin:0">${it.sub}${it.kind === 'own' ? ' · custom titration' : ''}</div></div></div>
       ${it.desc ? html`<p class="small" style="margin:10px 0">${it.desc}</p>` : null}
-      <dl class="kv"><div><dt>${it.vialLabel}</dt><dd>${it.vial || '—'}</dd></div>${!it.oral ? html`<div><dt>Bac water</dt><dd>${it.water ? trimNum(it.water, 2) + 'ml' : '—'}</dd></div><div><dt>Strength once mixed</dt><dd>${it.conc || '—'}</dd></div>` : null}
+      <dl class="kv"><div><dt>${it.vialLabel}</dt><dd>${it.vial || '—'}</dd></div>${it.ready ? html`<div><dt>Vial size</dt><dd>${it.vialMl ? trimNum(it.vialMl, 2) + 'ml, ready mixed' : 'Ready mixed'}</dd></div><div><dt>Strength</dt><dd>${it.conc || '—'}</dd></div>` : !it.oral ? html`<div><dt>Bac water</dt><dd>${it.water ? trimNum(it.water, 2) + 'ml' : '—'}</dd></div><div><dt>Strength once mixed</dt><dd>${it.conc || '—'}</dd></div>` : null}
         <div><dt>When</dt><dd>${it.timing || it.whenLabel}</dd></div><div><dt>How often</dt><dd>${it.freqText}</dd></div><div><dt>Site</dt><dd>${it.site}</dd></div>${it.duration ? html`<div><dt>Duration</dt><dd>${it.duration}</dd></div>` : null}${protocolSupply(it).count ? html`<div><dt>${protocolSupply(it).label}</dt><dd>${protocolSupply(it).text}${protocolSupply(it).more ? ' (' + protocolSupply(it).more + ')' : ''}${protocolSupply(it).forText ? ' ' + protocolSupply(it).forText : ''}</dd></div>` : null}</dl>
       ${docLinks(it, st)}
+      ${it.ready ? html`<div class="note"><b style="color:var(--ink)">Ready to use:</b> nothing is added to this vial. Swab the stopper before each draw.${it.vialStart ? ' One vial lasts about ' + weeksText(it.vialStart) + ' at the starting dose' + (it.vialTop && Math.abs(it.vialTop - it.vialStart) > 0.4 ? ' and ' + weeksText(it.vialTop) + ' at the top dose.' : '.') : ''}</div>` : null}
       ${!it.oral && it.water ? html`<div class="note"><b style="color:var(--ink)">To mix:</b> add ${trimNum(it.water, 2)}ml of bac water slowly down the inside wall of the vial. Roll gently, never shake. Write today's date on the label and refrigerate at 2–8°C.${it.vialStart ? ' One vial lasts about ' + weeksText(Math.min(it.vialStart, MIXED_WEEKS)) + ' at the starting dose' + (it.vialTop && Math.abs(Math.min(it.vialTop, MIXED_WEEKS) - Math.min(it.vialStart, MIXED_WEEKS)) > 0.4 ? ' and ' + weeksText(Math.min(it.vialTop, MIXED_WEEKS)) + ' at the top dose.' : '.') + ' Use a mixed vial within 4 weeks.' : ''}</div>` : null}</div>
       <div class="keep"><h3 class="dh3">Dose plan</h3>
       <div class="tblwrap"><table class="tbl"><thead><tr>${it.headers.map(h => html`<th scope="col">${h}</th>`)}</tr></thead><tbody>${it.tableRows.map(r => html`<tr>${r.map((c, i) => html`<td>${i === r.length - 1 ? html`<b style="color:var(--ink)">${c}</b>` : c}</td>`)}</tr>`)}</tbody></table></div>
@@ -124,7 +126,7 @@ function Doc({ st, items }) {
     </div>
 
     <div class="dpage">
-      ${STEPS.map((s, i) => { const step = html`<div class="stepc"><span class="n">${s.n}</span><div><h4>${s.title}</h4><p class="small">${s.body}</p><div class="tip">${s.tip}</div></div></div>`; return i === 0 ? html`<div class="keep"><h2 class="dh">How to mix a vial</h2><p class="dsub">Under five minutes. Do it on a clean, flat surface.</p>${step}</div>` : step; })}
+      ${!items.some(i => !i.oral && !i.ready) ? null : STEPS.map((s, i) => { const step = html`<div class="stepc"><span class="n">${s.n}</span><div><h4>${s.title}</h4><p class="small">${s.body}</p><div class="tip">${s.tip}</div></div></div>`; return i === 0 ? html`<div class="keep"><h2 class="dh">How to mix a vial</h2><p class="dsub">Under five minutes. Do it on a clean, flat surface.</p>${step}</div>` : step; })}
       <div class="keep"><h3 class="dh3">Reading your syringe</h3>
       <div class="row2"><div class="mini"><h4>100 units = 1ml</h4><p>Every unit is 0.01ml. "Draw 20 units" means pull the plunger until the top edge of the black stopper sits on the 20 line (0.2ml).</p></div>
         <div class="mini"><${DocSyringeRow} label="Example: 20 units" units=${20} /></div></div></div>

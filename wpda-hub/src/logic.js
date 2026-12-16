@@ -65,7 +65,7 @@ function fmtAmt(v, u) {
   if (v === null || v === undefined || !isFinite(v)) return '—';
   if (u === 'iu') return Math.round(v).toLocaleString('en-AU') + 'IU';
   if (v > 0 && v < 0.1) return trimNum(v * 1000, 1) + 'mcg';
-  return trimNum(v, 3) + 'mg';
+  return trimNum(v, v >= 100 ? 1 : v >= 10 ? 2 : 3) + 'mg';   // 0.125mg, 13.65mg, 83.33mg, 166.7mg
 }
 // Capsule strengths can be entered in mcg; those stay in mcg until they reach a full milligram.
 function fmtDose(v, u) {
@@ -181,6 +181,9 @@ function computeLadder(m) {
   if (word) return computeOralLadder(m, word);
   const unit = m.unit === 'iu' ? 'iu' : 'mg';
   const vial = num(m.vial), water = num(m.water);
+  // A vial that comes ready mixed (an oil or a solution): nothing is added, `water` is the ml it holds, and the
+  // 4-week rule for a vial you mix yourself does not apply.
+  const ready = !!m.ready;
   const perMl = vial > 0 && water > 0 ? vial / water : null;
   let wk = 1, open = false, total = 0, allDefined = true; const run = [];
   const rows = (m.steps || []).map((s, i) => {
@@ -201,8 +204,8 @@ function computeLadder(m) {
     }
     if (n > 0 && weekly > 0) { total += n * used; for (let k = 0; k < n; k++) run.push(used); } else allDefined = false;
     let warn = '';
-    if (units !== null && units > 100) warn = 'More than one full 1ml syringe. Split it into two draws or use less bac water.';
-    else if (units !== null && units > 0 && units < 2) warn = 'A very small draw is hard to measure. Add more bac water so each dose is bigger.';
+    if (units !== null && units > 100) warn = 'More than one full 1ml syringe. Split it into two draws' + (ready ? '.' : ' or use less bac water.');
+    else if (units !== null && units > 0 && units < 2) warn = 'A very small draw is hard to measure.' + (ready ? '' : ' Add more bac water so each dose is bigger.');
     return {
       i, label, start, end, freq: f, weekly, used, per, units,
       weeklyText: weekly > 0 ? fmtAmt(weekly, unit) + ' / week' : '—',
@@ -213,9 +216,9 @@ function computeLadder(m) {
   });
   const firstW = rows.find(r => r.vialWeeks);
   const lastW = [...rows].reverse().find(r => r.vialWeeks);
-  const vialsNeeded = allDefined && vial > 0 && rows.length ? vialsForRun(run, vial) : null;
+  const vialsNeeded = allDefined && vial > 0 && rows.length ? vialsForRun(run, vial, ready ? Infinity : MIXED_WEEKS) : null;
   return {
-    oral: false, word: 'vial', unit, vial, water, perMl, rows,
+    oral: false, word: 'vial', unit, vial, water, perMl, rows, ready,
     conc: perMl ? fmtAmt(perMl, unit) + ' per ml · 10 units = ' + fmtAmt(perMl / 10, unit) : '',
     vialsNeeded,
     // true when the 4-week rule for a mixed vial adds vials on top of what the doses alone would take
@@ -284,13 +287,14 @@ function ladderNeed(L) {
   }
   const cover = wks => wks < 1 ? 'less than a week' : 'about ' + weeksText(wks);
   if (L.vialsNeeded && L.totalWeeks) {
-    const a = Math.min(L.vialStart, MIXED_WEEKS), z = Math.min(L.vialTop, MIXED_WEEKS);
+    const keep = L.ready ? Infinity : MIXED_WEEKS;
+    const a = Math.min(L.vialStart, keep), z = Math.min(L.vialTop, keep);
     return { big: L.vialsNeeded + ' vial' + s(L.vialsNeeded), rest: span,
       sub: 'One vial covers ' + cover(a) + (Math.abs(z - a) > 0.4 ? ' at the starting dose and ' + cover(z) + ' at the top dose.' : ' at this dose.') + (L.shelf ? ' A mixed vial is used within 4 weeks, so what is left after that is not counted.' : '') };
   }
   const firstW = L.rows.find(r => r.vialWeeks);
   if (!(L.vial > 0)) return { hint: 'Enter the vial strength to see how many vials this takes.' };
-  return { hint: firstW ? 'One vial covers ' + cover(Math.min(firstW.vialWeeks, MIXED_WEEKS)) + ' at this dose. Give every phase a number of weeks to see the total.' : 'Enter a weekly dose to see how many vials this takes.' };
+  return { hint: firstW ? 'One vial covers ' + cover(Math.min(firstW.vialWeeks, L.ready ? Infinity : MIXED_WEEKS)) + ' at this dose. Give every phase a number of weeks to see the total.' : 'Enter a weekly dose to see how many vials this takes.' };
 }
 
 function rowForWeekCustom(ladder, wk) {
@@ -307,6 +311,8 @@ function rowForWeekCustom(ladder, wk) {
 // Once mixed, a vial is used within about 4 weeks (the storage rule shown across the site),
 // so whatever is still in a vial 4 weeks after mixing is not counted on.
 const MIXED_WEEKS = 4;
+// How long one vial of this item can be counted on: 4 weeks once you have mixed it, no limit when it comes ready mixed.
+const vialKeeps = it => it && it.ready ? Infinity : MIXED_WEEKS;
 
 function parseDuration(txt) {
   const s = String(txt || '');
@@ -320,10 +326,11 @@ function parseDuration(txt) {
 }
 
 // Vials to cover a list of weekly amounts. A dose can finish one vial and start the next.
-function vialsForRun(weekly, vialAmt) {
+function vialsForRun(weekly, vialAmt, keep) {
+  const keepWeeks = keep || MIXED_WEEKS;
   let vials = 0, left = 0, age = 0;
   weekly.forEach(amount => {
-    if (left > 1e-9 && age >= MIXED_WEEKS) left = 0;
+    if (left > 1e-9 && age >= keepWeeks) left = 0;
     let need = amount;
     while (need > 1e-9) {
       if (left <= 1e-9) { vials++; left = vialAmt; age = 0; }
@@ -365,7 +372,7 @@ function protocolSupply(it) {
     if (it.oral && it.unitWord) return [Math.ceil(total - 1e-9), false];
     if (it.oral) return it.bottle > 0 ? [Math.max(1, Math.ceil(total / it.bottle - 1e-9)), false] : null;
     if (!(it.vialAmt > 0)) return null;
-    const v = vialsForRun(a, it.vialAmt);
+    const v = vialsForRun(a, it.vialAmt, vialKeeps(it));
     return [v, v > Math.ceil(total / it.vialAmt - 1e-9)];
   };
   const lo = countFor(dur.min), hi = dur.max === dur.min ? lo : countFor(dur.max);

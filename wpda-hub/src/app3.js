@@ -49,12 +49,14 @@ function ModelFields({ m, onChange, isCustom }) {
       <label class="field"><span>${capFirst(w)}s per bottle (optional)</span><input class="input" inputmode="numeric" placeholder="e.g. 60" value=${m.bottle || ''} onInput=${e => onChange({ bottle: e.target.value.replace(/[^\d]/g, '') })} /></label>` : html`
       <div class="field"><span>Vial strength</span><div class="row g8"><input class="input grow" inputmode="decimal" aria-label="Vial strength" value=${m.vial} onInput=${e => onChange({ vial: e.target.value })} />
         <select class="select" style="width:96px" aria-label="Unit" value=${m.unit} onChange=${e => onChange({ unit: e.target.value })}><option value="mg">mg</option><option value="iu">IU</option></select></div></div>
+      ${isCustom ? html`<div class="field"><span>In the vial</span><div class="seg full" role="group" aria-label="In the vial"><button type="button" aria-pressed=${String(!m.ready)} onClick=${() => onChange({ ready: false })}>Powder to mix</button><button type="button" aria-pressed=${String(!!m.ready)} onClick=${() => onChange({ ready: true })}>Ready mixed</button></div></div>` : null}
+      ${m.ready ? html`<label class="field"><span>Vial size (ml)</span><input class="input" inputmode="decimal" placeholder="e.g. 10" value=${m.water} onInput=${e => onChange({ water: e.target.value })} /></label>` : html`
       <div class="field"><span>Bac water added (ml)</span><div class="row g6 wrapx">${BAC_OPTIONS.map(v => html`<button type="button" class="pill" aria-pressed=${String(wNum === v)} onClick=${() => onChange({ water: String(v) })}>${v}ml</button>`)}
-        <input class="input" style="width:84px" inputmode="decimal" aria-label="Other water volume (ml)" value=${m.water} onInput=${e => onChange({ water: e.target.value })} /></div></div>`}
+        <input class="input" style="width:84px" inputmode="decimal" aria-label="Other water volume (ml)" value=${m.water} onInput=${e => onChange({ water: e.target.value })} /></div></div>`}`}
       <label class="field"><span>Time of day</span><select class="select" value=${m.when} onChange=${e => onChange({ when: e.target.value })}>${WHENS.filter(x => !oral || x[0] !== 'weekly').map(x => html`<option value=${x[0]}>${x[1]}</option>`)}</select></label>
       ${oral ? null : html`<label class="field"><span>Injection site</span><select class="select" value=${m.site} onChange=${e => onChange({ site: e.target.value })}>${SITES.map(x => html`<option value=${x}>${x}</option>`)}</select></label>`}
     </div>
-    ${!oral && L.conc ? html`<div class="okbox">${fmtAmt(num(m.vial), m.unit === 'iu' ? 'iu' : 'mg')} + ${m.water}ml water = <b>${L.conc}</b></div>` : null}
+    ${!oral && L.conc ? html`<div class="okbox">${fmtAmt(num(m.vial), m.unit === 'iu' ? 'iu' : 'mg')} ${m.ready ? 'in a ' + m.water + 'ml vial' : '+ ' + m.water + 'ml water'} = <b>${L.conc}</b></div>` : null}
     <${TitrationEditor} m=${m} onChange=${onChange} />
   </div>`;
 }

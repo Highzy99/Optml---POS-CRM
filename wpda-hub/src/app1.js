@@ -174,7 +174,9 @@ function customItem(key, m, p) {
     key, kind: p ? 'own' : 'custom', p, model: m, ladder: L,
     name, sub: p ? p.sub : 'Custom compound', goal: p ? p.goal : 'custom', icon: p ? GOAL_ICONS[p.goal] : null,
     desc: p ? p.desc : '', oral: false,
-    vialLabel: 'Vial', vial: L.vial ? fmtAmt(L.vial, L.unit) : '—', water: L.water, conc: L.conc,
+    // Ready mixed: no bac water anywhere (`water` stays empty, so nothing asks for mixing); `vialMl` is what the vial holds.
+    ready: !!L.ready, vialMl: L.ready ? L.water : null,
+    vialLabel: 'Vial', vial: L.vial ? fmtAmt(L.vial, L.unit) : '—', water: L.ready ? null : L.water, conc: L.conc,
     when: m.when || 'any', whenLabel: WHEN_LABEL[m.when] || 'Any time',
     freqText,
     site: m.site || SITES[0], duration: L.totalWeeks ? L.totalWeeks + ' weeks' : (p ? specOf(p, 'Duration') : 'Ongoing'),
@@ -182,7 +184,7 @@ function customItem(key, m, p) {
     tableRows: L.rows.map(r => [r.label, r.weeklyText, r.perText, r.freq.label, r.draw]),
     rows: L.rows.map(r => ({ label: r.label, dose: r.weeklyText, extra: r.perText + ' per injection · ' + r.freq.label.toLowerCase(), draw: r.draw, units: r.units, warn: r.warn })),
     note: p ? ownNote(p.note) : '',
-    prep: L.water ? 'Add ' + trimNum(L.water, 2) + 'ml bac water' : '',
+    prep: L.ready ? 'Ready mixed · nothing to add' : (L.water ? 'Add ' + trimNum(L.water, 2) + 'ml bac water' : ''),
     vialStart: L.vialStart, vialTop: L.vialTop, vialsNeeded: L.vialsNeeded,
     vialAmt: L.vial, weeklyAt: wk => { const r = rowForWeekCustom(L, wk); return r && r.used > 0 ? r.used : null; },
     week
