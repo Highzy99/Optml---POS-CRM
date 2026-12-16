@@ -41,6 +41,7 @@ const INTEL_DEFAULTS={
   web_paid_template:"Thanks {first_name}! Payment received for {ref} ✅\n\n{items}\n\nI'll get it packed and sent out, and you'll get your tracking as soon as it's dropped at the post office 📦",
   web_left_template:"Hey {first_name}! I saw you started an order on the price list 😊\n\n{items}\n\nTotal: {total}\n\nWant me to lock it in for you? Happy to answer any questions too.",
   paid_sms_template:"Hi {first_name}! Payment received for your order {ref} ✅ Thank you!\n\nI'll send your order out shortly with tracking 📦",
+  protocol_template:"Hi {first_name}! Here's your protocol 😊\n\nIt has your doses week by week, how to mix and inject, and a tracker to tick off as you go:\n{link}",
   enquiry_template:"Hey! Thanks for reaching out 😊\n\nYou can order through our price list here: {link}\n\nAdd what you need to your cart, pop in your details and pay by PayID. Once your payment has gone through, send the payment summary back to this chat and I'll get your order shipped out 📦",
 };
 const Intel={
@@ -321,12 +322,12 @@ const IntelUI={
       <div class="g2">${nf('st-in-target','Monthly revenue target $','e.g. 8000')}<div class="f"><label>Your PayID</label><input class="in" id="st-in-payid" inputmode="tel"></div></div>
       <div class="g3">${nf('st-in-cycle','Days 1 vial lasts','30')}${nf('st-in-lead','Supplier days','14')}${nf('st-in-tgt','Shelf days','45')}</div>
       <div class="hint" style="margin-top:0">Radar: once someone has ordered twice it uses their own gap; before that it guesses days per vial × vials in their last order. Restock: covers the supplier's delivery time plus the days you want on the shelf, in 10-packs.</div>
-      ${ta('st-in-nudge','Reorder nudge (due now)',4)}${ta('st-in-winback','Win-back (slipping / lapsed)',4)}${ta('st-in-prospect','Never ordered',3)}${ta('st-in-remind','Payment reminder',4)}${ta('st-in-web','Web order reply — not paid yet',5)}${ta('st-in-webpaid','Web order reply — screenshot received',4)}${ta('st-in-webleft','Web order follow-up — left at checkout',4)}${ta('st-in-paidsms','Payment received SMS',3)}${ta('st-in-enquiry','Enquiry reply · order on the website',5)}
-      <div class="hint">Tags: {first_name} {name} {product} {last_date} · payment reminder also {sale_no} {total} {payid} · web order reply {ref} {items} {total} {payid} · payment received SMS {ref} {sale_no} {total} {items} · enquiry reply {link}</div></div></div>`);
+      ${ta('st-in-nudge','Reorder nudge (due now)',4)}${ta('st-in-winback','Win-back (slipping / lapsed)',4)}${ta('st-in-prospect','Never ordered',3)}${ta('st-in-remind','Payment reminder',4)}${ta('st-in-web','Web order reply — not paid yet',5)}${ta('st-in-webpaid','Web order reply — screenshot received',4)}${ta('st-in-webleft','Web order follow-up — left at checkout',4)}${ta('st-in-paidsms','Payment received SMS',3)}${ta('st-in-enquiry','Enquiry reply · order on the website',5)}${ta('st-in-protocol','Protocol link message',4)}
+      <div class="hint">Tags: {first_name} {name} {product} {last_date} · payment reminder also {sale_no} {total} {payid} · web order reply {ref} {items} {total} {payid} · payment received SMS {ref} {sale_no} {total} {items} · enquiry reply {link} · protocol link {link}</div></div></div>`);
   },
-  fillSettings(){ const c=Intel.cfg(); const set=(id,v)=>{ const e=$(id); if(e) e.value=v??''; }; set('st-in-target',c.month_target||''); set('st-in-payid',c.payid); set('st-in-cycle',c.cycle_days); set('st-in-lead',c.lead_days); set('st-in-tgt',c.target_days); set('st-in-nudge',c.nudge_template); set('st-in-winback',c.winback_template); set('st-in-prospect',c.prospect_template); set('st-in-remind',c.remind_template); set('st-in-web',c.web_template); set('st-in-webpaid',c.web_paid_template); set('st-in-webleft',c.web_left_template); set('st-in-paidsms',c.paid_sms_template); set('st-in-enquiry',c.enquiry_template); },
+  fillSettings(){ const c=Intel.cfg(); const set=(id,v)=>{ const e=$(id); if(e) e.value=v??''; }; set('st-in-target',c.month_target||''); set('st-in-payid',c.payid); set('st-in-cycle',c.cycle_days); set('st-in-lead',c.lead_days); set('st-in-tgt',c.target_days); set('st-in-nudge',c.nudge_template); set('st-in-winback',c.winback_template); set('st-in-prospect',c.prospect_template); set('st-in-remind',c.remind_template); set('st-in-web',c.web_template); set('st-in-webpaid',c.web_paid_template); set('st-in-webleft',c.web_left_template); set('st-in-paidsms',c.paid_sms_template); set('st-in-enquiry',c.enquiry_template); set('st-in-protocol',c.protocol_template); },
   async saveSettings(){ if(!$('st-in-cycle')) return; const g=id=>$(id).value; const n=(id,old)=>{ const v=g(id).trim(); return v===''||isNaN(+v)?old:+v; }; const c=Intel.cfg();
-    await Store.setSetting('intel',{month_target:n('st-in-target',0),payid:g('st-in-payid').trim(),cycle_days:n('st-in-cycle',c.cycle_days),lead_days:n('st-in-lead',c.lead_days),target_days:n('st-in-tgt',c.target_days),nudge_template:g('st-in-nudge'),winback_template:g('st-in-winback'),prospect_template:g('st-in-prospect'),remind_template:g('st-in-remind'),...($('st-in-web')?{web_template:g('st-in-web'),web_paid_template:g('st-in-webpaid')}:{}),...($('st-in-webleft')?{web_left_template:g('st-in-webleft')}:{}),...($('st-in-paidsms')?{paid_sms_template:g('st-in-paidsms')}:{}),...($('st-in-enquiry')?{enquiry_template:g('st-in-enquiry')}:{})}); },
+    await Store.setSetting('intel',{month_target:n('st-in-target',0),payid:g('st-in-payid').trim(),cycle_days:n('st-in-cycle',c.cycle_days),lead_days:n('st-in-lead',c.lead_days),target_days:n('st-in-tgt',c.target_days),nudge_template:g('st-in-nudge'),winback_template:g('st-in-winback'),prospect_template:g('st-in-prospect'),remind_template:g('st-in-remind'),...($('st-in-web')?{web_template:g('st-in-web'),web_paid_template:g('st-in-webpaid')}:{}),...($('st-in-webleft')?{web_left_template:g('st-in-webleft')}:{}),...($('st-in-paidsms')?{paid_sms_template:g('st-in-paidsms')}:{}),...($('st-in-enquiry')?{enquiry_template:g('st-in-enquiry')}:{}),...($('st-in-protocol')?{protocol_template:g('st-in-protocol')}:{})}); },
   radarBanner(){ const el=$('cust-radar'); if(!el) return; if(App.courier){ el.innerHTML=''; return; } const R=Radar.all(); const due=R.filter(p=>Radar.inSeg(p,'due')).length, slip=R.filter(p=>p.st==='slipping').length, lap=R.filter(p=>p.st==='lapsed').length;
     el.innerHTML=`<div class="card tap" onclick="Radar.open()" style="cursor:pointer;margin-bottom:12px"><div class="pad" style="display:flex;align-items:center;gap:12px"><div class="ic" style="width:38px;height:38px;border-radius:12px;background:var(--go-soft);color:var(--go);display:flex;align-items:center;justify-content:center;font-size:18px">↻</div><div style="flex:1;min-width:0"><div style="font-weight:500">Reorder radar</div><div class="hint" style="margin:2px 0 0">${due?`<b style="color:var(--amber)">${due} due now</b>`:'Nobody due'} · ${slip} slipping · ${lap} lapsed</div></div><span class="chev">›</span></div></div>`; },
 };
@@ -449,6 +450,72 @@ const PaidSms={
     const L=this.log(); L[id]=new Date().toISOString(); try{ localStorage.setItem(this.KEY,JSON.stringify(L)); }catch(e){}
     toast('Opening Messages · text copied too','ok',3000); setTimeout(()=>Sales.refresh(id),600); },
   note(s){ const t=this.sent(s.id); return t?`<div class="hint" style="margin:6px 0 0">Payment SMS opened ${new Date(t).toLocaleString('en-AU',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})} on this device</div>`:''; },
+};
+
+// ============================================================
+// PROTOCOL LINK — on a paid sale: the customer's protocol, built from what they bought, ready to send as a link.
+// The link is the price list's own protocol page (stayoptml.vercel.app/protocol/<id>): their name on it, their doses week
+// by week, the mixing and injection guide and a tracker. The plan is saved with share_protocol, the call the price list
+// uses for "Send web page", so the same sale always gives the same link.
+// MAP is the price list's SKU_PROTOCOL (wpda-hub/src/shop.js): the site build stops if the two differ, so change both.
+// EXTRA is POS products that have a protocol but aren't on the price list under that SKU.
+// ============================================================
+const Proto={
+  SITE:'https://stayoptml.vercel.app', KEY:'optml-proto-sent', cur:null, l:null, links:{},
+  MAP:{
+    RE10: ['reta', 0], RE20: ['reta', 1], RE30: ['reta', 2], TI10: ['tirz', 0], TI20: ['tirz', 1], TI30: ['tirz', 2],
+    TE10: ['tesa', 0], SL10: ['slu', 0], BP10: ['bpc', 0], TB10: ['tb', 0], KP10: ['kpv', 0], WO20: ['wolv', 0], BA50: ['bpcarg', 0],
+    GH50: ['ghk', 0], GH100: ['ghk', 1], ME10: ['mt2', 0], GL70: ['glow', 0], KL80: ['klow', 0], MO10: ['mots', 0], MO40: ['mots', 1],
+    NA1000: ['nad', 0], CJ10: ['cjc', 0], GH10: ['ghrp', 0], SK10: ['selank', 0], SX10: ['semax', 0], KI10: ['kiss', 0], DS10: ['dsip', 0]
+  },
+  EXTRA:{ NA10:['nad',0], HC10:['hcg',0] },   // NAD+ 1000mg is NA10 here and NA1000 on the price list; HCG has a protocol but isn't on the price list
+  log(){ try{ const v=JSON.parse(localStorage.getItem(this.KEY)||'{}'); return v&&typeof v==='object'?v:{}; }catch(e){ return {}; } },
+  sent(id){ return this.log()[id]||''; },
+  // what's on the sale, sorted: `plan` is [protocol, vial size] in the order bought (one per compound), `names` go with it,
+  // `left` is what has no protocol (bac water aside)
+  picks(s){ const plan=[], names=[], left=[];
+    (s.items||[]).forEach(i=>{ const p=Store.cache.products.find(x=>x.id===i.product_id); const sku=String((p&&p.sku)||i.sku||'').toUpperCase(), name=(p&&p.name)||i.name||sku; const m=this.MAP[sku]||this.EXTRA[sku];
+      if(m){ if(!plan.some(o=>o[0]===m[0])){ plan.push(m); names.push(name); } } else if(!/^BW\d/.test(sku)&&!left.includes(name)) left.push(name); });
+    return {plan,names,left}; },
+  show(s){ return !App.courier&&!!s&&['Paid','Sent to Courier','Dispatched','Delivered'].includes(s.status)&&this.picks(s).plan.length>0; },
+  // "Louisa Sioli" goes on the page as "Louisa S": plainly theirs, without a full name on a page anyone with the link can open
+  nameOn(s){ const w=String((s.customer||{}).name||'').trim().split(/\s+/).filter(Boolean); return !w.length?'':w.length===1?w[0]:w[0]+' '+w[w.length-1][0].toUpperCase(); },
+  payload(s){ return {v:2,id:'pos-'+s.id,n:this.nameOn(s),b:'optml',d:'',t:'',o:{},i:this.picks(s).plan.map(m=>[m[0],m[1],2,0])}; },
+  enc(o){ return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); },
+  // the short link; if the plan can't be saved just now it rides in the link itself (long, opens the same page)
+  async link(s){ const p=this.payload(s), k=this.enc(p); if(this.links[k]) return this.links[k];
+    if(Store.mode==='cloud'&&Store.sb){ try{ const r=await Promise.race([Store.sb.rpc('share_protocol',{p}), new Promise(ok=>setTimeout(()=>ok({error:'slow'}),8000))]);
+      if(r&&!r.error&&typeof r.data==='string'&&/^[a-z0-9]{8,20}$/.test(r.data)) return (this.links[k]={url:this.SITE+'/protocol/'+r.data,short:true}); }catch(e){} }
+    return {url:this.SITE+'/protocol#plan='+k,short:false}; },
+  sale(){ return Store.cache.sales.find(x=>x.id===this.cur); },
+  text(s,url){ const c=s.customer||{}, t=Intel.cfg().protocol_template||''; const out=Intel.fill(t,{first_name:firstName(c.name),name:c.name||'',link:url}); return /\{link\}/.test(t)?out:(out.trim()+'\n'+url).trim(); },
+  async open(id){ if(!App.ownerOnly()) return; const s=Store.cache.sales.find(x=>x.id===id); if(!s||!this.picks(s).plan.length) return; this.cur=id; this.l=null;
+    mk.sheet('sh-proto','Their <em>protocol</em>'); Sheet.open('sh-proto'); this.render();
+    const l=await this.link(s); if(this.cur!==id) return; this.l=l; this.render(); },
+  retry(){ if(this.cur) this.open(this.cur); },
+  render(){ const s=this.sale(), el=$('sh-proto-b'); if(!s||!el) return; const {names,left}=this.picks(s), c=s.customer||{}, l=this.l, nm=this.nameOn(s);
+    el.innerHTML=`
+    <div class="lab">${esc(nm?'Protocol for '+nm:'Their protocol')}</div>
+    <div class="card"><div class="pad">${names.map(n=>`<div class="tl"><span class="k">${esc(n)}</span></div>`).join('')}
+      <div class="hint">Built from sale #${esc(s.sale_no)}: doses week by week, how to mix and inject, and a tracker to tick off.${left.length?' Not in it, no protocol yet: '+esc(left.join(', '))+'.':''}</div></div></div>
+    ${!l?`<div class="note" style="margin-top:14px">Making the link…</div>`:`
+    <div class="lab" style="margin-top:24px">Message</div>
+    <div class="card"><div class="pad" style="white-space:pre-wrap;word-break:break-word;font-size:15px;line-height:1.45">${esc(this.text(s,l.url))}</div></div>
+    ${l.short?'':`<div class="hint">The short link couldn't be made just now, so this one is long. It opens the same page. <a href="#" onclick="Proto.retry();return false">Try again</a></div>`}
+    <div class="actions">${c.phone?`<button class="btn go" onclick="Proto.wa()">WhatsApp</button><button class="btn" onclick="Proto.sms()">SMS</button>`:''}<button class="btn ${c.phone?'':'go'}" onclick="Proto.share()">${navigator.share?'Share':'Copy message'}</button><button class="btn" onclick="Proto.copyLink()">Copy link</button><button class="btn" onclick="Proto.view()">Open it</button></div>
+    <div class="hint">WhatsApp and SMS open their chat with the message typed, ready for you to send. Change the wording in Settings → Insights &amp; nudges.</div>`}`; },
+  // Note it on the sale underneath. Refreshing the sale brings its sheet to the front, so this one goes back on top of it.
+  mark(){ const id=this.cur; if(!id) return; const L=this.log(); L[id]=new Date().toISOString(); try{ localStorage.setItem(this.KEY,JSON.stringify(L)); }catch(e){}
+    if(typeof Sales!=='undefined'){ Sales.refresh(id); const me=$('sh-proto'); if(me&&me.classList.contains('on')) Sheet.open('sh-proto'); } },
+  wa(){ const s=this.sale(); if(!s||!this.l) return; if(WA.open((s.customer||{}).phone,this.text(s,this.l.url))) this.mark(); },
+  sms(){ const s=this.sale(); if(!s||!this.l) return; const a=document.createElement('a'); a.href=PaidSms.link((s.customer||{}).phone,this.text(s,this.l.url)); document.body.appendChild(a); a.click(); a.remove(); this.mark(); },
+  // On a phone this opens the share sheet; elsewhere it copies the message.
+  async share(){ const s=this.sale(); if(!s||!this.l) return; const t=this.text(s,this.l.url);
+    if(navigator.share){ try{ await navigator.share({text:t}); this.mark(); return; }catch(e){ if(e&&e.name==='AbortError') return; } }
+    const ok=await copyText(t); toast(ok?'Message copied · paste it to them':'Couldn\'t copy, press and hold the message to copy it',ok?'ok':'err'); if(ok) this.mark(); },
+  async copyLink(){ if(!this.l) return; const ok=await copyText(this.l.url); toast(ok?'Link copied':'Couldn\'t copy, press and hold the link to copy it',ok?'ok':'err'); },
+  view(){ if(this.l) window.open(this.l.url,'_blank','noopener'); },
+  note(s){ const t=this.sent(s.id); return t?`<div class="hint" style="margin:6px 0 0">Protocol link opened to send ${new Date(t).toLocaleString('en-AU',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})} on this device</div>`:''; },
 };
 
 // ============================================================

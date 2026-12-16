@@ -7,6 +7,16 @@ lib = rd('htm-preact-standalone.umd.js')
 app = '\n'.join(rd(f) for f in ['shopdata.js', 'shop.js', 'app1.js', 'app2.js', 'app3.js', 'app4.js', 'webdoc.js', 'app5.js'])
 js_all = rd('data.js') + rd('logic.js') + app
 assert '</script' not in js_all.lower() and '</script' not in lib.lower()
+# The POS builds a customer's protocol link from what they bought, so it carries the same SKU → protocol table
+# (Proto.MAP in features.js). Stop here if the two have drifted apart.
+import re
+def sku_table(text, start):
+    block = text[text.index(start):]
+    return dict((k, (pid, int(i))) for k, pid, i in re.findall(r"(\w+):\s*\['(\w+)',\s*(\d+)\]", block[:block.index('}')]))
+site_table = sku_table(rd('shop.js'), 'const SKU_PROTOCOL = {')
+pos_table = sku_table(open(os.path.join(B, '..', '..', 'features.js'), encoding='utf-8').read(), '  MAP:{')
+assert site_table and site_table == pos_table, 'SKU_PROTOCOL (shop.js) and Proto.MAP (features.js) differ: ' + str(sorted(set(site_table.items()) ^ set(pos_table.items())))
+
 title = 'optml · price list and dosing guide'
 desc = 'Research-grade peptides with free bac water, batch-matched certificates and a step-by-step dosing guide for every vial. Order on WhatsApp in under a minute.'
 
