@@ -2920,6 +2920,12 @@ function view(p, st) {
   return { idx, can, w, t: scaleTable(raw, w, vialSpec), specs: p.specs.map(s => [s[0], scaleSpec(s[0], s[1], w)]) };
 }
 
+// A product's note can describe its standard ladder by week number ("Weeks 1–2 are split into two injections…").
+// On your own titration those weeks aren't yours, so those sentences are left out. The rest of the note still applies.
+function ownNote(note) {
+  return String(note || '').replace(/([.!?])\s+/g, '$1\u0001').split('\u0001').filter(x => !/\bweeks?\s*\d/i.test(x)).join(' ').trim();
+}
+
 function customItem(key, m, p) {
   const L = computeLadder(m);
   const first = L.rows[0];
@@ -2960,7 +2966,7 @@ function customItem(key, m, p) {
     headers: ['Weeks', 'Weekly dose', 'Per injection', 'How often', 'Draw'],
     tableRows: L.rows.map(r => [r.label, r.weeklyText, r.perText, r.freq.label, r.draw]),
     rows: L.rows.map(r => ({ label: r.label, dose: r.weeklyText, extra: r.perText + ' per injection · ' + r.freq.label.toLowerCase(), draw: r.draw, units: r.units, warn: r.warn })),
-    note: p ? (p.note || '') : '',
+    note: p ? ownNote(p.note) : '',
     prep: L.water ? 'Add ' + trimNum(L.water, 2) + 'ml bac water' : '',
     vialStart: L.vialStart, vialTop: L.vialTop, vialsNeeded: L.vialsNeeded,
     vialAmt: L.vial, weeklyAt: wk => { const r = rowForWeekCustom(L, wk); return r && r.used > 0 ? r.used : null; },
