@@ -352,6 +352,11 @@ function Icon({ name, size = 20 }) {
     print: 'M7 9V4h10v5M7 17H5a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-2M7 14h10v6H7z', trash: 'M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12',
     back: 'M19 12H5M11 6l-6 6 6 6', ext: 'M14 5h5v5M19 5l-8 8M18 14v5H5V6h5', eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
     body: 'M12 3a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM8 9h8l-1 6h-2l-1 6-1-6H9z', drop: 'M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z',
+    // Kit and how-to icons for the protocol page: vial, syringe, pen, cartridge, pen needle, swab, sharps container, ruler, fridge, question.
+    vial: 'M9 2h6v4H9zM8.5 6h7v12.5a2.5 2.5 0 0 1-2.5 2.5h-2a2.5 2.5 0 0 1-2.5-2.5zM8.5 12h7', syringe: 'M3.87 15.18 L8.82 20.13M6.34 17.66 L8.82 15.18M5.99 12.35 L11.65 18.01M7.05 13.41 L14.83 5.64 L18.36 9.17 L10.59 16.95zM9.88 10.59 L11.65 12.35M12.35 8.11 L14.12 9.88M16.6 7.4 L20.13 3.87',
+    pen: 'M4.05 15.71 L13.24 6.52 L17.48 10.76 L8.29 19.95zM13.94 7.23 L15.71 5.46 L18.54 8.29 L16.77 10.06M17.13 6.87 L19.95 4.05M8.29 14.3 L10.41 12.18 L11.82 13.59 L9.7 15.71z', cart: 'M4.75 15.71 L14.65 5.81 L18.19 9.35 L8.29 19.25zM7.23 13.24 L10.76 16.77M15.36 6.52 L17.13 4.75 L19.25 6.87 L17.48 8.64',
+    needle: 'M7 3h10M8.5 3l1 8h5l1-8M12 11v10', swab: 'M5 5h14v14H5zM8.5 12.5c1.2-1.4 2.3-1.4 3.5 0s2.3 1.4 3.5 0', sharps: 'M4 6h16v3H4zM5.5 9h13l-1 11h-11zM10 6V4h4v2M9.5 14h5',
+    ruler: 'M3 8h18v8H3zM6.5 8v3M10 8v4M13.5 8v3M17 8v4', fridge: 'M6 3h12v18H6zM6 10h12M9 6v1.5M9 13v3', help: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.6 9.3a2.5 2.5 0 0 1 4.9.7c0 1.7-2.5 2.1-2.5 3.8M12 17.2v.1',
     shop: 'M4 7h16l-1.5 12a2 2 0 0 1-2 1.8H7.5a2 2 0 0 1-2-1.8zM9 7V6a3 3 0 0 1 6 0v1', book: 'M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 19V5M8 7h7', plan: 'M7 3v3M17 3v3M4 8h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM9 14l2 2 4-4', bag: 'M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h9.2a1 1 0 0 0 1-.8L20 8H6M9 20a1 1 0 1 0 0-2 1 1 0 0 0 0 2zM17 20a1 1 0 1 0 0-2 1 1 0 0 0 0 2z'
   };
   return html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d=${P[name]} /></svg>`;
