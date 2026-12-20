@@ -443,7 +443,9 @@ function scaleSpec(label, value, w) {
 // What it is, what it does, what research looks at it for, and how far that research has got. Written for someone new
 // to peptides. It says "studied for", never "treats": most of the range is research compounds, and the evidence line
 // says plainly whether that research is in people or only in animals. A blend lists the peptides inside it, each with its
-// own breakdown (PEPTIDE_INFO), and the amount in the vial where the product data states it.
+// own breakdown (PEPTIDE_INFO), and the amount in the vial where the product data states it. Each peptide has a goal
+// (its icon and colours, the same badges as the price list) and a short role line.
+// `ev`/`evNote` (how strong the evidence is) are kept for reference but not shown: Hyrum took them off the pages.
 
 const EVIDENCE = {
   approved: 'Approved medicine',
@@ -453,32 +455,32 @@ const EVIDENCE = {
 };
 
 const PEPTIDE_INFO = {
-  bpc: { name:'BPC-157',
+  bpc: { name:'BPC-157', goal:'restore', role:'Repair',
     what:'A chain of 15 amino acids based on a protein found in stomach juice. The best-known repair peptide.',
     does:'Researchers think it speeds up healing by growing new small blood vessels into damaged tissue and calming the inflammation around it.',
     uses:['Tendon and ligament injuries', 'Muscle strains and tears', 'Gut lining and stomach ulcers', 'Bone healing'],
     ev:'animal', evNote:'Many animal studies show faster healing. Only a few very small human studies so far.' },
-  tb: { name:'TB-500',
+  tb: { name:'TB-500', goal:'restore', role:'Recovery',
     what:'A lab-made piece of thymosin beta-4, a repair protein found in almost every cell in the body.',
     does:'Thymosin beta-4 helps repair cells travel to an injury and helps new blood vessels form there.',
     uses:['Muscle and soft-tissue recovery', 'Wound and skin healing', 'Calming inflammation'],
     ev:'animal', evNote:'The full thymosin beta-4 protein has some human trials for eye and skin healing. TB-500 itself has barely been studied in people.' },
-  ghk: { name:'GHK-Cu',
+  ghk: { name:'GHK-Cu', goal:'glow', role:'Skin and collagen',
     what:'A tiny copper-carrying peptide, three amino acids long, that your body makes itself. Levels fall as you age.',
     does:'It delivers copper to skin cells and signals them to make collagen and elastin, the proteins that keep skin firm and help wounds close.',
     uses:['Collagen and skin firmness', 'Fine lines and skin texture', 'Wound healing', 'Hair thickness'],
     ev:'early', evNote:'Skin creams with GHK-Cu have been tested in people and improved firmness and fine lines. Injections haven’t been tested in people.' },
-  kpv: { name:'KPV',
+  kpv: { name:'KPV', goal:'restore', role:'Calms inflammation',
     what:'Three amino acids taken from the tail end of alpha-MSH, a natural hormone that calms inflammation.',
     does:'It gets inside cells and turns down the signals that drive inflammation.',
     uses:['Gut inflammation (colitis and IBD)', 'Skin inflammation', 'Calming inflammation through the body'],
     ev:'animal', evNote:'Clear results in mouse studies of gut inflammation. Not yet tested in people.' },
-  cjc1295: { name:'CJC-1295',
+  cjc1295: { name:'CJC-1295', goal:'growth', role:'Growth hormone signal',
     what:'A longer-lasting, lab-made version of GHRH, the signal your brain sends to release growth hormone.',
     does:'It makes your body’s own growth hormone pulses bigger, which raises IGF-1, the hormone that carries many of growth hormone’s effects.',
     uses:['Raising your own growth hormone', 'Recovery and deep sleep', 'Lean muscle and fat loss'],
     ev:'early', evNote:'Studies in people show it raises growth hormone and IGF-1. Effects on muscle and fat haven’t been proven.' },
-  ipa: { name:'Ipamorelin',
+  ipa: { name:'Ipamorelin', goal:'growth', role:'Growth hormone pulse',
     what:'A small peptide that copies ghrelin, the hunger hormone, at the growth hormone receptor.',
     does:'It triggers a short pulse of growth hormone. It’s known for being selective: it doesn’t push up stress hormones the way older peptides like GHRP-6 can.',
     uses:['Growth hormone pulses', 'Recovery and sleep', 'A stronger effect alongside CJC-1295'],

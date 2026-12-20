@@ -113,23 +113,30 @@ h4.h4{font-size:18px;letter-spacing:-.01em;margin:28px 0 4px}
 .pen .pdial{width:16px;height:30px;margin-left:2px;border-radius:3px;background:repeating-linear-gradient(90deg,var(--ink) 0 2px,var(--n600) 2px 4px);flex:none}
 .pen .pbtn{width:8px;height:18px;margin-left:2px;border-radius:0 4px 4px 0;background:var(--ink);flex:none}
 
-.gd{display:flex;flex-direction:column;gap:10px;margin-top:14px}
-.gd-what{max-width:62ch}
-.gd-h{font-size:14px;font-weight:700;color:var(--ink);margin-top:6px}
-.gd-uses{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
-.gd-uses li{position:relative;padding-left:20px;line-height:1.45;color:var(--ink)}
-.gd-uses li::before{content:'';position:absolute;left:4px;top:.55em;width:7px;height:7px;border-radius:50%;background:var(--ink)}
-.gd-ev{font-size:14.5px;color:var(--n600);line-height:1.5}
-.evtag{display:inline-block;font-size:12.5px;font-weight:700;border-radius:999px;padding:3px 10px;margin-right:4px;white-space:nowrap}
-.ev-approved{background:var(--ok-soft);color:#1d5c33}.ev-trials{background:var(--lid-soft);color:var(--lid-ink)}.ev-early{background:#fff3d6;color:#6b4e00}.ev-animal{background:var(--sunken);color:var(--n700)}
-.gd-care{background:var(--warn-soft);color:var(--warn-text);border-radius:14px;padding:11px 14px;font-size:14.5px;line-height:1.5}
+/* the guide: the goal's colours (badge, ink, wash) from the price list's goal badges */
+.gt-restore{--gb:#bcdeff;--gi:#1e4cbb;--gw:#eff6ff}.gt-weight{--gb:#fe8b8c;--gi:#792122;--gw:#fff1f1}.gt-glow{--gb:#ffc3d6;--gi:#a93e74;--gw:#fff2f7}.gt-energy{--gb:#fe7d4e;--gi:#5f240f;--gw:#fff2eb}.gt-growth{--gb:#96e9a9;--gi:#24462c;--gw:#eefbf1}.gt-edge{--gb:#fdc2fb;--gi:#553653;--gw:#fff1fe}.gt-vitality{--gb:#f0e96c;--gi:#383110;--gw:#fdfbe2}.gt-sleep{--gb:#d1b5ff;--gi:#3b2a57;--gw:#f6f1ff}.gt-custom{--gb:#cfd2d7;--gi:#3f4147;--gw:#f5f6f7}
+.gd{display:flex;flex-direction:column;gap:12px;margin-top:16px}
+.gd-what{font-size:17px;line-height:1.6;max-width:60ch}
+.gd-h{font-size:16.5px;letter-spacing:-.01em;margin-top:10px}
+.gd-uses{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px}
+.gd-uses li{display:flex;align-items:flex-start;gap:11px;font-size:15.5px;line-height:1.4;font-weight:500;color:var(--ink)}
+.gd-ck{position:relative;flex:none;width:22px;height:22px;border-radius:50%;background:var(--gb)}
+.gd-ck::after{content:'';position:absolute;left:8px;top:4.5px;width:5px;height:10px;border:solid var(--gi);border-width:0 2.2px 2.2px 0;transform:rotate(45deg)}
+.gd>.gd-uses{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.gd>.gd-uses li{align-items:center;min-height:58px;padding:12px 14px;border-radius:18px;background:var(--gw)}
+@media (max-width:520px){.gd>.gd-uses{grid-template-columns:1fr;gap:6px}.gd>.gd-uses li{min-height:0;padding:12px 14px}}
+.gd-care{background:var(--warn-soft);color:var(--warn-text);border-radius:16px;padding:13px 16px;font-size:15px;line-height:1.5}
 .gd-care b{color:inherit}
-.gd-parts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:10px}
-.gd-part{border:1px solid var(--n200);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;background:#fff}
-.gd-part h5{margin:0;font-size:17px;letter-spacing:-.01em;color:var(--ink)}
-.gd-part h5 span{font-size:14px;font-weight:500;color:var(--n600)}
-.gd-part p{font-size:15px}
-.gd-part .gd-uses li{font-size:15px}
+.gd-parts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:12px}
+.gd-part{display:flex;flex-direction:column;gap:14px;padding:18px 18px 20px;border-radius:24px;background:linear-gradient(165deg,var(--gw) 0%,#fff 58%);box-shadow:inset 0 0 0 1px rgba(34,35,38,.08)}
+.gd-ph{display:flex;align-items:center;gap:12px}
+.gd-ph img{width:46px;height:46px;flex:none}
+.gd-pn{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.gd-pn h5{margin:0;font-size:20px;letter-spacing:-.025em;line-height:1.1;color:var(--ink)}
+.gd-role{font-size:14px;font-weight:600;color:var(--gi)}
+.gd-amt{flex:none;align-self:flex-start;font-size:13px;font-weight:700;color:var(--ink);background:#fff;border-radius:999px;padding:5px 11px;box-shadow:inset 0 0 0 1px rgba(34,35,38,.12)}
+.gd-part p{font-size:15px;line-height:1.55}
+.gd-part .gd-uses{padding-top:14px;border-top:1px solid rgba(34,35,38,.08)}
 
 .price{border:1px solid var(--n200);border-radius:18px;overflow:hidden}
 .prow{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:14px 16px;border-bottom:1px solid var(--n200)}
@@ -222,7 +229,7 @@ footer .fine{border-top:1px solid rgba(255,255,255,.14);padding-top:18px;margin-
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .top,.cta,.jsonly,.prog{display:none!important}
   body{font-size:13.5px}section{padding-top:26px}
-  .first,.steps li,.item,.sup,.ck,.trow,.note,.warn,.inbox,.gt tr,.gd-part,.prow,.saving{break-inside:avoid}
+  .first,.steps li,.item,.sup,.ck,.trow,.note,.warn,.inbox,.gt tr,.gd-part,.gd-uses li,.prow,.saving{break-inside:avoid}
   footer{background:#fff;color:var(--n600);margin-top:24px;padding:16px 0}footer .mark{color:var(--ink)}footer .mark svg{filter:none}footer h2{display:none}footer .fine{color:var(--n600);border-color:var(--n200)}
 }
 `;
@@ -343,7 +350,7 @@ function WebDoc({ st, items, link, home, title }) {
         return html`<article class=${'cmp' + (it.goal ? ' g-' + it.goal : '')} id=${cid(it)}>
         <div class="cmph">${it.icon ? html`<img src=${it.icon} alt="" />` : html`<span class="av">${initials(it.name)}</span>`}
           <div><h3>${pp[0]}${pp[1] ? html` <span>${pp[1]}</span>` : null}</h3><p>${it.sub}${it.kind === 'own' || it.kind === 'custom' ? ' · custom titration' : ''}</p></div></div>
-        ${it.p && guideOf(it.p.id) ? html`<${GuideView} g=${guideOf(it.p.id)} />` : it.desc ? html`<p class="intro">${it.desc}</p>` : null}
+        ${it.p && guideOf(it.p.id) ? html`<${GuideView} g=${guideOf(it.p.id)} goal=${it.goal} />` : it.desc ? html`<p class="intro">${it.desc}</p>` : null}
         <div class="first"><div class="fl"><span class="lbl">${it.pen ? 'Dial on your pen' : 'Start with'}</span><b class="big">${drawOf(w1)}</b><span class="how">${[w1 ? w1.dose : '', lower(it.freqText)].filter(Boolean).join(' · ')}</span></div>
           ${!it.oral && u !== null ? html`<div class="fr">${it.pen ? html`<${Pen} units=${u} />` : html`<${Syringe} units=${u} /><div class="syr-scale"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div>`}</div>` : null}</div>
         <h4 class="h4">Week by week</h4>

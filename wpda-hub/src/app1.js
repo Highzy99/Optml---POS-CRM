@@ -394,21 +394,22 @@ function Ladder({ rows, syringes = true, pen = false }) {
   </div>`)}</div>`;
 }
 
-// The plain-English guide to a compound (GUIDE in data.js): what it is and does, what it's studied for, how strong the
-// evidence is, and for a blend, each peptide inside it. The same markup goes into the web page and the PDF.
-function GuideView({ g, compact }) {
+// The plain-English guide to a compound (GUIDE in data.js): what it is and does and what it's studied for, and for a
+// blend, a card for each peptide inside it with its goal badge. The same markup goes into the web page and the PDF.
+// `goal` colours the block (the compound's goal); each peptide card takes its own.
+function GuideView({ g, goal, compact }) {
   if (!g) return null;
-  const uses = list => list && list.length ? html`<ul class="gd-uses">${list.map(u => html`<li>${u}</li>`)}</ul>` : null;
-  const ev = (k, note) => k ? html`<p class="gd-ev"><span class=${'evtag ev-' + k}>${EVIDENCE[k]}</span> ${note || ''}</p>` : null;
-  return html`<div class=${'gd' + (compact ? ' compact' : '')}>
+  const uses = list => list && list.length ? html`<ul class="gd-uses">${list.map(u => html`<li><span class="gd-ck" aria-hidden="true"></span><span>${u}</span></li>`)}</ul>` : null;
+  return html`<div class=${'gd gt-' + (goal || 'custom') + (compact ? ' compact' : '')}>
     <p class="gd-what">${g.what} ${g.does}</p>
-    ${g.uses ? html`<div class="gd-h">What it's studied for</div>${uses(g.uses)}` : null}
-    ${ev(g.ev, g.evNote)}
+    ${g.uses ? html`<h4 class="gd-h">What it's studied for</h4>${uses(g.uses)}` : null}
     ${g.care ? html`<p class="gd-care"><b>Good to know:</b> ${g.care}</p>` : null}
-    ${g.parts && g.parts.length ? html`<div class="gd-h">What's in it</div>
-      <div class="gd-parts">${g.parts.map(pt => html`<div class="gd-part">
-        <h5>${pt.name}${pt.amount ? html` <span>${pt.amount}</span>` : null}</h5>
-        <p>${pt.what} ${pt.does}</p>${uses(pt.uses)}${ev(pt.ev, pt.evNote)}</div>`)}</div>` : null}
+    ${g.parts && g.parts.length ? html`<h4 class="gd-h">What's in it</h4>
+      <div class="gd-parts">${g.parts.map(pt => html`<div class=${'gd-part gt-' + (pt.goal || goal || 'custom')}>
+        <div class="gd-ph">${pt.goal && GOAL_ICONS[pt.goal] ? html`<img src=${GOAL_ICONS[pt.goal]} alt="" />` : null}
+          <div class="gd-pn"><h5>${pt.name}</h5>${pt.role ? html`<span class="gd-role">${pt.role}</span>` : null}</div>
+          ${pt.amount ? html`<span class="gd-amt">${pt.amount}</span>` : null}</div>
+        <p>${pt.what} ${pt.does}</p>${uses(pt.uses)}</div>`)}</div>` : null}
   </div>`;
 }
 
@@ -489,11 +490,11 @@ function ProductPage({ sku, st, set, sh, bump, o, tab, setTab, flash, exportPdf 
           <ol class="mixsteps">${[['Warm up', 'Vial and bac water out of the fridge for 10–15 minutes.'], ['Swab', 'Fresh alcohol swab on both stoppers. Let them dry.'], ['Add the water', 'Draw ' + trimNum(it.water || 2, 2) + 'ml of bac water and run it slowly down the inside wall of the vial.'], ['Roll, never shake', 'Roll gently until clear. Label with the date and refrigerate at 2–8°C.']].map((x, i) => html`<li><span class="n">${i + 1}</span><div><b>${x[0]}</b><p class="small">${x[1]}</p></div></li>`)}</ol>
           <a class="btn outline" href="#/guide/measure">Open the dose calculator</a>` : null}
         ${t === 'about' ? html`
-          ${guideOf(p.id) ? html`<${GuideView} g=${guideOf(p.id)} />` : html`<p>${p.desc}</p>`}
+          ${guideOf(p.id) ? html`<${GuideView} g=${guideOf(p.id)} goal=${p.goal} />` : html`<p>${p.desc}</p>`}
           <div class="row g8 wrapx">${it.specs.filter(s => ['Frequency', 'Timing', 'Site', 'Duration'].indexOf(s[0]) === -1).map(s => html`<span class="tiny" style="background:var(--paper);border-radius:999px;padding:6px 12px"><b style="color:var(--ink)">${s[0]}:</b> ${s[1]}</span>`)}</div>
           ${p.stacks && p.stacks.length ? html`<div class="stack g8"><div class="lbl">Commonly stacked with</div><div class="row g8 wrapx">${p.stacks.map(x => html`<span class="tiny" style="background:var(--paper);border-radius:999px;padding:6px 12px;color:var(--ink);font-weight:500">${x}</span>`)}</div></div>` : null}
           <div class="note"><b style="color:var(--ink)">Storage:</b> ${SHOP_STORAGE}</div>
-          ${coa ? html`<a class="btn outline" href=${COA_BASE + coa[2]} target="_blank" rel="noopener">Certificate of analysis · ${coa[0]} · tested ${coa[1]}</a>` : null}
+          ${coa ? html`<a class="btn outline coa" href=${COA_BASE + coa[2]} target="_blank" rel="noopener"><span>Certificate of analysis</span><small>${coa[0]} pure · tested ${coa[1]}</small></a>` : null}
           <p class="tiny muted">${DISCLAIMER}</p>` : null}
       </div>` : null}
       </div>
