@@ -184,6 +184,42 @@ section.blk { padding: 24px 0 8px; }
 .syr.sm .needle { width: 12px; } .syr.sm .hub { height: 9px; width: 5px; } .syr.sm .flange { height: 12px; width: 4px; } .syr.sm .rod { width: 10px; height: 3px; } .syr.sm .thumb { height: 13px; width: 3px; }
 .syr-scale { display: flex; justify-content: space-between; font-size: 12px; color: var(--n600); padding: 4px 34px 0 30px; }
 
+/* Peptide pen, dialled to a dose: needle, cartridge with the solution, body with the dose window, dial and button. */
+.pen { display: flex; align-items: center; width: 100%; max-width: 420px; }
+.pen .pneedle { width: 16px; height: 2px; background: var(--ink); flex: none; }
+.pen .phub { width: 9px; height: 12px; background: var(--ink); border-radius: 2px 0 0 2px; flex: none; }
+.pen .pcart { position: relative; flex: 1.1; height: 24px; border: 2px solid var(--ink); border-right: 0; border-radius: 6px 0 0 6px; background: var(--white); overflow: hidden; }
+.pen .pliq { position: absolute; left: 0; top: 0; bottom: 0; width: 70%; background: var(--lid-soft, #eef0fc); border-right: 2px solid var(--n300); }
+.pen .pbody { flex: 1.7; height: 32px; background: var(--ink); border-radius: 0 4px 4px 0; display: flex; align-items: center; justify-content: flex-end; padding-right: 10px; }
+.pen .pwin { min-width: 46px; height: 22px; padding: 0 6px; border-radius: 5px; background: var(--white); color: var(--ink); font-weight: 700; font-size: 15px; line-height: 1; display: flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; }
+.pen .pwin.over { background: var(--bad); color: var(--white); }
+.pen .pdial { width: 16px; height: 30px; margin-left: 2px; border-radius: 3px; background: repeating-linear-gradient(90deg, var(--ink) 0 2px, var(--n600) 2px 4px); flex: none; }
+.pen .pbtn { width: 8px; height: 18px; margin-left: 2px; border-radius: 0 4px 4px 0; background: var(--ink); flex: none; }
+.pen.sm .pneedle { width: 10px; } .pen.sm .phub { width: 5px; height: 8px; }
+.pen.sm .pcart { height: 14px; border-width: 1.5px; } .pen.sm .pbody { height: 20px; padding-right: 5px; }
+.pen.sm .pwin { min-width: 28px; height: 14px; font-size: 10.5px; border-radius: 3px; padding: 0 4px; }
+.pen.sm .pdial { width: 10px; height: 18px; } .pen.sm .pbtn { width: 5px; height: 11px; }
+.rung .pen { grid-column: 1 / -1; }
+
+/* The plain-English guide to a compound: what it is, what it's studied for, the evidence, and a blend's peptides. */
+.gd { display: flex; flex-direction: column; gap: 10px; }
+.gd-what { max-width: 62ch; }
+.gd-h { font-size: 14px; font-weight: 700; color: var(--ink); margin-top: 6px; }
+.gd-uses { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.gd-uses li { position: relative; padding-left: 20px; line-height: 1.45; color: var(--ink); }
+.gd-uses li::before { content: ''; position: absolute; left: 4px; top: .55em; width: 7px; height: 7px; border-radius: 50%; background: var(--ink); }
+.gd-ev { font-size: 14px; color: var(--n600); line-height: 1.5; }
+.evtag { display: inline-block; font-size: 12px; font-weight: 700; border-radius: var(--pill); padding: 3px 10px; margin-right: 4px; white-space: nowrap; }
+.ev-approved { background: var(--ok-soft); color: #1d5c33; } .ev-trials { background: var(--lid-soft, #eef0fc); color: var(--lid-ink, #353a96); }
+.ev-early { background: #fff3d6; color: #6b4e00; } .ev-animal { background: var(--sunken); color: var(--n700); }
+.gd-care { background: var(--warn-soft); color: var(--warn-text); border-radius: var(--r-md); padding: 10px 14px; font-size: 14px; line-height: 1.5; }
+.gd-care b { color: inherit; }
+.gd-parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 10px; }
+.gd-part { border: 1px solid var(--n200); border-radius: var(--r-md); padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; background: var(--white); }
+.gd-part h5 { margin: 0; font-size: 16px; letter-spacing: -.01em; color: var(--ink); }
+.gd-part h5 span { font-size: 13px; font-weight: 500; color: var(--n600); }
+.gd-part p { font-size: 14.5px; }
+
 /* Ladder */
 .ladder { display: flex; flex-direction: column; gap: 8px; }
 .rung { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; padding: 12px 14px; border-radius: var(--r-md); background: var(--paper); align-items: center; }
@@ -275,6 +311,13 @@ main.screen { overflow-x: clip; }
 .needlist .nrow small { display: block; font-size: 12.5px; font-weight: 400; color: var(--n600); }
 .needlist .nrow .q { flex: none; text-align: right; max-width: 55%; }
 .summary { display: flex; flex-wrap: wrap; gap: 8px; }
+/* Builder: syringe or pen for the whole plan, and the price boxes on each compound. */
+.methodrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.pricebox { display: flex; flex-direction: column; gap: 10px; border-top: 1px solid var(--n200); padding-top: 14px; }
+.prgrid { display: grid; grid-template-columns: minmax(64px, .7fr) 1fr 1fr; gap: 8px; }
+.money { position: relative; }
+.money > span { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-weight: 600; color: var(--n600); pointer-events: none; }
+.money .input { padding-left: 26px; }
 .summary span { background: var(--paper); border-radius: var(--pill); padding: 8px 14px; font-size: 14px; font-weight: 500; color: var(--ink); }
 .banner { background: var(--wash); border-radius: var(--r-xl); padding: 20px; display: flex; flex-direction: column; gap: 12px; margin-bottom: 8px; }
 .empty { border: 1.5px dashed var(--n300); border-radius: var(--r-lg); padding: 24px; text-align: center; color: var(--n600); }
@@ -959,6 +1002,21 @@ footer.foot { margin-top: 56px; }
 .doc .tbl { font-size: 12px; }
 .doc .tbl th { font-size: 10px; padding: 6px 8px; }
 .doc .tbl td { padding: 6px 8px; }
+.doc .dprice .ptot td { background: var(--paper); }
+.doc .dprice s { color: var(--n500); }
+.doc .gd { gap: 6px; margin: 8px 0 10px; }
+.doc .gd-what { font-size: 12.5px; max-width: none; }
+.doc .gd-h { font-size: 11px; margin-top: 2px; }
+.doc .gd-uses { flex-direction: row; flex-wrap: wrap; gap: 4px 6px; }
+.doc .gd-uses li { padding: 3px 9px; border-radius: var(--pill); background: var(--paper); font-size: 11px; line-height: 1.3; }
+.doc .gd-uses li::before { display: none; }
+.doc .gd-ev { font-size: 11px; }
+.doc .evtag { font-size: 9.5px; padding: 2px 8px; }
+.doc .gd-care { font-size: 11.5px; padding: 7px 10px; }
+.doc .gd-parts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.doc .gd-part { padding: 8px 10px; gap: 4px; border-radius: 10px; break-inside: avoid; page-break-inside: avoid; }
+.doc .gd-part h5 { font-size: 12.5px; } .doc .gd-part h5 span { font-size: 11px; }
+.doc .gd-part p { font-size: 11px; line-height: 1.45; }
 .doc .checks { list-style: none; padding: 0; margin: 0; }
 .doc .checks li { display: flex; gap: 8px; align-items: flex-start; font-size: 12.5px; margin-top: 6px; }
 .doc .box { width: 14px; height: 14px; border: 1.5px solid var(--ink); border-radius: 4px; flex: none; margin-top: 2px; display: inline-block; }

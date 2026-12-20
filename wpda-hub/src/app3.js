@@ -1,6 +1,6 @@
 // ================= Builder: plan details, compound editors, titration, sharing =================
 
-function TitrationEditor({ m, onChange }) {
+function TitrationEditor({ m, onChange, pen }) {
   const L = computeLadder(m);
   const oral = L.oral, w = L.word;
   const unitLbl = m.unit === 'iu' ? 'IU' : 'mg';
@@ -20,15 +20,15 @@ function TitrationEditor({ m, onChange }) {
         <label class="field"><span>How often</span><select class="select" value=${s.freq} onChange=${e => setStep(i, { freq: e.target.value })}>${FREQS.map(f => html`<option value=${f.v}>${f.label}</option>`)}</select></label>
       </div>
       ${oral ? (r && r.caps > 0 ? html`<div class="out">${r.perText !== '—' ? html`<b>${r.perText}</b> each time · ` : null}${countText(r.perWeek, w)} a week</div>` : html`<div class="tiny muted">Enter how many ${w}s each time.</div>`)
-        : (r && r.units !== null ? html`<div class="row g12" style="align-items:center"><div class="out grow">${r.perText} per injection · draw <b>${r.draw}</b></div></div><${Syringe} units=${r.units} small />` : html`<div class="tiny muted">Enter a weekly dose to see the draw.</div>`)}
-      ${r && r.warn ? html`<div class="warn">${r.warn}</div>` : null}
+        : (r && r.units !== null ? html`<div class="row g12" style="align-items:center"><div class="out grow">${r.perText} per injection · ${pen ? 'dial' : 'draw'} <b>${r.draw}</b></div></div>${pen ? html`<${Pen} units=${r.units} small />` : html`<${Syringe} units=${r.units} small />`}` : html`<div class="tiny muted">Enter a weekly dose to see the ${pen ? 'units to dial' : 'draw'}.</div>`)}
+      ${r && (pen ? penWarn(r.units, m.ready, r.warn) : r.warn) ? html`<div class="warn">${pen ? penWarn(r.units, m.ready, r.warn) : r.warn}</div>` : null}
     </div>`; })}
     <div><button type="button" class="btn outline sm" onClick=${addStep}><${Icon} name="plus" size=${16} /> Add phase</button></div>
     ${need.big ? html`<div class="need" role="status"><div><b>${need.big}</b> ${need.rest}</div>${need.sub ? html`<span>${need.sub}</span>` : null}</div>` : html`<div class="need off"><span>${need.hint}</span></div>`}
   </div>`;
 }
 
-function ModelFields({ m, onChange, isCustom }) {
+function ModelFields({ m, onChange, isCustom, pen }) {
   const wNum = num(m.water);
   const L = computeLadder(m);
   const oral = L.oral, w = L.word;
@@ -57,7 +57,29 @@ function ModelFields({ m, onChange, isCustom }) {
       ${oral ? null : html`<label class="field"><span>Injection site</span><select class="select" value=${m.site} onChange=${e => onChange({ site: e.target.value })}>${SITES.map(x => html`<option value=${x}>${x}</option>`)}</select></label>`}
     </div>
     ${!oral && L.conc ? html`<div class="okbox">${fmtAmt(num(m.vial), m.unit === 'iu' ? 'iu' : 'mg')} ${m.ready ? 'in a ' + m.water + 'ml vial' : '+ ' + m.water + 'ml water'} = <b>${L.conc}</b></div>` : null}
-    <${TitrationEditor} m=${m} onChange=${onChange} />
+    <${TitrationEditor} m=${m} onChange=${onChange} pen=${pen} />
+  </div>`;
+}
+
+// Price on the protocol for one compound: how many vials, the original price and the protocol price, each per vial.
+// Typed by hand. The price list's prices sit underneath for reference, and the vial count defaults to what the protocol takes.
+function PriceEditor({ it, st, set }) {
+  const pr = (st.prices || {})[it.key] || {};
+  const q = priceQty(it);
+  const line = priceLine(it, st);
+  const ref = priceRef(it, st);
+  const put = (k, v) => set(s => ({ prices: Object.assign({}, s.prices, { [it.key]: Object.assign({}, (s.prices || {})[it.key], { [k]: v }) }) }));
+  const dollars = (k, label) => html`<label class="field"><span>${label}</span><div class="money"><span aria-hidden="true">$</span><input class="input" inputmode="decimal" aria-label=${label + ' per ' + q.word + ', in dollars'} value=${pr[k] || ''} onInput=${e => put(k, e.target.value.replace(/[^\d.]/g, ''))} /></div></label>`;
+  return html`<div class="pricebox">
+    <div><div class="small" style="font-weight:600;color:var(--ink)">Price on the protocol</div><div class="tiny muted">Optional. Your client sees the price and what they save. Prices are per ${q.word}.</div></div>
+    <div class="prgrid">
+      <label class="field"><span>${capFirst(q.word)}s</span><input class="input" inputmode="numeric" placeholder=${String(q.n)} aria-label=${'Number of ' + q.word + 's'} value=${pr.n || ''} onInput=${e => put('n', e.target.value.replace(/[^\d]/g, ''))} /></label>
+      ${dollars('was', 'Original price')}
+      ${dollars('now', 'Protocol price')}
+    </div>
+    ${q.known && !pr.n ? html`<div class="tiny muted">${countOf(q.n, q.word)} is what the full protocol takes. Type another number to change it.</div>` : null}
+    ${ref ? html`<div class="tiny muted">Price list: ${ref}</div>` : null}
+    ${line ? html`<div class="okbox">${countOf(line.n, line.word)} × ${moneyC(line.each)} = <b>${moneyC(line.total)}</b>${line.save > 0 ? html` · original ${moneyC(line.wasTotal)} · <b>saves ${moneyC(line.save)}</b>` : null}</div>` : null}
   </div>`;
 }
 
@@ -65,7 +87,7 @@ function ItemEditor({ it, st, set, act }) {
   const open = st.openItem === it.key;
   const p = it.p;
   const w1 = it.week(1) || {};
-  const summary = [it.vial && (it.vialLabel === 'Vial' ? it.vial + ' vial' : it.vial), it.water ? trimNum(it.water, 2) + 'ml water' : null, w1.dose && w1.dose !== '—' ? 'starts ' + w1.dose + (unitsOf(w1.draw) !== null ? ' → draw ' + String(w1.draw).split(' · ')[0] : '') : null, it.unitWord && w1.draw && w1.draw !== '—' ? w1.draw + ' ' + String(it.freqText).split(',')[0].toLowerCase() : null].filter(Boolean).join(' · ');
+  const summary = [it.vial && (it.vialLabel === 'Vial' ? it.vial + ' vial' : it.vial), it.water ? trimNum(it.water, 2) + 'ml water' : null, w1.dose && w1.dose !== '—' ? 'starts ' + w1.dose + (unitsOf(w1.draw) !== null ? ' → ' + doseVerb(it) + ' ' + String(w1.draw).split(' · ')[0] : '') : null, it.unitWord && w1.draw && w1.draw !== '—' ? w1.draw + ' ' + String(it.freqText).split(',')[0].toLowerCase() : null, it.pen ? 'pen' : null].filter(Boolean).join(' · ');
   return html`<div class="item" style=${'--tint:' + GOAL_TINT[it.goal]}>
     <div class="ihead">
       ${it.icon ? html`<img src=${it.icon} alt="" />` : html`<span class="av">${initials(it.name)}</span>`}
@@ -77,14 +99,18 @@ function ItemEditor({ it, st, set, act }) {
     </div>
     ${open ? html`<div class="ibody">
       ${p && !it.oral ? html`<div class="seg" role="group" aria-label="Dosing"><button type="button" aria-pressed=${String(it.kind !== 'own')} onClick=${() => act.own(p.id, false)}>Standard ladder</button><button type="button" aria-pressed=${String(it.kind === 'own')} onClick=${() => act.own(p.id, true)}>My own titration</button></div>` : null}
+      ${!it.oral ? html`<div class="stack g8"><div class="small" style="font-weight:600;color:var(--ink)">Injected with</div>
+        <div class="seg" role="group" aria-label=${'How ' + it.name + ' is injected'}><button type="button" aria-pressed=${String(!it.pen)} onClick=${() => act.method(it.key, 'syringe')}>Syringe</button><button type="button" aria-pressed=${String(!!it.pen)} onClick=${() => act.method(it.key, 'pen')}>Peptide pen</button></div>
+        ${it.pen ? html`<div class="tiny muted">Doses show as units to dial on a 3ml pen: 1 unit is 0.01ml, up to ${PEN_MAX} a dose. Each dose primes ${PEN_PRIME} units first, and the vial count allows for it.${it.cartFills > 1 ? ' Mixed with ' + trimNum(it.water || it.vialMl, 2) + 'ml, a vial fills the 3ml cartridge ' + it.cartFills + ' times.' : ''}</div>` : null}</div>` : null}
       ${it.kind === 'listed' ? html`
         ${p.sizes ? html`<div class="stack g8"><div class="small" style="font-weight:600;color:var(--ink)">Vial size</div><${Pills} label="Vial size" value=${it.sizeIdx} options=${p.sizes.map((s, i) => ({ v: i, label: s }))} onPick=${i => set(s => ({ sizeIdx: Object.assign({}, s.sizeIdx, { [p.id]: i }) }))} /></div>` : null}
         ${it.bacOk ? html`<div class="stack g8"><div class="small" style="font-weight:600;color:var(--ink)">Bac water added</div><${Pills} label="Bac water" value=${it.bac} options=${BAC_OPTIONS.map(v => ({ v, label: v + 'ml' }))} onPick=${v => set(s => ({ bac: Object.assign({}, s.bac, { [p.id]: v }) }))} /></div>` : null}
         ${it.conc ? html`<div class="okbox">${it.vial} + ${trimNum(it.water, 2)}ml water = <b>${it.conc}</b></div>` : null}
         ${protocolSupply(it).durText ? html`<div class="small" style="color:var(--ink);font-weight:600">Full protocol: ${protocolSupply(it).line}</div>` : null}
-        <${Ladder} rows=${it.rows} syringes=${!it.oral} />` : null}
-      ${it.kind === 'own' ? html`<${ModelFields} m=${it.model} onChange=${patch => act.model(it.key, patch)} />` : null}
-      ${it.kind === 'custom' ? html`<${ModelFields} m=${it.model} isCustom onChange=${patch => act.model(it.key, patch)} />` : null}
+        <${Ladder} rows=${it.rows} syringes=${!it.oral} pen=${!!it.pen} />` : null}
+      ${it.kind === 'own' ? html`<${ModelFields} m=${it.model} pen=${!!it.pen} onChange=${patch => act.model(it.key, patch)} />` : null}
+      ${it.kind === 'custom' ? html`<${ModelFields} m=${it.model} isCustom pen=${!!it.pen} onChange=${patch => act.model(it.key, patch)} />` : null}
+      <${PriceEditor} it=${it} st=${st} set=${set} />
       <label class="field"><span>Notes for this compound (shown in the export)</span><textarea class="textarea" placeholder="e.g. Take with food if nauseous. Check in after week 4." value=${st.inotes[it.key] || ''} onInput=${e => { const v = e.target.value; set(s => ({ inotes: Object.assign({}, s.inotes, { [it.key]: v }) })); }}></textarea></label>
     </div>` : null}
   </div>`;
@@ -100,6 +126,9 @@ function Builder({ st, set, items, act }) {
   const [confirmClear, setConfirmClear] = useState(false);
   const link = items.length ? planLink(st) : '';
   const injPerWeek = items.reduce((a, it) => { const w = it.week(1); return a + (it.oral || !w ? 0 : w.days.length * (w.perDay || 1)); }, 0);
+  const inj = items.filter(it => !it.oral);
+  const allMethod = !inj.length ? '' : inj.every(it => it.pen) ? 'pen' : inj.every(it => !it.pen) ? 'syringe' : 'mixed';
+  const pp = planPrice(items, st);
   const shareText = (st.client ? st.client + ', here' : 'Here') + ' is your protocol' + (st.by ? ' from ' + st.by : '') + '. Open it to see your doses, mixing and injection guide, and a daily tracker:';
   const copy = () => {
     const done = () => { setCopied('Link copied'); setTimeout(() => setCopied(''), 2200); };
@@ -127,16 +156,22 @@ function Builder({ st, set, items, act }) {
       <div class="picker" role="group" aria-label="Add compounds from the range">${PRODUCTS.map(p => { const on = st.order.indexOf(p.id) > -1; return html`<button type="button" class="pill" aria-pressed=${String(on)} onClick=${() => act.add(p.id)}><img src=${GOAL_ICONS[p.goal]} alt="" />${p.name}</button>`; })}</div>
       <div class="row g8 wrapx"><button type="button" class="btn outline" onClick=${act.addCustom}><${Icon} name="plus" size=${16} /> Add a compound not on the list</button>
         <button type="button" class="btn ghost" onClick=${() => act.add('stack')}>Add the metabolic recomp stack</button></div>
+      ${inj.length ? html`<div class="methodrow"><span class="small" style="font-weight:600;color:var(--ink)">Inject with</span>
+        <div class="seg" role="group" aria-label="Inject every compound with"><button type="button" aria-pressed=${String(allMethod === 'syringe')} onClick=${() => act.methodAll('syringe')}>Syringe</button><button type="button" aria-pressed=${String(allMethod === 'pen')} onClick=${() => act.methodAll('pen')}>Peptide pen</button></div>
+        ${allMethod === 'mixed' ? html`<span class="tiny muted">Some of each. Change one inside its card.</span>` : null}</div>` : null}
       ${items.length ? html`<div class="stack g10">${items.map(it => html`<${ItemEditor} key=${it.key} it=${it} st=${st} set=${set} act=${act} />`)}</div>`
         : html`<div class="empty">Nothing in the plan yet. Tap a compound above, add one from the catalogue, or add a custom compound.</div>`}
     </div></div>
 
     <div class="bstep"><span class="n">3</span><div class="stack g16"><div><h3>Export and share</h3><p class="small muted">The PDF and the web page both hold the plan, a four-week tracker, a supplies list and the full mixing and injection guide. The web page goes out as a link with a preview, fits any screen and has boxes to tick. Share link opens this site with the plan loaded and a daily tracker.</p></div>
-      ${items.length ? html`<div class="summary"><span>${items.length} compound${items.length === 1 ? '' : 's'}</span><span>${injPerWeek} injection${injPerWeek === 1 ? '' : 's'} a week to start</span></div>
+      ${items.length ? html`<div class="summary"><span>${items.length} compound${items.length === 1 ? '' : 's'}</span><span>${injPerWeek} injection${injPerWeek === 1 ? '' : 's'} a week to start</span>${allMethod === 'pen' ? html`<span>Peptide pen</span>` : null}${pp ? html`<span>${moneyC(pp.total)}${pp.save > 0 ? ' · saves ' + moneyC(pp.save) : ''}</span>` : null}</div>
       <div class="needlist"><div class="lbl">What the full protocol takes</div>
         ${items.map(it => { const ps = protocolSupply(it); return html`<div class="nrow"><span><b>${it.name}</b><small>${[it.vial && it.vial !== '—' ? (it.oral ? it.vial : it.vial + ' vial') : '', ps.durText].filter(Boolean).join(' · ')}</small></span>
           <span class="q">${ps.count ? html`<b>${ps.text}</b>${ps.more || ps.forText ? html`<small>${ps.more || ps.forText}</small>` : null}` : html`<small>${it.kind === 'listed' ? 'Depends on your dose' : 'Add weeks and a dose'}</small>`}</span></div>`; })}
       </div>` : null}
+      ${pp ? html`<div class="needlist"><div class="lbl">Price on the protocol</div>
+        ${pp.lines.map(l => html`<div class="nrow"><span><b>${l.it.name}</b><small>${countOf(l.n, l.word)} × ${moneyC(l.each)}${l.was ? ', original ' + moneyC(l.was) : ''}</small></span><span class="q"><b>${moneyC(l.total)}</b></span></div>`)}
+        <div class="nrow"><span><b>Total</b>${pp.save > 0 ? html`<small>Original ${moneyC(pp.wasTotal)}. Saves ${moneyC(pp.save)} (${pp.pct}%).</small>` : null}</span><span class="q"><b>${moneyC(pp.total)}</b></span></div></div>` : null}
       <div class="row g8 wrapx">
         <button type="button" class="btn" disabled=${!items.length} onClick=${() => printDoc()}><${Icon} name="print" size=${16} /> Export PDF</button>
         <button type="button" class="btn outline" disabled=${!items.length} onClick=${() => exportWeb(st, act.flash)}><${Icon} name="share" size=${16} /> Send web page</button>

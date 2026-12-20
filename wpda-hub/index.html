@@ -197,6 +197,42 @@ section.blk { padding: 24px 0 8px; }
 .syr.sm .needle { width: 12px; } .syr.sm .hub { height: 9px; width: 5px; } .syr.sm .flange { height: 12px; width: 4px; } .syr.sm .rod { width: 10px; height: 3px; } .syr.sm .thumb { height: 13px; width: 3px; }
 .syr-scale { display: flex; justify-content: space-between; font-size: 12px; color: var(--n600); padding: 4px 34px 0 30px; }
 
+/* Peptide pen, dialled to a dose: needle, cartridge with the solution, body with the dose window, dial and button. */
+.pen { display: flex; align-items: center; width: 100%; max-width: 420px; }
+.pen .pneedle { width: 16px; height: 2px; background: var(--ink); flex: none; }
+.pen .phub { width: 9px; height: 12px; background: var(--ink); border-radius: 2px 0 0 2px; flex: none; }
+.pen .pcart { position: relative; flex: 1.1; height: 24px; border: 2px solid var(--ink); border-right: 0; border-radius: 6px 0 0 6px; background: var(--white); overflow: hidden; }
+.pen .pliq { position: absolute; left: 0; top: 0; bottom: 0; width: 70%; background: var(--lid-soft, #eef0fc); border-right: 2px solid var(--n300); }
+.pen .pbody { flex: 1.7; height: 32px; background: var(--ink); border-radius: 0 4px 4px 0; display: flex; align-items: center; justify-content: flex-end; padding-right: 10px; }
+.pen .pwin { min-width: 46px; height: 22px; padding: 0 6px; border-radius: 5px; background: var(--white); color: var(--ink); font-weight: 700; font-size: 15px; line-height: 1; display: flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; }
+.pen .pwin.over { background: var(--bad); color: var(--white); }
+.pen .pdial { width: 16px; height: 30px; margin-left: 2px; border-radius: 3px; background: repeating-linear-gradient(90deg, var(--ink) 0 2px, var(--n600) 2px 4px); flex: none; }
+.pen .pbtn { width: 8px; height: 18px; margin-left: 2px; border-radius: 0 4px 4px 0; background: var(--ink); flex: none; }
+.pen.sm .pneedle { width: 10px; } .pen.sm .phub { width: 5px; height: 8px; }
+.pen.sm .pcart { height: 14px; border-width: 1.5px; } .pen.sm .pbody { height: 20px; padding-right: 5px; }
+.pen.sm .pwin { min-width: 28px; height: 14px; font-size: 10.5px; border-radius: 3px; padding: 0 4px; }
+.pen.sm .pdial { width: 10px; height: 18px; } .pen.sm .pbtn { width: 5px; height: 11px; }
+.rung .pen { grid-column: 1 / -1; }
+
+/* The plain-English guide to a compound: what it is, what it's studied for, the evidence, and a blend's peptides. */
+.gd { display: flex; flex-direction: column; gap: 10px; }
+.gd-what { max-width: 62ch; }
+.gd-h { font-size: 14px; font-weight: 700; color: var(--ink); margin-top: 6px; }
+.gd-uses { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.gd-uses li { position: relative; padding-left: 20px; line-height: 1.45; color: var(--ink); }
+.gd-uses li::before { content: ''; position: absolute; left: 4px; top: .55em; width: 7px; height: 7px; border-radius: 50%; background: var(--ink); }
+.gd-ev { font-size: 14px; color: var(--n600); line-height: 1.5; }
+.evtag { display: inline-block; font-size: 12px; font-weight: 700; border-radius: var(--pill); padding: 3px 10px; margin-right: 4px; white-space: nowrap; }
+.ev-approved { background: var(--ok-soft); color: #1d5c33; } .ev-trials { background: var(--lid-soft, #eef0fc); color: var(--lid-ink, #353a96); }
+.ev-early { background: #fff3d6; color: #6b4e00; } .ev-animal { background: var(--sunken); color: var(--n700); }
+.gd-care { background: var(--warn-soft); color: var(--warn-text); border-radius: var(--r-md); padding: 10px 14px; font-size: 14px; line-height: 1.5; }
+.gd-care b { color: inherit; }
+.gd-parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 10px; }
+.gd-part { border: 1px solid var(--n200); border-radius: var(--r-md); padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; background: var(--white); }
+.gd-part h5 { margin: 0; font-size: 16px; letter-spacing: -.01em; color: var(--ink); }
+.gd-part h5 span { font-size: 13px; font-weight: 500; color: var(--n600); }
+.gd-part p { font-size: 14.5px; }
+
 /* Ladder */
 .ladder { display: flex; flex-direction: column; gap: 8px; }
 .rung { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; padding: 12px 14px; border-radius: var(--r-md); background: var(--paper); align-items: center; }
@@ -288,6 +324,13 @@ main.screen { overflow-x: clip; }
 .needlist .nrow small { display: block; font-size: 12.5px; font-weight: 400; color: var(--n600); }
 .needlist .nrow .q { flex: none; text-align: right; max-width: 55%; }
 .summary { display: flex; flex-wrap: wrap; gap: 8px; }
+/* Builder: syringe or pen for the whole plan, and the price boxes on each compound. */
+.methodrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.pricebox { display: flex; flex-direction: column; gap: 10px; border-top: 1px solid var(--n200); padding-top: 14px; }
+.prgrid { display: grid; grid-template-columns: minmax(64px, .7fr) 1fr 1fr; gap: 8px; }
+.money { position: relative; }
+.money > span { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-weight: 600; color: var(--n600); pointer-events: none; }
+.money .input { padding-left: 26px; }
 .summary span { background: var(--paper); border-radius: var(--pill); padding: 8px 14px; font-size: 14px; font-weight: 500; color: var(--ink); }
 .banner { background: var(--wash); border-radius: var(--r-xl); padding: 20px; display: flex; flex-direction: column; gap: 12px; margin-bottom: 8px; }
 .empty { border: 1.5px dashed var(--n300); border-radius: var(--r-lg); padding: 24px; text-align: center; color: var(--n600); }
@@ -972,6 +1015,21 @@ footer.foot { margin-top: 56px; }
 .doc .tbl { font-size: 12px; }
 .doc .tbl th { font-size: 10px; padding: 6px 8px; }
 .doc .tbl td { padding: 6px 8px; }
+.doc .dprice .ptot td { background: var(--paper); }
+.doc .dprice s { color: var(--n500); }
+.doc .gd { gap: 6px; margin: 8px 0 10px; }
+.doc .gd-what { font-size: 12.5px; max-width: none; }
+.doc .gd-h { font-size: 11px; margin-top: 2px; }
+.doc .gd-uses { flex-direction: row; flex-wrap: wrap; gap: 4px 6px; }
+.doc .gd-uses li { padding: 3px 9px; border-radius: var(--pill); background: var(--paper); font-size: 11px; line-height: 1.3; }
+.doc .gd-uses li::before { display: none; }
+.doc .gd-ev { font-size: 11px; }
+.doc .evtag { font-size: 9.5px; padding: 2px 8px; }
+.doc .gd-care { font-size: 11.5px; padding: 7px 10px; }
+.doc .gd-parts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.doc .gd-part { padding: 8px 10px; gap: 4px; border-radius: 10px; break-inside: avoid; page-break-inside: avoid; }
+.doc .gd-part h5 { font-size: 12.5px; } .doc .gd-part h5 span { font-size: 11px; }
+.doc .gd-part p { font-size: 11px; line-height: 1.45; }
 .doc .checks { list-style: none; padding: 0; margin: 0; }
 .doc .checks li { display: flex; gap: 8px; align-items: flex-start; font-size: 12.5px; margin-top: 6px; }
 .doc .box { width: 14px; height: 14px; border: 1.5px solid var(--ink); border-radius: 4px; flex: none; margin-top: 2px; display: inline-block; }
@@ -1113,7 +1171,7 @@ const PRODUCTS = [
     stacks:['GHK-Cu'],
     note:'Nausea and facial flush in the first week are common and settle. Dosing before sleep avoids most of it.' },
 
-  { id:'glow', name:'Glow Stack 70mg', sub:'GHK-Cu + BPC-157 blend', goal:'glow', badge:'',
+  { id:'glow', name:'Glow Stack 70mg', sub:'GHK-Cu + BPC-157 + TB-500 blend', goal:'glow', badge:'',
     url:'https://stayoptml.com/glow-stack-70mg/',
     desc:'Skin and repair blend in a single vial. Collagen synthesis, radiance and tissue recovery from one daily draw.',
     specs:[['Frequency','Once daily'],['Duration','12+ weeks'],['Dose range','1.75–3.5mg daily'],['Vial','70mg total'],['Reconstitution','2.0ml bac water · 200 units'],['Timing','Evening']],
@@ -1121,13 +1179,13 @@ const PRODUCTS = [
     tables:[{ headers:['Weeks','Dose','Draw'], rows:[['1–3','1.75mg','5 units · 0.05ml'],['4+','3.5mg','10 units · 0.10ml']] }],
     stacks:['KPV','Melanotan II'] },
 
-  { id:'klow', name:'Klow Stack 80mg', sub:'KPV + GHK-Cu + BPC blend', goal:'glow', badge:'',
+  { id:'klow', name:'Klow Stack 80mg', sub:'GHK-Cu + BPC-157 + TB-500 + KPV blend', goal:'glow', badge:'',
     url:'https://stayoptml.com/klow-stack-80mg/',
     desc:'Glow Stack plus KPV — for protocols where inflammatory burden is the limiting factor rather than repair capacity.',
     specs:[['Frequency','Once daily'],['Duration','12+ weeks'],['Dose range','1.95–3.9mg daily'],['Vial','80mg total'],['Reconstitution','2.0ml bac water · 200 units'],['Timing','Morning or evening']],
     sizes:null,
     tables:[{ headers:['Weeks','Dose','Draw'], rows:[['1–3','1.95mg','5 units · 0.05ml'],['4+','3.9mg','10 units · 0.10ml']] }],
-    stacks:['TB-500'] },
+    stacks:['Melanotan II'] },
 
   { id:'mots', name:'MOTS-c', sub:'Mitochondrial-derived peptide', goal:'energy', badge:'Popular',
     url:'https://stayoptml.com/mots-c/',
@@ -1452,6 +1510,156 @@ function scaleSpec(label, value, w) {
     .replace(/([\d,]+)IU\/ml/, (all, n) => Math.round(parseFloat(n.replace(/,/g, '')) * BAC_BASE / w) + 'IU/ml');
 }
 
+// ================= Plain-English guide to each compound =================
+// What it is, what it does, what research looks at it for, and how far that research has got. Written for someone new
+// to peptides. It says "studied for", never "treats": most of the range is research compounds, and the evidence line
+// says plainly whether that research is in people or only in animals. A blend lists the peptides inside it, each with its
+// own breakdown (PEPTIDE_INFO), and the amount in the vial where the product data states it.
+
+const EVIDENCE = {
+  approved: 'Approved medicine',
+  trials: 'Human trials',
+  early: 'Early human studies',
+  animal: 'Mostly animal studies'
+};
+
+const PEPTIDE_INFO = {
+  bpc: { name:'BPC-157',
+    what:'A chain of 15 amino acids based on a protein found in stomach juice. The best-known repair peptide.',
+    does:'Researchers think it speeds up healing by growing new small blood vessels into damaged tissue and calming the inflammation around it.',
+    uses:['Tendon and ligament injuries', 'Muscle strains and tears', 'Gut lining and stomach ulcers', 'Bone healing'],
+    ev:'animal', evNote:'Many animal studies show faster healing. Only a few very small human studies so far.' },
+  tb: { name:'TB-500',
+    what:'A lab-made piece of thymosin beta-4, a repair protein found in almost every cell in the body.',
+    does:'Thymosin beta-4 helps repair cells travel to an injury and helps new blood vessels form there.',
+    uses:['Muscle and soft-tissue recovery', 'Wound and skin healing', 'Calming inflammation'],
+    ev:'animal', evNote:'The full thymosin beta-4 protein has some human trials for eye and skin healing. TB-500 itself has barely been studied in people.' },
+  ghk: { name:'GHK-Cu',
+    what:'A tiny copper-carrying peptide, three amino acids long, that your body makes itself. Levels fall as you age.',
+    does:'It delivers copper to skin cells and signals them to make collagen and elastin, the proteins that keep skin firm and help wounds close.',
+    uses:['Collagen and skin firmness', 'Fine lines and skin texture', 'Wound healing', 'Hair thickness'],
+    ev:'early', evNote:'Skin creams with GHK-Cu have been tested in people and improved firmness and fine lines. Injections haven’t been tested in people.' },
+  kpv: { name:'KPV',
+    what:'Three amino acids taken from the tail end of alpha-MSH, a natural hormone that calms inflammation.',
+    does:'It gets inside cells and turns down the signals that drive inflammation.',
+    uses:['Gut inflammation (colitis and IBD)', 'Skin inflammation', 'Calming inflammation through the body'],
+    ev:'animal', evNote:'Clear results in mouse studies of gut inflammation. Not yet tested in people.' },
+  cjc1295: { name:'CJC-1295',
+    what:'A longer-lasting, lab-made version of GHRH, the signal your brain sends to release growth hormone.',
+    does:'It makes your body’s own growth hormone pulses bigger, which raises IGF-1, the hormone that carries many of growth hormone’s effects.',
+    uses:['Raising your own growth hormone', 'Recovery and deep sleep', 'Lean muscle and fat loss'],
+    ev:'early', evNote:'Studies in people show it raises growth hormone and IGF-1. Effects on muscle and fat haven’t been proven.' },
+  ipa: { name:'Ipamorelin',
+    what:'A small peptide that copies ghrelin, the hunger hormone, at the growth hormone receptor.',
+    does:'It triggers a short pulse of growth hormone. It’s known for being selective: it doesn’t push up stress hormones the way older peptides like GHRP-6 can.',
+    uses:['Growth hormone pulses', 'Recovery and sleep', 'A stronger effect alongside CJC-1295'],
+    ev:'early', evNote:'Small human studies show the growth hormone pulse. Long-term effects haven’t been studied.' }
+};
+
+const GUIDE = {
+  reta: { what:'A once-a-week peptide that works on three hunger and metabolism hormones at once: GLP-1, GIP and glucagon.',
+    does:'It turns appetite right down, keeps you full for longer and pushes your body to burn more fat for energy.',
+    uses:['Weight loss', 'Blood sugar control', 'Liver fat', 'Knee pain and sleep apnoea linked to weight'],
+    ev:'trials', evNote:'Several large phase 3 trials. In the biggest, people on the top dose lost 28% of their body weight on average over 80 weeks. Not yet approved.' },
+  tirz: { what:'A once-a-week peptide that works on two gut hormones, GLP-1 and GIP. It’s the active ingredient in Mounjaro.',
+    does:'It lowers appetite, keeps you full for longer and helps your body handle sugar better.',
+    uses:['Weight loss', 'Type 2 diabetes', 'Sleep apnoea linked to weight'],
+    ev:'approved', evNote:'Approved medicine. In its main weight-loss trial, people lost 16–22% of their body weight on average over 72 weeks.' },
+  tesa: { what:'A lab-made version of GHRH, the signal your brain sends to release growth hormone.',
+    does:'It raises your own growth hormone, which helps the body burn deep belly fat, the kind packed around the organs.',
+    uses:['Deep belly (visceral) fat', 'Liver fat', 'Body composition'],
+    ev:'approved', evNote:'Approved in the US for one use: reducing belly fat in adults with HIV. In those trials deep belly fat fell by about 17% in six months.' },
+  slu: { what:'An experimental capsule known as an exercise mimetic: it switches on some of the same muscle programs that exercise does.',
+    does:'It activates ERR proteins, which tell muscle cells to burn more fat and build more mitochondria, the parts of a cell that make energy.',
+    uses:['Fat burning and metabolism', 'Endurance', 'Muscle energy'],
+    ev:'animal', evNote:'Only tested in mice so far. Obese mice lost weight without eating less or moving more, and lean mice ran further.' },
+  bpc: { pep:'bpc' },
+  tb: { pep:'tb' },
+  kpv: { pep:'kpv' },
+  ghk: { pep:'ghk' },
+  wolv: { what:'BPC-157 and TB-500 in one vial: the two best-known repair peptides.',
+    does:'They’re paired because they’re thought to work in different ways: BPC-157 mainly where the damage is, TB-500 more through the whole body.',
+    parts:[['bpc', '10mg'], ['tb', '10mg']] },
+  bpcarg: { what:'BPC-157 in a capsule. The arginate form is a salt that holds up better in stomach acid.',
+    does:'Because it’s swallowed, it’s used when the gut itself is the target rather than an injury somewhere else.',
+    uses:['Gut lining repair', 'Stomach ulcers and reflux damage', 'Gut inflammation'],
+    ev:'animal', evNote:'Studied in animals. How well the capsules are absorbed in people hasn’t been properly tested.' },
+  mt2: { what:'A lab-made copy of alpha-MSH, the hormone that tells your skin to make melanin, the pigment in a tan.',
+    does:'It switches on the skin’s pigment cells so you tan with much less sun. It also acts on the brain pathways for sexual arousal.',
+    uses:['Tanning with less sun exposure', 'Libido and arousal'],
+    ev:'early', evNote:'Only small human studies, and it isn’t approved for any use.',
+    care:'It darkens moles and freckles too. Keep an eye on them and get any mole that changes checked by a doctor.' },
+  glow: { what:'Three peptides in one vial for skin and repair.',
+    does:'GHK-Cu works on collagen and skin quality, while BPC-157 and TB-500 support healing underneath.',
+    parts:[['ghk'], ['bpc'], ['tb']] },
+  klow: { what:'The Glow Stack plus KPV: four peptides in one vial.',
+    does:'GHK-Cu for skin and collagen, BPC-157 and TB-500 for repair, and KPV to calm inflammation.',
+    parts:[['ghk'], ['bpc'], ['tb'], ['kpv']] },
+  mots: { what:'A small peptide made by your mitochondria, the energy factories inside your cells. Levels rise when you exercise and fall with age.',
+    does:'It helps muscles pull in sugar and burn fat, acting like one of the signals exercise sends.',
+    uses:['Insulin sensitivity and blood sugar', 'Metabolism and fat loss', 'Exercise capacity', 'Healthy ageing'],
+    ev:'animal', evNote:'Strong results in mice. In people, research so far mostly shows that levels rise with exercise.' },
+  nad: { what:'A molecule every cell needs to turn food into energy and to repair DNA. Levels drop as you get older.',
+    does:'Topping it up is meant to support the cell’s energy production and repair systems.',
+    uses:['Energy and fatigue', 'Healthy ageing', 'Focus and brain function', 'Recovery'],
+    ev:'early', evNote:'Strong results in animals. Human studies are small and haven’t shown clear benefits yet.' },
+  cjc: { what:'Two growth hormone peptides in one vial.',
+    does:'CJC-1295 makes your body’s growth hormone signal stronger and Ipamorelin adds a pulse on top, so together they’re thought to raise it more than either alone.',
+    parts:[['cjc1295', '5mg'], ['ipa', '5mg']] },
+  ghrp: { what:'A small peptide that copies ghrelin, the hunger hormone, to trigger a strong release of growth hormone.',
+    does:'It gives a big pulse of growth hormone and a strong spike in hunger soon after.',
+    uses:['Raising growth hormone', 'Gaining weight and muscle', 'Appetite when it’s hard to eat enough'],
+    ev:'early', evNote:'Studies in people show it raises growth hormone. Long-term effects haven’t been studied.' },
+  selank: { what:'A lab-made peptide based on tuftsin, a small peptide from the immune system. Developed in Russia.',
+    does:'It’s studied for easing anxiety without making you sleepy, and for steadying mood.',
+    uses:['Anxiety and stress', 'Mood', 'Focus and memory'],
+    ev:'early', evNote:'Approved in Russia for anxiety, backed by a few small trials there. Little research elsewhere.' },
+  semax: { what:'A lab-made peptide based on a piece of ACTH, a brain hormone. Developed in Russia.',
+    does:'It’s thought to raise BDNF, a protein that helps brain cells grow, connect and recover.',
+    uses:['Focus and mental energy', 'Memory', 'Recovery after stroke'],
+    ev:'early', evNote:'Approved in Russia for stroke. Good-quality trials are scarce, and there’s little evidence for healthy people.' },
+  kiss: { what:'A natural hormone that acts as the master switch for the reproductive system.',
+    does:'It tells the brain to release LH and FSH, the hormones that drive testosterone, sperm and ovulation.',
+    uses:['Testosterone and LH levels', 'Fertility', 'Libido and sexual desire'],
+    ev:'early', evNote:'Small human studies show it raises LH and testosterone. It’s being researched as a fertility treatment.' },
+  hcg: { what:'A hormone that copies LH, the signal that tells the testes or ovaries to work.',
+    does:'In men it switches on the testes’ own testosterone and sperm production.',
+    uses:['Natural testosterone production', 'Fertility and sperm count', 'Keeping testicle size on or after TRT'],
+    ev:'approved', evNote:'An approved fertility medicine, in use for decades.' },
+  enclo: { what:'A capsule that stops oestrogen putting the brakes on your brain’s hormone signals.',
+    does:'Your brain then sends out more LH and FSH, so your testes make more of their own testosterone, without shutting down sperm production the way TRT does.',
+    uses:['Low testosterone', 'Raising testosterone while keeping fertility', 'Restarting natural production after TRT'],
+    ev:'trials', evNote:'Human trials show it raises testosterone while keeping sperm counts up. Not approved as a medicine.' },
+  dsip: { what:'A natural brain peptide, first found in rabbits during deep sleep, which is how it got its name.',
+    does:'It’s studied for helping you fall asleep and reach deeper, more restful sleep.',
+    uses:['Falling asleep', 'Deep sleep quality', 'Stress and recovery'],
+    ev:'early', evNote:'A handful of small human studies from the 1980s, with mixed results.' }
+};
+
+// The guide for a compound from the range, with the peptides of a blend filled in. null for anything not in GUIDE.
+function guideOf(id) {
+  const g = GUIDE[id];
+  if (!g) return null;
+  if (g.pep) return Object.assign({ single: true }, PEPTIDE_INFO[g.pep]);
+  return Object.assign({}, g, { parts: (g.parts || []).map(x => Object.assign({ amount: x[1] || '' }, PEPTIDE_INFO[x[0]])) });
+}
+
+// ================= Peptide pen =================
+// A reusable peptide pen takes a 3ml cartridge and dials in 1-unit steps, where 1 unit is 0.01ml: the same units as an
+// insulin syringe, so every dose in a protocol reads the same either way. Most pens dial up to 60 units in one go.
+// A new pen needle is primed with 2 units before each dose (the standard pen-needle check); the vial counts allow for it.
+const PEN_MAX = 60;
+const PEN_CART_ML = 3;
+const PEN_PRIME = 2;
+const PEN_STEPS = [
+  { n:'1', title:'Mix the vial first', body:'Mix the peptide with bac water in its own vial, the same way as for a syringe. Wait until it’s completely clear.', tip:'Same mixing steps as for a syringe' },
+  { n:'2', title:'Swab the vial and the cartridge', body:'A fresh alcohol swab on the vial stopper and on the rubber seal of an empty 3ml pen cartridge. Let both dry.', tip:'One swab each · let them dry' },
+  { n:'3', title:'Draw up the mixed solution', body:'With a fresh syringe, draw the solution out of the vial. A cartridge holds up to 3ml, so a vial mixed with 2ml fits in one go.', tip:'Up to 3ml per cartridge' },
+  { n:'4', title:'Fill the cartridge slowly', body:'Most empty cartridges need an air vent: push a second clean needle into the seal first. Then inject the solution slowly down the inside wall, take both needles out and tap the cartridge to lift any bubbles.', tip:'Vent needle first · go slowly' },
+  { n:'5', title:'Load the pen and date it', body:'Put the cartridge into the pen and screw it together. Write today’s date on it and keep the pen in the fridge between doses.', tip:'Use within 4 weeks of mixing' },
+  { n:'6', title:'Prime before every dose', body:'Screw on a new pen needle. Point it up, dial 2 units and press the button until a drop appears at the tip. No drop? Do it again.', tip:'New needle · 2 units · wait for the drop' }
+];
+const PEN_INJECT = { title:'Injecting with a pen', body:'Dial the units on your plan and check the window. Push the needle straight in at 90°, press the button all the way down and count to 10 before you lift it out, so the whole dose goes in. Unscrew the needle straight after and put the cap back on.', meta:'90° · press · count to 10' };
 
 // ---------- Protocol maths (pure functions, no DOM) ----------
 
@@ -2822,21 +3030,28 @@ function defaultState() {
     query: '', goal: 'all', sheet: null, sizeIdx: {}, bac: {}, chapter: 0, site: 'abdomen', view: 'front',
     calc: { strength: '10', water: '2', dose: '0.25' },
     order: [], customs: {}, own: {}, mode: {}, nextId: 1,
-    client: '', by: '', start: '', notes: '', inotes: {}, openItem: null, preview: false, shared: false, planId: ''
+    client: '', by: '', start: '', notes: '', inotes: {}, prices: {}, method: {}, openItem: null, preview: false, shared: false, planId: ''
   };
 }
 
-const PERSIST = ['sizeIdx', 'bac', 'order', 'customs', 'own', 'mode', 'nextId', 'client', 'by', 'start', 'notes', 'inotes', 'planId', 'cartAdded'];
+const PERSIST = ['sizeIdx', 'bac', 'order', 'customs', 'own', 'mode', 'nextId', 'client', 'by', 'start', 'notes', 'inotes', 'prices', 'method', 'planId', 'cartAdded'];
 
 function planPayload(st) {
-  return {
+  const out = {
     v: 2, id: st.planId, n: st.client, b: st.by, d: st.start, t: st.notes, o: st.inotes,
     i: st.order.map(k => st.customs[k] ? ['c', st.customs[k]] : [k, st.sizeIdx[k] || 0, st.bac[k] || 2, st.mode[k] === 'own' ? st.own[k] : 0])
   };
+  // Prices (pr) and syringe-or-pen (me) only ride along when they're set, and only for compounds in the plan,
+  // so a plan without them makes exactly the link it always did.
+  const only = (o, extra) => { const r = {}; Object.keys(o || {}).forEach(k => { if (st.order.indexOf(k) > -1 || k === extra) r[k] = o[k]; }); return r; };
+  const pr = only(st.prices), me = only(st.method, '*');
+  if (Object.keys(pr).length) out.pr = pr;
+  if (Object.keys(me).length) out.me = me;
+  return out;
 }
 
 function stateFromPayload(p) {
-  const s = { order: [], customs: {}, own: {}, mode: {}, sizeIdx: {}, bac: {}, client: p.n || '', by: p.b || '', start: p.d || '', notes: p.t || '', inotes: p.o || {}, planId: p.id || '' };
+  const s = { order: [], customs: {}, own: {}, mode: {}, sizeIdx: {}, bac: {}, client: p.n || '', by: p.b || '', start: p.d || '', notes: p.t || '', inotes: p.o || {}, prices: p.pr || {}, method: p.me || {}, planId: p.id || '' };
   let next = 1;
   (p.i || []).forEach(e => {
     if (e[0] === 'c' && e[1]) { const m = e[1]; s.customs[m.id] = m; s.order.push(m.id); next = Math.max(next, (parseInt(String(m.id).slice(1), 10) || 0) + 1); return; }
@@ -2905,7 +3120,9 @@ function dropTypedStart(st) {
 // field. Without this one bad value blanks the whole site, and it stays blank because the bad value is still saved.
 function cleanState(st) {
   const obj = v => !!v && typeof v === 'object' && !Array.isArray(v);
-  ['sizeIdx', 'bac', 'customs', 'own', 'mode', 'inotes', 'cartAdded'].forEach(k => { if (!obj(st[k])) st[k] = {}; });
+  ['sizeIdx', 'bac', 'customs', 'own', 'mode', 'inotes', 'prices', 'method', 'cartAdded'].forEach(k => { if (!obj(st[k])) st[k] = {}; });
+  Object.keys(st.prices).forEach(k => { const v = st.prices[k]; if (!obj(v)) { delete st.prices[k]; return; } ['n', 'was', 'now'].forEach(f => { if (v[f] !== undefined && typeof v[f] !== 'string') v[f] = String(v[f]); }); });
+  Object.keys(st.method).forEach(k => { if (st.method[k] !== 'pen' && st.method[k] !== 'syringe') delete st.method[k]; });
   ['client', 'by', 'start', 'notes', 'planId'].forEach(k => { if (typeof st[k] !== 'string') st[k] = ''; });
   ['customs', 'own'].forEach(k => Object.keys(st[k]).forEach(id => { const m = st[k][id]; if (!obj(m) || !Array.isArray(m.steps)) { delete st[k][id]; if (k === 'own') delete st.mode[id]; } }));
   // Capsules and tablets are only for compounds added by hand; a vial from the range with its own titration stays a vial.
@@ -3030,7 +3247,99 @@ function listedItem(p, st) {
 }
 
 function planItems(st) {
-  return st.order.map(k => st.customs[k] ? customItem(k, st.customs[k], null) : (PRODUCT[k] ? listedItem(PRODUCT[k], st) : null)).filter(Boolean);
+  return st.order.map(k => st.customs[k] ? customItem(k, st.customs[k], null) : (PRODUCT[k] ? listedItem(PRODUCT[k], st) : null)).filter(Boolean).map(it => withMethod(it, st));
+}
+
+// ---------- Syringe or peptide pen ----------
+// st.method: '*' is the plan's choice for every injectable and a compound's own key overrides it. Unset means syringe.
+// A pen reads the same units as a syringe (1 unit = 0.01ml), so the doses don't change. What changes: it dials at most
+// PEN_MAX units a dose, in whole units, and each dose primes PEN_PRIME units first, which the vial counts allow for.
+const methodOf = (st, key) => { const m = (st && st.method) || {}; return m[key] || m['*'] || 'syringe'; };
+const doseVerb = it => it && it.pen ? 'dial' : 'draw';
+
+function penWarn(units, ready, warn, stronger) {
+  if (units === null || units === undefined || !(units > 0)) return warn || '';
+  if (units > PEN_MAX) return 'More than a pen dials in one go (most stop at ' + PEN_MAX + ' units). Dial it in two goes' + (ready ? '.' : stronger ? ', use less bac water or a stronger vial.' : ', or mix with less bac water.');
+  if (Math.abs(units - Math.round(units)) > 0.05) return 'A pen dials whole units. Change the bac water so each dose lands on a whole number.';
+  return warn && /syringe/.test(warn) ? '' : (warn || '');
+}
+
+function withMethod(it, st) {
+  if (it.oral || methodOf(st, it.key) !== 'pen') return it;
+  const ml = it.ready ? it.vialMl : it.water;
+  const perMl = it.vialAmt > 0 && ml > 0 ? it.vialAmt / ml : null;
+  const prime = perMl ? PEN_PRIME / 100 * perMl : 0;   // what a prime uses, in the vial's own unit (mg or IU)
+  const shots = w => w ? w.days.length * (w.perDay || 1) : 0;
+  const weeklyAt = it.weeklyAt;
+  const w1 = it.week(1);
+  const wTop = [52, 26, 16, 12, 8, 4, 2, 1].map(wk => it.week(wk)).find(w => w && w.weekly > 0) || w1;
+  const lasts = (w, keep) => keep !== null && keep !== undefined && w && w.weekly > 0 && it.vialAmt > 0 ? it.vialAmt / (w.weekly + shots(w) * prime) : keep;
+  const note = it.note && /syringe/i.test(it.note) ? it.note + ' On a pen the most it dials in one go is ' + PEN_MAX + ' units.' : it.note;
+  return Object.assign({}, it, {
+    pen: true, primeAmt: prime, note,
+    // a cartridge holds 3ml, so a vial mixed with more fills it in batches
+    cartFills: ml > PEN_CART_ML ? Math.ceil(ml / PEN_CART_ML - 1e-9) : 1,
+    headers: it.headers.map(h => h.replace(/\bDraw\b/, 'Dial')),
+    rows: it.rows.map(r => Object.assign({}, r, { warn: penWarn(r.units, it.ready, r.warn, !!(it.p && it.p.sizes)) })),
+    weeklyAt: wk => { const v = weeklyAt(wk); return v > 0 ? v + shots(it.week(wk)) * prime : v; },
+    vialStart: lasts(w1, it.vialStart), vialTop: lasts(wTop, it.vialTop)
+  });
+}
+
+// ---------- Price on a protocol ----------
+// Typed in the builder for each compound (st.prices[key]): how many vials, the original price per vial and the
+// protocol price per vial. Nothing is filled in by itself; the price list's own prices are only shown beside the boxes.
+const priceNum = v => { const n = parseFloat(String(v === null || v === undefined ? '' : v).replace(/[^\d.]/g, '')); return n > 0 ? Math.round(n * 100) / 100 : 0; };
+const countOf = (n, word) => n + ' ' + word + (n === 1 ? '' : 's');
+
+// How many vials (or bottles) the protocol takes: the quantity when none is typed.
+function priceQty(it) {
+  const word = it.oral ? 'bottle' : 'vial';
+  const ps = protocolSupply(it);
+  if (!ps.count) return { n: 1, word, known: false };
+  if (it.oral && it.unitWord) return it.bottle > 0 ? { n: Math.max(1, Math.ceil(ps.count[1] / it.bottle - 1e-9)), word, known: true } : { n: 1, word, known: false };
+  return { n: ps.count[1], word, known: true };
+}
+
+function priceLine(it, st) {
+  const pr = (st.prices || {})[it.key];
+  if (!pr) return null;
+  const was = priceNum(pr.was), now = priceNum(pr.now);
+  if (!was && !now) return null;
+  const q = priceQty(it);
+  const typed = parseInt(pr.n, 10);
+  const n = typed > 0 ? typed : q.n;
+  const each = now || was;
+  const round = v => Math.round(v * 100) / 100;
+  const total = round(n * each);
+  const wasTotal = was > each ? round(n * was) : total;
+  return { it, n, word: q.word, was: was > each ? was : 0, each, total, wasTotal, save: round(wasTotal - total) };
+}
+
+// Every priced compound in the plan, the total, and the saving on the original prices. null when nothing is priced.
+function planPrice(items, st) {
+  const lines = items.map(it => priceLine(it, st)).filter(Boolean);
+  if (!lines.length) return null;
+  const total = Math.round(lines.reduce((a, l) => a + l.total, 0) * 100) / 100;
+  const wasTotal = Math.round(lines.reduce((a, l) => a + l.wasTotal, 0) * 100) / 100;
+  const save = Math.round((wasTotal - total) * 100) / 100;
+  return { lines, total, wasTotal, save, pct: save > 0 ? Math.floor(save / wasTotal * 100 + 1e-9) : 0 };
+}
+
+// The price list's prices for the strength in the plan, shown beside the price boxes. Regular prices, never a sale's.
+function priceRef(it, st) {
+  if (!it.p) return '';
+  const idx = (st.sizeIdx && st.sizeIdx[it.p.id]) || 0;
+  const sku = Object.keys(SKU_PROTOCOL).find(k => SKU_PROTOCOL[k][0] === it.p.id && SKU_PROTOCOL[k][1] === idx) || Object.keys(SKU_PROTOCOL).find(k => SKU_PROTOCOL[k][0] === it.p.id);
+  const sp = sku && SHOP_BY_SKU[sku];
+  if (!sp) return '';
+  const reg = sp.reg || sp.prices;
+  const word = it.oral ? 'bottle' : 'vial';
+  const out = [];
+  if (reg[1]) out.push(moneyC(reg[1]) + ' for one');
+  (WHOLESALE_SITE ? [5, 10] : [3, 5]).forEach(n => { if (reg[n]) out.push(moneyC(Math.round(reg[n] / n * 100) / 100) + ' a ' + word + ' in a ' + n + '-pack'); });
+  if (sp.was && sp.was[1] > (reg[1] || 0)) out.push('was ' + moneyC(sp.was[1]));
+  return out.join(' · ');
 }
 
 // ---------- Small UI atoms ----------
@@ -3060,13 +3369,47 @@ function Syringe({ units, small }) {
   </div>`;
 }
 
-function Ladder({ rows, syringes = true }) {
+// A reusable peptide pen, dialled to a dose: the number sits in the dose window, the cartridge shows the solution.
+function Pen({ units, small }) {
+  const u = units === null || units === undefined ? 0 : units;
+  const label = units === null || units === undefined ? 'Peptide pen' : 'Peptide pen dialled to ' + fmtUnits(u) + ' units';
+  return html`<div class=${'pen' + (small ? ' sm' : '')} role="img" aria-label=${label}>
+    <span class="pneedle"></span><span class="phub"></span>
+    <span class="pcart"><span class="pliq"></span></span>
+    <span class="pbody"><span class=${'pwin' + (u > PEN_MAX ? ' over' : '')}>${fmtUnits(u)}</span></span>
+    <span class="pdial"></span><span class="pbtn"></span>
+  </div>`;
+}
+// The dose graphic for an item: a pen dialled to the units, or a syringe drawn to them.
+function DoseGraphic({ it, units, small }) {
+  return it && it.pen ? html`<${Pen} units=${units} small=${small} />` : html`<${Syringe} units=${units} small=${small} />`;
+}
+
+function Ladder({ rows, syringes = true, pen = false }) {
   return html`<div class="ladder">${rows.map(r => html`<div class="rung">
     <div><div class="wk">${/^\d/.test(r.label) ? 'Weeks ' + r.label : r.label}</div><div class="dose">${r.dose}</div>${r.extra ? html`<div class="extra">${r.extra}</div>` : null}</div>
-    <div class="draw">${r.units !== null ? html`${String(r.draw).split(' · ')[0]}<small>${String(r.draw).split(' · ')[1] || ''}</small>` : r.draw}</div>
-    ${syringes && r.units !== null ? html`<${Syringe} units=${r.units} small />` : null}
+    <div class="draw">${r.units !== null ? html`${pen ? 'Dial ' : ''}${String(r.draw).split(' · ')[0]}<small>${String(r.draw).split(' · ')[1] || ''}</small>` : r.draw}</div>
+    ${syringes && r.units !== null ? (pen ? html`<${Pen} units=${r.units} small />` : html`<${Syringe} units=${r.units} small />`) : null}
     ${r.warn ? html`<div class="warn">${r.warn}</div>` : null}
   </div>`)}</div>`;
+}
+
+// The plain-English guide to a compound (GUIDE in data.js): what it is and does, what it's studied for, how strong the
+// evidence is, and for a blend, each peptide inside it. The same markup goes into the web page and the PDF.
+function GuideView({ g, compact }) {
+  if (!g) return null;
+  const uses = list => list && list.length ? html`<ul class="gd-uses">${list.map(u => html`<li>${u}</li>`)}</ul>` : null;
+  const ev = (k, note) => k ? html`<p class="gd-ev"><span class=${'evtag ev-' + k}>${EVIDENCE[k]}</span> ${note || ''}</p>` : null;
+  return html`<div class=${'gd' + (compact ? ' compact' : '')}>
+    <p class="gd-what">${g.what} ${g.does}</p>
+    ${g.uses ? html`<div class="gd-h">What it's studied for</div>${uses(g.uses)}` : null}
+    ${ev(g.ev, g.evNote)}
+    ${g.care ? html`<p class="gd-care"><b>Good to know:</b> ${g.care}</p>` : null}
+    ${g.parts && g.parts.length ? html`<div class="gd-h">What's in it</div>
+      <div class="gd-parts">${g.parts.map(pt => html`<div class="gd-part">
+        <h5>${pt.name}${pt.amount ? html` <span>${pt.amount}</span>` : null}</h5>
+        <p>${pt.what} ${pt.does}</p>${uses(pt.uses)}${ev(pt.ev, pt.evNote)}</div>`)}</div>` : null}
+  </div>`;
 }
 
 function Pills({ options, value, onPick, label }) {
@@ -3146,7 +3489,7 @@ function ProductPage({ sku, st, set, sh, bump, o, tab, setTab, flash, exportPdf 
           <ol class="mixsteps">${[['Warm up', 'Vial and bac water out of the fridge for 10–15 minutes.'], ['Swab', 'Fresh alcohol swab on both stoppers. Let them dry.'], ['Add the water', 'Draw ' + trimNum(it.water || 2, 2) + 'ml of bac water and run it slowly down the inside wall of the vial.'], ['Roll, never shake', 'Roll gently until clear. Label with the date and refrigerate at 2–8°C.']].map((x, i) => html`<li><span class="n">${i + 1}</span><div><b>${x[0]}</b><p class="small">${x[1]}</p></div></li>`)}</ol>
           <a class="btn outline" href="#/guide/measure">Open the dose calculator</a>` : null}
         ${t === 'about' ? html`
-          <p>${p.desc}</p>
+          ${guideOf(p.id) ? html`<${GuideView} g=${guideOf(p.id)} />` : html`<p>${p.desc}</p>`}
           <div class="row g8 wrapx">${it.specs.filter(s => ['Frequency', 'Timing', 'Site', 'Duration'].indexOf(s[0]) === -1).map(s => html`<span class="tiny" style="background:var(--paper);border-radius:999px;padding:6px 12px"><b style="color:var(--ink)">${s[0]}:</b> ${s[1]}</span>`)}</div>
           ${p.stacks && p.stacks.length ? html`<div class="stack g8"><div class="lbl">Commonly stacked with</div><div class="row g8 wrapx">${p.stacks.map(x => html`<span class="tiny" style="background:var(--paper);border-radius:999px;padding:6px 12px;color:var(--ink);font-weight:500">${x}</span>`)}</div></div>` : null}
           <div class="note"><b style="color:var(--ink)">Storage:</b> ${SHOP_STORAGE}</div>
@@ -3417,7 +3760,7 @@ function SuppliesFaq({ bare }) {
 
 // ================= Builder: plan details, compound editors, titration, sharing =================
 
-function TitrationEditor({ m, onChange }) {
+function TitrationEditor({ m, onChange, pen }) {
   const L = computeLadder(m);
   const oral = L.oral, w = L.word;
   const unitLbl = m.unit === 'iu' ? 'IU' : 'mg';
@@ -3437,15 +3780,15 @@ function TitrationEditor({ m, onChange }) {
         <label class="field"><span>How often</span><select class="select" value=${s.freq} onChange=${e => setStep(i, { freq: e.target.value })}>${FREQS.map(f => html`<option value=${f.v}>${f.label}</option>`)}</select></label>
       </div>
       ${oral ? (r && r.caps > 0 ? html`<div class="out">${r.perText !== '—' ? html`<b>${r.perText}</b> each time · ` : null}${countText(r.perWeek, w)} a week</div>` : html`<div class="tiny muted">Enter how many ${w}s each time.</div>`)
-        : (r && r.units !== null ? html`<div class="row g12" style="align-items:center"><div class="out grow">${r.perText} per injection · draw <b>${r.draw}</b></div></div><${Syringe} units=${r.units} small />` : html`<div class="tiny muted">Enter a weekly dose to see the draw.</div>`)}
-      ${r && r.warn ? html`<div class="warn">${r.warn}</div>` : null}
+        : (r && r.units !== null ? html`<div class="row g12" style="align-items:center"><div class="out grow">${r.perText} per injection · ${pen ? 'dial' : 'draw'} <b>${r.draw}</b></div></div>${pen ? html`<${Pen} units=${r.units} small />` : html`<${Syringe} units=${r.units} small />`}` : html`<div class="tiny muted">Enter a weekly dose to see the ${pen ? 'units to dial' : 'draw'}.</div>`)}
+      ${r && (pen ? penWarn(r.units, m.ready, r.warn) : r.warn) ? html`<div class="warn">${pen ? penWarn(r.units, m.ready, r.warn) : r.warn}</div>` : null}
     </div>`; })}
     <div><button type="button" class="btn outline sm" onClick=${addStep}><${Icon} name="plus" size=${16} /> Add phase</button></div>
     ${need.big ? html`<div class="need" role="status"><div><b>${need.big}</b> ${need.rest}</div>${need.sub ? html`<span>${need.sub}</span>` : null}</div>` : html`<div class="need off"><span>${need.hint}</span></div>`}
   </div>`;
 }
 
-function ModelFields({ m, onChange, isCustom }) {
+function ModelFields({ m, onChange, isCustom, pen }) {
   const wNum = num(m.water);
   const L = computeLadder(m);
   const oral = L.oral, w = L.word;
@@ -3474,7 +3817,29 @@ function ModelFields({ m, onChange, isCustom }) {
       ${oral ? null : html`<label class="field"><span>Injection site</span><select class="select" value=${m.site} onChange=${e => onChange({ site: e.target.value })}>${SITES.map(x => html`<option value=${x}>${x}</option>`)}</select></label>`}
     </div>
     ${!oral && L.conc ? html`<div class="okbox">${fmtAmt(num(m.vial), m.unit === 'iu' ? 'iu' : 'mg')} ${m.ready ? 'in a ' + m.water + 'ml vial' : '+ ' + m.water + 'ml water'} = <b>${L.conc}</b></div>` : null}
-    <${TitrationEditor} m=${m} onChange=${onChange} />
+    <${TitrationEditor} m=${m} onChange=${onChange} pen=${pen} />
+  </div>`;
+}
+
+// Price on the protocol for one compound: how many vials, the original price and the protocol price, each per vial.
+// Typed by hand. The price list's prices sit underneath for reference, and the vial count defaults to what the protocol takes.
+function PriceEditor({ it, st, set }) {
+  const pr = (st.prices || {})[it.key] || {};
+  const q = priceQty(it);
+  const line = priceLine(it, st);
+  const ref = priceRef(it, st);
+  const put = (k, v) => set(s => ({ prices: Object.assign({}, s.prices, { [it.key]: Object.assign({}, (s.prices || {})[it.key], { [k]: v }) }) }));
+  const dollars = (k, label) => html`<label class="field"><span>${label}</span><div class="money"><span aria-hidden="true">$</span><input class="input" inputmode="decimal" aria-label=${label + ' per ' + q.word + ', in dollars'} value=${pr[k] || ''} onInput=${e => put(k, e.target.value.replace(/[^\d.]/g, ''))} /></div></label>`;
+  return html`<div class="pricebox">
+    <div><div class="small" style="font-weight:600;color:var(--ink)">Price on the protocol</div><div class="tiny muted">Optional. Your client sees the price and what they save. Prices are per ${q.word}.</div></div>
+    <div class="prgrid">
+      <label class="field"><span>${capFirst(q.word)}s</span><input class="input" inputmode="numeric" placeholder=${String(q.n)} aria-label=${'Number of ' + q.word + 's'} value=${pr.n || ''} onInput=${e => put('n', e.target.value.replace(/[^\d]/g, ''))} /></label>
+      ${dollars('was', 'Original price')}
+      ${dollars('now', 'Protocol price')}
+    </div>
+    ${q.known && !pr.n ? html`<div class="tiny muted">${countOf(q.n, q.word)} is what the full protocol takes. Type another number to change it.</div>` : null}
+    ${ref ? html`<div class="tiny muted">Price list: ${ref}</div>` : null}
+    ${line ? html`<div class="okbox">${countOf(line.n, line.word)} × ${moneyC(line.each)} = <b>${moneyC(line.total)}</b>${line.save > 0 ? html` · original ${moneyC(line.wasTotal)} · <b>saves ${moneyC(line.save)}</b>` : null}</div>` : null}
   </div>`;
 }
 
@@ -3482,7 +3847,7 @@ function ItemEditor({ it, st, set, act }) {
   const open = st.openItem === it.key;
   const p = it.p;
   const w1 = it.week(1) || {};
-  const summary = [it.vial && (it.vialLabel === 'Vial' ? it.vial + ' vial' : it.vial), it.water ? trimNum(it.water, 2) + 'ml water' : null, w1.dose && w1.dose !== '—' ? 'starts ' + w1.dose + (unitsOf(w1.draw) !== null ? ' → draw ' + String(w1.draw).split(' · ')[0] : '') : null, it.unitWord && w1.draw && w1.draw !== '—' ? w1.draw + ' ' + String(it.freqText).split(',')[0].toLowerCase() : null].filter(Boolean).join(' · ');
+  const summary = [it.vial && (it.vialLabel === 'Vial' ? it.vial + ' vial' : it.vial), it.water ? trimNum(it.water, 2) + 'ml water' : null, w1.dose && w1.dose !== '—' ? 'starts ' + w1.dose + (unitsOf(w1.draw) !== null ? ' → ' + doseVerb(it) + ' ' + String(w1.draw).split(' · ')[0] : '') : null, it.unitWord && w1.draw && w1.draw !== '—' ? w1.draw + ' ' + String(it.freqText).split(',')[0].toLowerCase() : null, it.pen ? 'pen' : null].filter(Boolean).join(' · ');
   return html`<div class="item" style=${'--tint:' + GOAL_TINT[it.goal]}>
     <div class="ihead">
       ${it.icon ? html`<img src=${it.icon} alt="" />` : html`<span class="av">${initials(it.name)}</span>`}
@@ -3494,14 +3859,18 @@ function ItemEditor({ it, st, set, act }) {
     </div>
     ${open ? html`<div class="ibody">
       ${p && !it.oral ? html`<div class="seg" role="group" aria-label="Dosing"><button type="button" aria-pressed=${String(it.kind !== 'own')} onClick=${() => act.own(p.id, false)}>Standard ladder</button><button type="button" aria-pressed=${String(it.kind === 'own')} onClick=${() => act.own(p.id, true)}>My own titration</button></div>` : null}
+      ${!it.oral ? html`<div class="stack g8"><div class="small" style="font-weight:600;color:var(--ink)">Injected with</div>
+        <div class="seg" role="group" aria-label=${'How ' + it.name + ' is injected'}><button type="button" aria-pressed=${String(!it.pen)} onClick=${() => act.method(it.key, 'syringe')}>Syringe</button><button type="button" aria-pressed=${String(!!it.pen)} onClick=${() => act.method(it.key, 'pen')}>Peptide pen</button></div>
+        ${it.pen ? html`<div class="tiny muted">Doses show as units to dial on a 3ml pen: 1 unit is 0.01ml, up to ${PEN_MAX} a dose. Each dose primes ${PEN_PRIME} units first, and the vial count allows for it.${it.cartFills > 1 ? ' Mixed with ' + trimNum(it.water || it.vialMl, 2) + 'ml, a vial fills the 3ml cartridge ' + it.cartFills + ' times.' : ''}</div>` : null}</div>` : null}
       ${it.kind === 'listed' ? html`
         ${p.sizes ? html`<div class="stack g8"><div class="small" style="font-weight:600;color:var(--ink)">Vial size</div><${Pills} label="Vial size" value=${it.sizeIdx} options=${p.sizes.map((s, i) => ({ v: i, label: s }))} onPick=${i => set(s => ({ sizeIdx: Object.assign({}, s.sizeIdx, { [p.id]: i }) }))} /></div>` : null}
         ${it.bacOk ? html`<div class="stack g8"><div class="small" style="font-weight:600;color:var(--ink)">Bac water added</div><${Pills} label="Bac water" value=${it.bac} options=${BAC_OPTIONS.map(v => ({ v, label: v + 'ml' }))} onPick=${v => set(s => ({ bac: Object.assign({}, s.bac, { [p.id]: v }) }))} /></div>` : null}
         ${it.conc ? html`<div class="okbox">${it.vial} + ${trimNum(it.water, 2)}ml water = <b>${it.conc}</b></div>` : null}
         ${protocolSupply(it).durText ? html`<div class="small" style="color:var(--ink);font-weight:600">Full protocol: ${protocolSupply(it).line}</div>` : null}
-        <${Ladder} rows=${it.rows} syringes=${!it.oral} />` : null}
-      ${it.kind === 'own' ? html`<${ModelFields} m=${it.model} onChange=${patch => act.model(it.key, patch)} />` : null}
-      ${it.kind === 'custom' ? html`<${ModelFields} m=${it.model} isCustom onChange=${patch => act.model(it.key, patch)} />` : null}
+        <${Ladder} rows=${it.rows} syringes=${!it.oral} pen=${!!it.pen} />` : null}
+      ${it.kind === 'own' ? html`<${ModelFields} m=${it.model} pen=${!!it.pen} onChange=${patch => act.model(it.key, patch)} />` : null}
+      ${it.kind === 'custom' ? html`<${ModelFields} m=${it.model} isCustom pen=${!!it.pen} onChange=${patch => act.model(it.key, patch)} />` : null}
+      <${PriceEditor} it=${it} st=${st} set=${set} />
       <label class="field"><span>Notes for this compound (shown in the export)</span><textarea class="textarea" placeholder="e.g. Take with food if nauseous. Check in after week 4." value=${st.inotes[it.key] || ''} onInput=${e => { const v = e.target.value; set(s => ({ inotes: Object.assign({}, s.inotes, { [it.key]: v }) })); }}></textarea></label>
     </div>` : null}
   </div>`;
@@ -3517,6 +3886,9 @@ function Builder({ st, set, items, act }) {
   const [confirmClear, setConfirmClear] = useState(false);
   const link = items.length ? planLink(st) : '';
   const injPerWeek = items.reduce((a, it) => { const w = it.week(1); return a + (it.oral || !w ? 0 : w.days.length * (w.perDay || 1)); }, 0);
+  const inj = items.filter(it => !it.oral);
+  const allMethod = !inj.length ? '' : inj.every(it => it.pen) ? 'pen' : inj.every(it => !it.pen) ? 'syringe' : 'mixed';
+  const pp = planPrice(items, st);
   const shareText = (st.client ? st.client + ', here' : 'Here') + ' is your protocol' + (st.by ? ' from ' + st.by : '') + '. Open it to see your doses, mixing and injection guide, and a daily tracker:';
   const copy = () => {
     const done = () => { setCopied('Link copied'); setTimeout(() => setCopied(''), 2200); };
@@ -3544,16 +3916,22 @@ function Builder({ st, set, items, act }) {
       <div class="picker" role="group" aria-label="Add compounds from the range">${PRODUCTS.map(p => { const on = st.order.indexOf(p.id) > -1; return html`<button type="button" class="pill" aria-pressed=${String(on)} onClick=${() => act.add(p.id)}><img src=${GOAL_ICONS[p.goal]} alt="" />${p.name}</button>`; })}</div>
       <div class="row g8 wrapx"><button type="button" class="btn outline" onClick=${act.addCustom}><${Icon} name="plus" size=${16} /> Add a compound not on the list</button>
         <button type="button" class="btn ghost" onClick=${() => act.add('stack')}>Add the metabolic recomp stack</button></div>
+      ${inj.length ? html`<div class="methodrow"><span class="small" style="font-weight:600;color:var(--ink)">Inject with</span>
+        <div class="seg" role="group" aria-label="Inject every compound with"><button type="button" aria-pressed=${String(allMethod === 'syringe')} onClick=${() => act.methodAll('syringe')}>Syringe</button><button type="button" aria-pressed=${String(allMethod === 'pen')} onClick=${() => act.methodAll('pen')}>Peptide pen</button></div>
+        ${allMethod === 'mixed' ? html`<span class="tiny muted">Some of each. Change one inside its card.</span>` : null}</div>` : null}
       ${items.length ? html`<div class="stack g10">${items.map(it => html`<${ItemEditor} key=${it.key} it=${it} st=${st} set=${set} act=${act} />`)}</div>`
         : html`<div class="empty">Nothing in the plan yet. Tap a compound above, add one from the catalogue, or add a custom compound.</div>`}
     </div></div>
 
     <div class="bstep"><span class="n">3</span><div class="stack g16"><div><h3>Export and share</h3><p class="small muted">The PDF and the web page both hold the plan, a four-week tracker, a supplies list and the full mixing and injection guide. The web page goes out as a link with a preview, fits any screen and has boxes to tick. Share link opens this site with the plan loaded and a daily tracker.</p></div>
-      ${items.length ? html`<div class="summary"><span>${items.length} compound${items.length === 1 ? '' : 's'}</span><span>${injPerWeek} injection${injPerWeek === 1 ? '' : 's'} a week to start</span></div>
+      ${items.length ? html`<div class="summary"><span>${items.length} compound${items.length === 1 ? '' : 's'}</span><span>${injPerWeek} injection${injPerWeek === 1 ? '' : 's'} a week to start</span>${allMethod === 'pen' ? html`<span>Peptide pen</span>` : null}${pp ? html`<span>${moneyC(pp.total)}${pp.save > 0 ? ' · saves ' + moneyC(pp.save) : ''}</span>` : null}</div>
       <div class="needlist"><div class="lbl">What the full protocol takes</div>
         ${items.map(it => { const ps = protocolSupply(it); return html`<div class="nrow"><span><b>${it.name}</b><small>${[it.vial && it.vial !== '—' ? (it.oral ? it.vial : it.vial + ' vial') : '', ps.durText].filter(Boolean).join(' · ')}</small></span>
           <span class="q">${ps.count ? html`<b>${ps.text}</b>${ps.more || ps.forText ? html`<small>${ps.more || ps.forText}</small>` : null}` : html`<small>${it.kind === 'listed' ? 'Depends on your dose' : 'Add weeks and a dose'}</small>`}</span></div>`; })}
       </div>` : null}
+      ${pp ? html`<div class="needlist"><div class="lbl">Price on the protocol</div>
+        ${pp.lines.map(l => html`<div class="nrow"><span><b>${l.it.name}</b><small>${countOf(l.n, l.word)} × ${moneyC(l.each)}${l.was ? ', original ' + moneyC(l.was) : ''}</small></span><span class="q"><b>${moneyC(l.total)}</b></span></div>`)}
+        <div class="nrow"><span><b>Total</b>${pp.save > 0 ? html`<small>Original ${moneyC(pp.wasTotal)}. Saves ${moneyC(pp.save)} (${pp.pct}%).</small>` : null}</span><span class="q"><b>${moneyC(pp.total)}</b></span></div></div>` : null}
       <div class="row g8 wrapx">
         <button type="button" class="btn" disabled=${!items.length} onClick=${() => printDoc()}><${Icon} name="print" size=${16} /> Export PDF</button>
         <button type="button" class="btn outline" disabled=${!items.length} onClick=${() => exportWeb(st, act.flash)}><${Icon} name="share" size=${16} /> Send web page</button>
@@ -3579,6 +3957,7 @@ function Builder({ st, set, items, act }) {
 function supplyPlan(items) {
   // First four weeks: injections, vials, water. A course shorter than four weeks stops where it ends.
   let injections = 0, vials = 0, mixVials = 0, water = 0;   // mixVials: the ones you mix yourself (bac water, a syringe and swabs each)
+  let penInj = 0, fills = 0, pens = 0;                       // on a pen: injections, cartridges filled, and one pen per compound
   const lines = items.map(it => {
     const sup = protocolSupply(it);
     const last = sup.dur && !sup.dur.open ? Math.min(4, sup.dur.max) : 4;
@@ -3593,19 +3972,49 @@ function supplyPlan(items) {
       if (!w) continue;
       const n = w.days.length * (w.perDay || 1);
       inj += n;
-      if (w.weekly > 0) amount += w.weekly; else amountKnown = false;
+      if (w.weekly > 0) amount += w.weekly + (it.pen ? n * (it.primeAmt || 0) : 0); else amountKnown = false;   // a pen primes before each dose
     }
     const vialAmt = it.kind === 'listed' ? (vialStrength(it.p, it.sizeIdx || 0) || {}).v : num(it.model && it.model.vial);
     const nv = amountKnown && vialAmt > 0 ? Math.max(1, Math.ceil(amount / vialAmt - 1e-9)) : 1;
     const mix = it.ready ? 0 : nv;
     injections += inj; vials += nv; mixVials += mix; water += mix * (it.water || 0);
+    if (it.pen) { penInj += inj; fills += nv * (it.cartFills || 1); pens += 1; }
     return { it, inj, vials: nv, sup };
   });
-  return { lines, injections, vials, mixVials, water, syringes: injections + mixVials, swabs: injections + mixVials * 2 };
+  const syrInj = injections - penInj;
+  // Syringes: one per syringe injection, one to add the water to each vial, one to fill each pen cartridge.
+  // Swabs: one per injection, two per vial you mix, one for the seal of each cartridge you fill.
+  return { lines, injections, vials, mixVials, water, penInj, fills, pens, syrInj, syringes: syrInj + mixVials + fills, swabs: injections + mixVials * 2 + fills };
 }
 
-function DocSyringeRow({ label, units }) {
-  return html`<div class="stack g4" style="max-width:340px"><div class="tiny" style="font-weight:600;color:var(--ink)">${label}</div><${Syringe} units=${units} /><div class="syr-scale"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div></div>`;
+// The supplies rows for syringes, pens, swabs and sharps, from the counts above (or the web page's full-length ones).
+function kitRows(k) {
+  const rows = [];
+  if (k.syringes) rows.push(['Insulin syringes', 'About ' + k.syringes, '1ml (100 unit), 31G, 6–8mm. ' + capFirst([k.syrInj ? 'one for each injection' : '', k.mixVials ? 'one for each vial you mix' : '', k.fills ? 'one to fill each pen cartridge' : ''].filter(Boolean).join(', ')) + '.']);
+  if (k.pens) {
+    rows.push(['Peptide pen', String(k.pens), 'A reusable pen for 3ml cartridges that dials 1 to ' + PEN_MAX + ' units. One for each compound on a pen.']);
+    rows.push(['3ml pen cartridges', String(k.fills), 'Empty and sterile. One for each vial you load.']);
+    rows.push(['Pen needles', 'About ' + k.penInj, '31–32G, 4–6mm. A new one for every dose.']);
+  }
+  if (k.injections) {
+    rows.push(['Alcohol swabs', 'About ' + k.swabs, capFirst(['one for each injection', k.mixVials ? 'two for each vial you mix' : '', k.fills ? 'one for each cartridge you fill' : ''].filter(Boolean).join(', ')) + '.']);
+    rows.push(['Sharps container', '1', 'Free from most Australian pharmacies.']);
+  }
+  return rows;
+}
+
+function DocSyringeRow({ label, units, pen }) {
+  return html`<div class="stack g4" style="max-width:340px"><div class="tiny" style="font-weight:600;color:var(--ink)">${label}</div>${pen ? html`<${Pen} units=${units} />` : html`<${Syringe} units=${units} /><div class="syr-scale"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div>`}</div>`;
+}
+
+// The price on the protocol, as a table: what each compound costs, the total and the saving on the original prices.
+function DocPrice({ pp }) {
+  if (!pp) return null;
+  return html`<div class="keep"><h3 class="dh3">Your price</h3>
+    <div class="tblwrap"><table class="tbl dprice"><thead><tr><th scope="col">Compound</th><th scope="col">Quantity</th><th scope="col">Original</th><th scope="col">Your price</th><th scope="col">Total</th></tr></thead>
+      <tbody>${pp.lines.map(l => html`<tr><td><b style="color:var(--ink)">${l.it.name}</b></td><td>${countOf(l.n, l.word)}</td><td>${l.was ? html`<s>${moneyC(l.was)}</s>` : '—'}</td><td>${moneyC(l.each)} a ${l.word}</td><td><b style="color:var(--ink)">${moneyC(l.total)}</b></td></tr>`)}
+        <tr class="ptot"><td colspan="4"><b style="color:var(--ink)">Total</b></td><td><b style="color:var(--ink)">${moneyC(pp.total)}</b></td></tr></tbody></table></div>
+    ${pp.save > 0 ? html`<div class="okbox" style="margin-top:8px">You save <b>${moneyC(pp.save)}</b> on the original price of ${moneyC(pp.wasTotal)} (${pp.pct}% off).</div>` : null}</div>`;
 }
 
 // Cards go in rows of two. A row never splits across pages, and a heading stays with its first row.
@@ -3639,6 +4048,8 @@ function Doc({ st, items }) {
   const title = st.client ? 'Protocol for ' + st.client : 'Your protocol';
   const groups = WHENS.map(w => ({ key: w[0], label: w[1], items: items.filter(i => i.when === w[0]) })).filter(g => g.items.length);
   const firstDraw = it => { const w = it.week(1); return w ? w.draw : ''; };
+  const inj = items.filter(i => !i.oral), anyPen = inj.some(i => i.pen), allPen = inj.length && inj.every(i => i.pen);
+  const pp = planPrice(items, st);
   const dayHead = (wk, i) => 'Day ' + ((wk - 1) * 7 + i + 1);
   return html`<div class=${'doc' + (st.preview ? ' show' : '')} aria-label="Protocol document preview"><div class="wrap"><div class="paper">
 
@@ -3649,15 +4060,17 @@ function Doc({ st, items }) {
           <div class="dmeta">${st.by ? html`<span><b>Prepared by</b> ${st.by}</span>` : null}<span><b>Created</b> ${fmtLong(generated)}</span></div></div>
       </div>
       <div class="keep"><h3 class="dh3">At a glance</h3>
-      <div class="tblwrap"><table class="tbl"><thead><tr><th scope="col">Compound</th><th scope="col">Vial and water</th><th scope="col">First dose</th><th scope="col">Draw</th><th scope="col">When</th></tr></thead>
-        <tbody>${items.map(it => { const w = it.week(1); return html`<tr><td><b style="color:var(--ink)">${it.name}</b>${it.kind === 'own' ? html`<div class="tiny muted">Custom titration</div>` : null}</td><td>${it.oral ? it.vial : it.vial + (it.water ? ' + ' + trimNum(it.water, 2) + 'ml' : '')}</td><td>${w ? w.dose : '—'}</td><td><b style="color:var(--ink)">${w ? (unitsOf(w.draw) !== null ? String(w.draw).split(' · ')[0] : w.draw) : '—'}</b></td><td>${it.whenLabel}<div class="tiny muted">${it.freqText}</div></td></tr>`; })}</tbody></table></div></div>
+      <div class="tblwrap"><table class="tbl"><thead><tr><th scope="col">Compound</th><th scope="col">Vial and water</th><th scope="col">First dose</th><th scope="col">${allPen ? 'Dial' : anyPen ? 'Draw or dial' : 'Draw'}</th><th scope="col">When</th></tr></thead>
+        <tbody>${items.map(it => { const w = it.week(1); return html`<tr><td><b style="color:var(--ink)">${it.name}</b>${it.kind === 'own' ? html`<div class="tiny muted">Custom titration</div>` : null}</td><td>${it.oral ? it.vial : it.vial + (it.water ? ' + ' + trimNum(it.water, 2) + 'ml' : '')}</td><td>${w ? w.dose : '—'}</td><td><b style="color:var(--ink)">${w ? (unitsOf(w.draw) !== null ? String(w.draw).split(' · ')[0] : w.draw) : '—'}</b>${it.pen ? html`<div class="tiny muted">On a pen</div>` : null}</td><td>${it.whenLabel}<div class="tiny muted">${it.freqText}</div></td></tr>`; })}</tbody></table></div></div>
+      <${DocPrice} pp=${pp} />
       ${st.notes ? html`<div class="keep"><h3 class="dh3">Notes from ${st.by || 'your practitioner'}</h3><div class="note" style="white-space:pre-line">${st.notes}</div></div>` : null}
       <div class="keep"><h3 class="dh3">Your first five steps</h3>
       <ul class="checks">
         <li><span class="box"></span><span>Check your supplies against the next page.${sup.mixVials ? ' Bacteriostatic water comes free with every optml vial.' : ''}</span></li>
         ${sup.mixVials ? html`<li><span class="box"></span><span>Mix each vial with the volume of bac water shown for it (step-by-step guide near the end). Label it with the date.</span></li>` : null}
-        <li><span class="box"></span><span>Learn to read the syringe: 100 units is 1ml, every unit is 0.01ml.</span></li>
-        <li><span class="box"></span><span>First injection: ${items.filter(i => !i.oral).map(i => i.name + ' ' + firstDraw(i).split(' · ')[0]).join(', ') || 'see your plan'}.</span></li>
+        ${anyPen ? html`<li><span class="box"></span><span>Fill a 3ml cartridge from each mixed vial and load your pen (steps near the end).</span></li>` : null}
+        <li><span class="box"></span><span>${allPen ? 'Learn your pen: the window shows units, and every unit is 0.01ml.' : 'Learn to read the syringe: 100 units is 1ml, every unit is 0.01ml.'}</span></li>
+        <li><span class="box"></span><span>First injection: ${inj.map(i => i.name + ' ' + (i.pen ? 'dial ' : '') + firstDraw(i).split(' · ')[0]).join(', ') || 'see your plan'}.</span></li>
         <li><span class="box"></span><span>Tick each dose off in the four-week tracker and rotate your injection site every time.</span></li>
       </ul>
       <p class="dfoot">${DISCLAIMER}</p></div>
@@ -3668,9 +4081,7 @@ function Doc({ st, items }) {
       <div class="tblwrap"><table class="tbl"><thead><tr><th scope="col">Item</th><th scope="col">How many</th><th scope="col">Notes</th></tr></thead><tbody>
         ${sup.lines.map(l => html`<tr><td><b style="color:var(--ink)">${l.it.name}</b></td><td>${l.it.oral ? (l.it.unitWord ? (l.caps ? l.caps + ' ' + l.it.unitWord + (l.caps === 1 ? '' : 's') : capFirst(l.it.unitWord) + 's') : 'One bottle') : l.vials + ' vial' + (l.vials === 1 ? '' : 's')}</td><td>${l.it.oral ? l.it.vial : l.it.vial + ' vial' + (l.it.vialStart ? ' · one vial lasts about ' + weeksText(Math.min(l.it.vialStart, vialKeeps(l.it))) + ' at the starting dose' : '')}${l.sup.count ? html`<br /><b style="color:var(--ink)">Full protocol:</b> ${l.sup.line}` : null}</td></tr>`)}
         ${sup.mixVials ? html`<tr><td><b style="color:var(--ink)">Bacteriostatic water</b></td><td>${sup.mixVials} vial${sup.mixVials === 1 ? '' : 's'}</td><td>Included free with every optml vial. You need ${trimNum(sup.water, 2)}ml in total.</td></tr>` : null}
-        ${sup.injections ? html`<tr><td><b style="color:var(--ink)">Insulin syringes</b></td><td>About ${sup.syringes}</td><td>1ml (100 unit), 31G, 6–8mm. One per injection${sup.mixVials ? ' plus one per vial you mix' : ''}.</td></tr>
-        <tr><td><b style="color:var(--ink)">Alcohol swabs</b></td><td>About ${sup.swabs}</td><td>One per injection${sup.mixVials ? ', two per vial you mix' : ''}.</td></tr>
-        <tr><td><b style="color:var(--ink)">Sharps container</b></td><td>1</td><td>Free from most Australian pharmacies.</td></tr>` : null}
+        ${kitRows(sup).map(r => html`<tr><td><b style="color:var(--ink)">${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td></tr>`)}
       </tbody></table></div></div>
       <${CardRows} head=${html`<h3 class="dh3">Your daily rhythm</h3>`} list=${groups} card=${g => html`<div class="mini"><h4>${g.label}</h4>${g.items.map(it => { const w = it.week(1); return html`<p><b style="color:var(--ink)">${it.name}</b> · ${w ? w.dose : ''}${w && unitsOf(w.draw) !== null ? ' · draw ' + String(w.draw).split(' · ')[0] : ''}<br /><span class="muted">${it.freqText}</span></p>`; })}</div>`} />
       <div class="keep"><h3 class="dh3">Week one</h3>
@@ -3681,16 +4092,16 @@ function Doc({ st, items }) {
     ${items.map(it => { const w1 = it.week(1); return html`<div class="dpage">
       <div class="keep"><div class="row g12" style="margin-bottom:6px">${it.icon ? html`<img src=${it.icon} alt="" style="width:44px;height:44px" />` : html`<span class="av" style="width:44px;height:44px">${initials(it.name)}</span>`}
         <div><h2 class="dh" style="margin:0">${it.name}</h2><div class="dsub" style="margin:0">${it.sub}${it.kind === 'own' ? ' · custom titration' : ''}</div></div></div>
-      ${it.desc ? html`<p class="small" style="margin:10px 0">${it.desc}</p>` : null}
+      ${it.p && guideOf(it.p.id) ? html`<${GuideView} g=${guideOf(it.p.id)} compact />` : it.desc ? html`<p class="small" style="margin:10px 0">${it.desc}</p>` : null}
       <dl class="kv"><div><dt>${it.vialLabel}</dt><dd>${it.vial || '—'}</dd></div>${it.ready ? html`<div><dt>Vial size</dt><dd>${it.vialMl ? trimNum(it.vialMl, 2) + 'ml, ready mixed' : 'Ready mixed'}</dd></div><div><dt>Strength</dt><dd>${it.conc || '—'}</dd></div>` : !it.oral ? html`<div><dt>Bac water</dt><dd>${it.water ? trimNum(it.water, 2) + 'ml' : '—'}</dd></div><div><dt>Strength once mixed</dt><dd>${it.conc || '—'}</dd></div>` : null}
-        <div><dt>When</dt><dd>${it.timing || it.whenLabel}</dd></div><div><dt>How often</dt><dd>${it.freqText}</dd></div><div><dt>Site</dt><dd>${it.site}</dd></div>${it.duration ? html`<div><dt>Duration</dt><dd>${it.duration}</dd></div>` : null}${protocolSupply(it).count ? html`<div><dt>${protocolSupply(it).label}</dt><dd>${protocolSupply(it).text}${protocolSupply(it).more ? ' (' + protocolSupply(it).more + ')' : ''}${protocolSupply(it).forText ? ' ' + protocolSupply(it).forText : ''}</dd></div>` : null}</dl>
+        <div><dt>When</dt><dd>${it.timing || it.whenLabel}</dd></div><div><dt>How often</dt><dd>${it.freqText}</dd></div><div><dt>Site</dt><dd>${it.site}</dd></div>${it.pen ? html`<div><dt>Injected with</dt><dd>Peptide pen, 3ml cartridge</dd></div>` : null}${it.duration ? html`<div><dt>Duration</dt><dd>${it.duration}</dd></div>` : null}${protocolSupply(it).count ? html`<div><dt>${protocolSupply(it).label}</dt><dd>${protocolSupply(it).text}${protocolSupply(it).more ? ' (' + protocolSupply(it).more + ')' : ''}${protocolSupply(it).forText ? ' ' + protocolSupply(it).forText : ''}</dd></div>` : null}</dl>
       ${docLinks(it, st)}
       ${it.ready ? html`<div class="note"><b style="color:var(--ink)">Ready to use:</b> nothing is added to this vial. Swab the stopper before each draw.${it.vialStart ? ' One vial lasts about ' + weeksText(it.vialStart) + ' at the starting dose' + (it.vialTop && Math.abs(it.vialTop - it.vialStart) > 0.4 ? ' and ' + weeksText(it.vialTop) + ' at the top dose.' : '.') : ''}</div>` : null}
-      ${!it.oral && it.water ? html`<div class="note"><b style="color:var(--ink)">To mix:</b> add ${trimNum(it.water, 2)}ml of bac water slowly down the inside wall of the vial. Roll gently, never shake. Write today's date on the label and refrigerate at 2–8°C.${it.vialStart ? ' One vial lasts about ' + weeksText(Math.min(it.vialStart, MIXED_WEEKS)) + ' at the starting dose' + (it.vialTop && Math.abs(Math.min(it.vialTop, MIXED_WEEKS) - Math.min(it.vialStart, MIXED_WEEKS)) > 0.4 ? ' and ' + weeksText(Math.min(it.vialTop, MIXED_WEEKS)) + ' at the top dose.' : '.') + ' Use a mixed vial within 4 weeks.' : ''}</div>` : null}</div>
+      ${!it.oral && it.water ? html`<div class="note"><b style="color:var(--ink)">To mix:</b> add ${trimNum(it.water, 2)}ml of bac water slowly down the inside wall of the vial. Roll gently, never shake.${it.pen ? (it.cartFills > 1 ? ' Then fill a 3ml pen cartridge from it, 3ml at a time, keeping the rest in the vial.' : ' Then fill a 3ml pen cartridge with it.') : ''} Write today's date on the label and refrigerate at 2–8°C.${it.vialStart ? ' One vial lasts about ' + weeksText(Math.min(it.vialStart, MIXED_WEEKS)) + ' at the starting dose' + (it.vialTop && Math.abs(Math.min(it.vialTop, MIXED_WEEKS) - Math.min(it.vialStart, MIXED_WEEKS)) > 0.4 ? ' and ' + weeksText(Math.min(it.vialTop, MIXED_WEEKS)) + ' at the top dose.' : '.') + ' Use a mixed vial within 4 weeks.' : ''}</div>` : null}</div>
       <div class="keep"><h3 class="dh3">Dose plan</h3>
       <div class="tblwrap"><table class="tbl"><thead><tr>${it.headers.map(h => html`<th scope="col">${h}</th>`)}</tr></thead><tbody>${it.tableRows.map(r => html`<tr>${r.map((c, i) => html`<td>${i === r.length - 1 ? html`<b style="color:var(--ink)">${c}</b>` : c}</td>`)}</tr>`)}</tbody></table></div>
       ${it.rows.some(r => r.warn) ? html`<div class="warn" style="margin-top:10px">${it.rows.find(r => r.warn).warn}</div>` : null}
-      ${!it.oral && w1 && unitsOf(w1.draw) !== null ? html`<div style="margin-top:14px"><${DocSyringeRow} label=${'Your first dose: draw to ' + String(w1.draw).split(' · ')[0]} units=${unitsOf(w1.draw)} /></div>` : null}</div>
+      ${!it.oral && w1 && unitsOf(w1.draw) !== null ? html`<div style="margin-top:14px"><${DocSyringeRow} label=${it.pen ? 'Your first dose: dial ' + String(w1.draw).split(' · ')[0] : 'Your first dose: draw to ' + String(w1.draw).split(' · ')[0]} units=${unitsOf(w1.draw)} pen=${!!it.pen} /></div>` : null}</div>
       ${st.inotes[it.key] ? html`<div class="keep"><h3 class="dh3">Notes</h3><div class="note" style="white-space:pre-line">${st.inotes[it.key]}</div></div>` : null}
       ${it.note ? html`<div class="note" style="margin-top:10px">${it.note}</div>` : null}
     </div>`; })}
@@ -3703,13 +4114,17 @@ function Doc({ st, items }) {
 
     <div class="dpage">
       ${!items.some(i => !i.oral && !i.ready) ? null : STEPS.map((s, i) => { const step = html`<div class="stepc"><span class="n">${s.n}</span><div><h4>${s.title}</h4><p class="small">${s.body}</p><div class="tip">${s.tip}</div></div></div>`; return i === 0 ? html`<div class="keep"><h2 class="dh">How to mix a vial</h2><p class="dsub">Under five minutes. Do it on a clean, flat surface.</p>${step}</div>` : step; })}
-      <div class="keep"><h3 class="dh3">Reading your syringe</h3>
+      ${anyPen ? PEN_STEPS.map((s, i) => { const step = html`<div class="stepc"><span class="n">${s.n}</span><div><h4>${s.title}</h4><p class="small">${s.body}</p><div class="tip">${s.tip}</div></div></div>`; return i === 0 ? html`<div class="keep"><h2 class="dh">Filling your pen</h2><p class="dsub">Once for every vial. The cartridge then does every dose until it's empty.</p>${step}</div>` : step; }) : null}
+      ${allPen ? null : html`<div class="keep"><h3 class="dh3">Reading your syringe</h3>
       <div class="row2"><div class="mini"><h4>100 units = 1ml</h4><p>Every unit is 0.01ml. "Draw 20 units" means pull the plunger until the top edge of the black stopper sits on the 20 line (0.2ml).</p></div>
-        <div class="mini"><${DocSyringeRow} label="Example: 20 units" units=${20} /></div></div></div>
+        <div class="mini"><${DocSyringeRow} label="Example: 20 units" units=${20} /></div></div></div>`}
+      ${anyPen ? html`<div class="keep"><h3 class="dh3">Reading your pen</h3>
+      <div class="row2"><div class="mini"><h4>The window shows units</h4><p>Turn the dial until the number on your plan sits in the window. Each unit is 0.01ml, the same as a syringe, and most pens stop at ${PEN_MAX} units a dose.</p></div>
+        <div class="mini"><${DocSyringeRow} label="Example: dialled to 20 units" units=${20} pen /></div></div></div>` : null}
     </div>
 
     <div class="dpage">
-      <${CardRows} head=${html`<h2 class="dh">How to inject</h2><p class="dsub">Subcutaneous: into the fat just under the skin, not the muscle.</p>`} list=${TABS.technique} card=${c => html`<div class="mini"><h4>${c.title}</h4><p>${c.body}</p></div>`} />
+      <${CardRows} head=${html`<h2 class="dh">How to inject</h2><p class="dsub">Subcutaneous: into the fat just under the skin, not the muscle.</p>`} list=${anyPen ? [PEN_INJECT].concat(allPen ? TABS.technique.filter(c => !/^SubQ/.test(c.title)) : TABS.technique) : TABS.technique} card=${c => html`<div class="mini"><h4>${c.title}</h4><p>${c.body}</p></div>`} />
       <${CardRows} head=${html`<h3 class="dh3">Where to inject and how to rotate</h3>`} list=${['abdomen', 'flank', 'thigh', 'arm']} card=${k => html`<div class="mini"><h4>${SITE_INFO[k].name} · ${SITE_INFO[k].route}</h4><p>${SITE_INFO[k].why}</p><p class="muted">Avoid: ${SITE_INFO[k].avoid}</p></div>`} />
       <div class="note">Treat your abdomen like a clock face around the navel, at least 5cm out. Move one position clockwise every dose: eight positions brings you back to the same spot about once a week.</div>
     </div>
@@ -3718,7 +4133,8 @@ function Doc({ st, items }) {
       <${CardRows} head=${html`<h2 class="dh">Storage, safety and common questions</h2>`} list=${STORAGE} card=${c => html`<div class="mini"><h4>${c.title}</h4><p>${c.body}</p></div>`} />
       <${CardRows} head=${html`<h3 class="dh3">Common questions</h3>`} list=${FAQS.filter((_, i) => [0, 1, 2, 3, 6].indexOf(i) > -1)} card=${f => html`<div class="mini"><h4>${f.q}</h4><p>${f.a}</p></div>`} />
       <div class="keep"><h3 class="dh3">Before every injection</h3>
-      <ul class="checks"><li><span class="box"></span>Vial at room temperature for 10–15 minutes.</li><li><span class="box"></span>Fresh swab on the stopper, let it dry.</li><li><span class="box"></span>New 31G insulin syringe, draw to the units on your plan.</li><li><span class="box"></span>Pinch, 45°, inject slowly over 5–10 seconds.</li><li><span class="box"></span>Next site in your rotation. Sharps straight into the container.</li></ul>
+      ${allPen ? null : html`<ul class="checks"><li><span class="box"></span>Vial at room temperature for 10–15 minutes.</li><li><span class="box"></span>Fresh swab on the stopper, let it dry.</li><li><span class="box"></span>New 31G insulin syringe, draw to the units on your plan.</li><li><span class="box"></span>Pinch, 45°, inject slowly over 5–10 seconds.</li><li><span class="box"></span>Next site in your rotation. Sharps straight into the container.</li></ul>`}
+      ${anyPen ? html`${allPen ? null : html`<h4 style="font-size:13.5px;margin:10px 0 2px">With a pen</h4>`}<ul class="checks"><li><span class="box"></span>Pen out of the fridge for 10–15 minutes.</li><li><span class="box"></span>Swab the cartridge seal, screw on a new pen needle.</li><li><span class="box"></span>Prime: dial 2 units, point up, press until a drop appears.</li><li><span class="box"></span>Dial the units on your plan, straight in at 90°, press and count to 10.</li><li><span class="box"></span>Needle off into the sharps container, cap on, pen back in the fridge.</li></ul>` : null}
       <p class="dfoot">Questions about your order: ${CONTACT}. ${DISCLAIMER} Generated by the World Peptide Dosage Association protocol hub.</p></div>
     </div>
 
@@ -3829,6 +4245,45 @@ h4.h4{font-size:18px;letter-spacing:-.01em;margin:28px 0 4px}
 .syr .rod{width:18px;height:5px;background:var(--ink);flex:none}
 .syr .thumb{width:5px;height:22px;background:var(--ink);border-radius:2px;flex:none}
 .syr-scale{display:flex;justify-content:space-between;max-width:420px;font-size:12px;color:var(--n600);padding:4px 34px 0 30px}
+.pen{display:flex;align-items:center;width:100%;max-width:420px}
+.pen .pneedle{width:16px;height:2px;background:var(--ink);flex:none}
+.pen .phub{width:9px;height:12px;background:var(--ink);border-radius:2px 0 0 2px;flex:none}
+.pen .pcart{position:relative;flex:1.1;height:24px;border:2px solid var(--ink);border-right:0;border-radius:6px 0 0 6px;background:#fff;overflow:hidden}
+.pen .pliq{position:absolute;left:0;top:0;bottom:0;width:70%;background:var(--lid-soft);border-right:2px solid var(--n300)}
+.pen .pbody{flex:1.7;height:32px;background:var(--ink);border-radius:0 4px 4px 0;display:flex;align-items:center;justify-content:flex-end;padding-right:10px}
+.pen .pwin{min-width:46px;height:22px;padding:0 6px;border-radius:5px;background:#fff;color:var(--ink);font-weight:700;font-size:15px;line-height:1;display:flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums}
+.pen .pwin.over{background:var(--bad);color:#fff}
+.pen .pdial{width:16px;height:30px;margin-left:2px;border-radius:3px;background:repeating-linear-gradient(90deg,var(--ink) 0 2px,var(--n600) 2px 4px);flex:none}
+.pen .pbtn{width:8px;height:18px;margin-left:2px;border-radius:0 4px 4px 0;background:var(--ink);flex:none}
+
+.gd{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.gd-what{max-width:62ch}
+.gd-h{font-size:14px;font-weight:700;color:var(--ink);margin-top:6px}
+.gd-uses{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.gd-uses li{position:relative;padding-left:20px;line-height:1.45;color:var(--ink)}
+.gd-uses li::before{content:'';position:absolute;left:4px;top:.55em;width:7px;height:7px;border-radius:50%;background:var(--ink)}
+.gd-ev{font-size:14.5px;color:var(--n600);line-height:1.5}
+.evtag{display:inline-block;font-size:12.5px;font-weight:700;border-radius:999px;padding:3px 10px;margin-right:4px;white-space:nowrap}
+.ev-approved{background:var(--ok-soft);color:#1d5c33}.ev-trials{background:var(--lid-soft);color:var(--lid-ink)}.ev-early{background:#fff3d6;color:#6b4e00}.ev-animal{background:var(--sunken);color:var(--n700)}
+.gd-care{background:var(--warn-soft);color:var(--warn-text);border-radius:14px;padding:11px 14px;font-size:14.5px;line-height:1.5}
+.gd-care b{color:inherit}
+.gd-parts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:10px}
+.gd-part{border:1px solid var(--n200);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;background:#fff}
+.gd-part h5{margin:0;font-size:17px;letter-spacing:-.01em;color:var(--ink)}
+.gd-part h5 span{font-size:14px;font-weight:500;color:var(--n600)}
+.gd-part p{font-size:15px}
+.gd-part .gd-uses li{font-size:15px}
+
+.price{border:1px solid var(--n200);border-radius:18px;overflow:hidden}
+.prow{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:14px 16px;border-bottom:1px solid var(--n200)}
+.prow:last-child{border-bottom:0}
+.prow small{display:block;margin-top:2px;font-size:14px;color:var(--n600)}
+.prow s{color:var(--n500)}
+.prow .q{font-size:17px;white-space:nowrap}
+.prow.tot{background:var(--paper)}
+.prow.tot .q{font-size:24px;letter-spacing:-.02em}
+.saving{margin-top:12px;border-radius:18px;background:var(--ok-soft);padding:16px 18px;display:flex;flex-direction:column;gap:2px;color:#1d5c33;font-size:15px}
+.saving b{color:#1d5c33;font-size:24px;letter-spacing:-.02em;line-height:1.15}
 
 .prog{display:flex;align-items:center;gap:12px;margin-bottom:14px;font-size:14px;font-weight:600;color:var(--ink)}
 .prog .bar{flex:1;height:8px;border-radius:999px;background:var(--sunken);overflow:hidden}
@@ -3910,7 +4365,7 @@ footer .fine{border-top:1px solid rgba(255,255,255,.14);padding-top:18px;margin-
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .top,.cta,.jsonly,.prog{display:none!important}
   body{font-size:13.5px}section{padding-top:26px}
-  .first,.steps li,.item,.sup,.ck,.trow,.note,.warn,.inbox,.gt tr{break-inside:avoid}
+  .first,.steps li,.item,.sup,.ck,.trow,.note,.warn,.inbox,.gt tr,.gd-part,.prow,.saving{break-inside:avoid}
   footer{background:#fff;color:var(--n600);margin-top:24px;padding:16px 0}footer .mark{color:var(--ink)}footer .mark svg{filter:none}footer h2{display:none}footer .fine{color:var(--n600);border-color:var(--n200)}
 }
 `;
@@ -3991,6 +4446,14 @@ function WebDoc({ st, items, link, home, title }) {
   // Vials you mix yourself: each takes bac water, a syringe and two swabs. A ready-mixed vial takes none.
   const mixVials = full ? lines.reduce((a, l) => a + (l.it.oral || l.it.ready ? 0 : l.n), 0) : four.mixVials;
   const injSpan = full ? injTotal : four.injections;
+  // On a pen: its injections, the cartridges filled (one per vial, more when a vial holds over 3ml) and one pen each.
+  const penInjTotal = weeks.reduce((a, w) => a + w.rows.reduce((b, r) => b + (r.it.pen ? r.w.days.length * r.per : 0), 0), 0);
+  const penInj = full ? penInjTotal : four.penInj;
+  const fills = full ? lines.reduce((a, l) => a + (l.it.pen ? l.n * (l.it.cartFills || 1) : 0), 0) : four.fills;
+  const kit = { injections: injSpan, mixVials, penInj, fills, pens: four.pens, syrInj: injSpan - penInj };
+  kit.syringes = kit.syrInj + mixVials + fills; kit.swabs = injSpan + mixVials * 2 + fills;
+  const anyPen = inj.some(i => i.pen), allPen = inj.length > 0 && inj.every(i => i.pen);
+  const pp = planPrice(items, st);
   const lineSpan = l => l.full ? (l.ps.dur ? l.ps.dur.max + ' weeks' : 'the full protocol') : 'the first four weeks';
   const slot = (per, n) => per === 2 ? (n === 0 ? 'Morning' : 'Evening') : 'Dose ' + (n + 1);
   const one = items.length === 1 ? items[0] : null;
@@ -4012,16 +4475,22 @@ function WebDoc({ st, items, link, home, title }) {
 
     ${st.notes ? html`<section><div class="sec-h"><h2>A note from ${st.by || 'your practitioner'}</h2></div><div class="note" style="white-space:pre-line;margin-top:0">${st.notes}</div></section>` : null}
 
+    ${pp ? html`<section id="price"><div class="sec-h"><h2>Your price</h2><p>${pp.save > 0 ? 'Your protocol pricing, and what it saves on the original price.' : 'What the protocol costs.'}</p></div>
+      <div class="price">${pp.lines.map(l => html`<div class="prow"><span><b>${l.it.name}</b><small>${countOf(l.n, l.word)} × ${moneyC(l.each)}${l.was ? html` <s>${moneyC(l.was)}</s>` : null}</small></span><b class="q">${moneyC(l.total)}</b></div>`)}
+        <div class="prow tot"><span><b>Total</b>${pp.save > 0 ? html`<small>Original price <s>${moneyC(pp.wasTotal)}</s></small>` : null}</span><b class="q">${moneyC(pp.total)}</b></div></div>
+      ${pp.save > 0 ? html`<div class="saving"><b>You save ${moneyC(pp.save)}</b><span>${pp.pct}% off the original price</span></div>` : null}
+    </section>` : null}
+
     <section id="dose"><div class="sec-h"><h2>Your dose</h2><p>What to take, when to take it, and how it steps up.</p></div>
       ${items.map((it, i) => { const ps = sups[i]; const w1 = it.week(1); const u = w1 ? unitsOf(w1.draw) : null; const pp = parts(it);
         return html`<article class=${'cmp' + (it.goal ? ' g-' + it.goal : '')} id=${cid(it)}>
         <div class="cmph">${it.icon ? html`<img src=${it.icon} alt="" />` : html`<span class="av">${initials(it.name)}</span>`}
           <div><h3>${pp[0]}${pp[1] ? html` <span>${pp[1]}</span>` : null}</h3><p>${it.sub}${it.kind === 'own' || it.kind === 'custom' ? ' · custom titration' : ''}</p></div></div>
-        ${it.desc ? html`<p class="intro">${it.desc}</p>` : null}
-        <div class="first"><div class="fl"><span class="lbl">Start with</span><b class="big">${drawOf(w1)}</b><span class="how">${[w1 ? w1.dose : '', lower(it.freqText)].filter(Boolean).join(' · ')}</span></div>
-          ${!it.oral && u !== null ? html`<div class="fr"><${Syringe} units=${u} /><div class="syr-scale"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div></div>` : null}</div>
+        ${it.p && guideOf(it.p.id) ? html`<${GuideView} g=${guideOf(it.p.id)} />` : it.desc ? html`<p class="intro">${it.desc}</p>` : null}
+        <div class="first"><div class="fl"><span class="lbl">${it.pen ? 'Dial on your pen' : 'Start with'}</span><b class="big">${drawOf(w1)}</b><span class="how">${[w1 ? w1.dose : '', lower(it.freqText)].filter(Boolean).join(' · ')}</span></div>
+          ${!it.oral && u !== null ? html`<div class="fr">${it.pen ? html`<${Pen} units=${u} />` : html`<${Syringe} units=${u} /><div class="syr-scale"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div>`}</div>` : null}</div>
         <h4 class="h4">Week by week</h4>
-        <table class="gt"><thead><tr><th scope="col">Weeks</th><th scope="col">Dose</th><th scope="col">${it.oral ? 'Take' : 'Draw'}</th></tr></thead>
+        <table class="gt"><thead><tr><th scope="col">Weeks</th><th scope="col">Dose</th><th scope="col">${it.oral ? 'Take' : it.pen ? 'Dial' : 'Draw'}</th></tr></thead>
           <tbody>${it.rows.map(r => html`<tr><td class="wkc">${/^\d/.test(r.label) ? 'Weeks ' + r.label : r.label}</td><td>${r.dose}${r.extra ? html`<small>${r.extra}</small>` : null}</td>
             <td class="num">${r.units !== null ? String(r.draw).split(' · ')[0] : r.draw}${r.units !== null && String(r.draw).split(' · ')[1] ? html`<small>${String(r.draw).split(' · ')[1]}</small>` : null}</td></tr>`)}</tbody></table>
         ${it.rows.some(r => r.warn) ? html`<div class="warn">${it.rows.find(r => r.warn).warn}</div>` : null}
@@ -4034,11 +4503,12 @@ function WebDoc({ st, items, link, home, title }) {
           <tr><th scope="row" class="k">How often</th><td>${it.freqText}</td></tr>
           <tr><th scope="row" class="k">When</th><td>${it.timing || it.whenLabel}</td></tr>
           <tr><th scope="row" class="k">Where</th><td>${it.site}</td></tr>
+          ${it.pen ? html`<tr><th scope="row" class="k">Injected with</th><td>Peptide pen<small>3ml cartridge, primed with ${PEN_PRIME} units before each dose</small></td></tr>` : null}
           ${it.duration ? html`<tr><th scope="row" class="k">For how long</th><td>${it.duration}</td></tr>` : null}
           ${ps.count ? html`<tr><th scope="row" class="k">${ps.label}</th><td>${ps.text}${ps.more || ps.forText ? html`<small>${capFirst(ps.more || ps.forText)}</small>` : null}</td></tr>` : null}
         </tbody></table>
         ${it.ready ? html`<div class="inbox"><${Icon} name="drop" size=${20} /><span><b>Ready to use:</b> nothing is added to this vial. Swab the stopper before each draw.</span></div>` : null}
-        ${!it.oral && it.water ? html`<div class="inbox"><${Icon} name="drop" size=${20} /><span><b>To mix:</b> add ${trimNum(it.water, 2)}ml of bac water slowly down the inside wall of the vial. Roll gently, never shake. Date the label, keep it in the fridge and use it within 4 weeks.</span></div>` : null}
+        ${!it.oral && it.water ? html`<div class="inbox"><${Icon} name="drop" size=${20} /><span><b>To mix:</b> add ${trimNum(it.water, 2)}ml of bac water slowly down the inside wall of the vial. Roll gently, never shake.${it.pen ? (it.cartFills > 1 ? ' Then fill a pen cartridge from it 3ml at a time and keep the rest in the vial.' : ' Then fill a pen cartridge with it (steps below).') : ''} Date the label, keep it in the fridge and use it within 4 weeks.</span></div>` : null}
         ${st.inotes[it.key] ? html`<div class="note" style="white-space:pre-line"><b>Note:</b> ${st.inotes[it.key]}</div>` : null}
         ${it.note ? html`<div class="note">${it.note}</div>` : null}
       </article>`; })}
@@ -4065,9 +4535,7 @@ function WebDoc({ st, items, link, home, title }) {
         ${lines.map(l => html`<div class="sup"><b>${l.it.name}</b><span class="q">${l.it.oral ? oralQty(l) : l.n + ' vial' + (l.n === 1 ? '' : 's')}</span>
           <p>${l.it.oral ? l.it.vial + '.' + (l.ps.more ? ' ' + capFirst(l.ps.more) + '.' : '') : l.it.vial + ' vial' + (l.it.vialStart ? '. One lasts about ' + weeksText(Math.min(l.it.vialStart, vialKeeps(l.it))) + ' at the starting dose' + (l.it.vialTop && Math.abs(Math.min(l.it.vialTop, vialKeeps(l.it)) - Math.min(l.it.vialStart, vialKeeps(l.it))) > 0.4 ? ', ' + weeksText(Math.min(l.it.vialTop, vialKeeps(l.it))) + ' at the top dose' : '') + '.' : '.')}${full ? '' : ' Enough for ' + lineSpan(l) + '.'}</p></div>`)}
         ${mixVials ? html`<div class="sup"><b>Bacteriostatic water</b><span class="q">${mixVials} vial${mixVials === 1 ? '' : 's'}</span><p>Free with every optml vial. You need ${trimNum(water, 2)}ml${full ? ' in total' : ' for the first four weeks'}.</p></div>` : null}
-        ${inj.length ? html`<div class="sup"><b>Insulin syringes</b><span class="q">About ${injSpan + mixVials}</span><p>1ml (100 unit), 31G, 6–8mm. One for each injection${mixVials ? ', one for each vial you mix' : ''}${full ? '' : ', for the first four weeks'}.</p></div>
-        <div class="sup"><b>Alcohol swabs</b><span class="q">About ${injSpan + mixVials * 2}</span><p>One for each injection${mixVials ? ', two for each vial you mix' : ''}.</p></div>
-        <div class="sup"><b>Sharps container</b><span class="q">1</span><p>Free from most Australian pharmacies.</p></div>` : null}
+        ${inj.length ? kitRows(kit).map(r => html`<div class="sup"><b>${r[0]}</b><span class="q">${r[1]}</span><p>${r[2]}${full || !/^About/.test(r[1]) ? '' : ' Covers the first four weeks.'}</p></div>`) : null}
       </div>
     </section>
 
@@ -4076,21 +4544,34 @@ function WebDoc({ st, items, link, home, title }) {
       ${inj.length ? html`
         ${inj.some(i => !i.ready) ? html`<${WebAcc} title="Mix a vial" hint="Six steps, under five minutes">
           <ol class="steps">${STEPS.map(s => html`<li><span class="n">${s.n}</span><div><h4>${s.title}</h4><p>${s.body}</p><div class="tip">${s.tip}</div></div></li>`)}</ol><//>` : null}
-        <${WebAcc} title="Read the syringe" hint="100 units is 1ml">
+        ${anyPen ? html`<${WebAcc} title="Fill the pen" hint="Once for every vial">
+          <ol class="steps">${PEN_STEPS.map(s => html`<li><span class="n">${s.n}</span><div><h4>${s.title}</h4><p>${s.body}</p><div class="tip">${s.tip}</div></div></li>`)}</ol><//>
+        <${WebAcc} title="Read the pen" hint="The window shows units">
+          <div class="read">20 units = 0.20ml</div>
+          <div><${Pen} units=${20} /></div>
+          <p>Turn the dial until the number on your plan sits in the window. Each unit is 0.01ml, the same as a syringe, so your plan reads the same. Most pens stop at ${PEN_MAX} units a dose; past that, dial it in two goes.</p><//>` : null}
+        ${allPen ? null : html`<${WebAcc} title="Read the syringe" hint="100 units is 1ml">
           <div class="read" data-read="1">20 units = 0.20ml</div>
           <div><div class="syr" role="img" aria-label="Syringe"><span class="needle"></span><span class="hub"></span><span class="barrel"><span class="fill" data-fill="1" style="width:20%"></span><span class="ticks">${Array.from({ length: 10 }, () => html`<span></span>`)}</span></span><span class="flange"></span><span class="rod"></span><span class="thumb"></span></div>
             <div class="syr-scale"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div></div>
           <label class="slide jsonly">Slide to see where the plunger sits<input type="range" min="0" max="100" step="1" data-range="1" aria-label="Units to draw" /></label>
-          <p>A 1ml insulin syringe holds 100 units, so every unit is 0.01ml. "Draw 20 units" means pull the plunger until the top edge of the black stopper sits on the 20 line.</p><//>
+          <p>A 1ml insulin syringe holds 100 units, so every unit is 0.01ml. "Draw 20 units" means pull the plunger until the top edge of the black stopper sits on the 20 line.</p><//>`}
         <${WebAcc} title="Inject" hint="Into the fat just under the skin">
-          ${TABS.technique.map(c => html`<div class="item"><h4>${c.title}</h4><p>${c.body}</p></div>`)}
-          <div id="pre"><h4 style="font-size:16.5px;margin-bottom:4px">Before every injection</h4>
+          ${(anyPen ? [PEN_INJECT].concat(allPen ? TABS.technique.filter(c => !/^SubQ/.test(c.title)) : TABS.technique) : TABS.technique).map(c => html`<div class="item"><h4>${c.title}</h4><p>${c.body}</p></div>`)}
+          ${anyPen ? html`<div id="prepen"><h4 style="font-size:16.5px;margin-bottom:4px">Before every pen dose</h4>
+            <${WebCheck} k="n1">Pen out of the fridge for 10–15 minutes.<//>
+            <${WebCheck} k="n2">Swab the cartridge seal, screw on a new pen needle.<//>
+            <${WebCheck} k="n3">Prime: dial 2 units, point it up, press until a drop appears.<//>
+            <${WebCheck} k="n4">Dial the units on your plan. Straight in at 90°, press, count to 10.<//>
+            <${WebCheck} k="n5">Needle off into the sharps container, cap on, pen back in the fridge.<//>
+            <div class="foot-row jsonly" style="justify-content:flex-start"><button type="button" class="btn sm outline" data-reset="prepen">Clear for next time</button></div></div>` : null}
+          ${allPen ? null : html`<div id="pre"><h4 style="font-size:16.5px;margin-bottom:4px">Before every ${anyPen ? 'syringe ' : ''}injection</h4>
             <${WebCheck} k="p1">Vial at room temperature for 10–15 minutes.<//>
             <${WebCheck} k="p2">Fresh swab on the stopper, let it dry.<//>
             <${WebCheck} k="p3">New 31G insulin syringe, draw to the units on your plan.<//>
             <${WebCheck} k="p4">Pinch, 45°, inject slowly over 5–10 seconds.<//>
             <${WebCheck} k="p5">Next site in your rotation. Sharps straight into the container.<//>
-            <div class="foot-row jsonly" style="justify-content:flex-start"><button type="button" class="btn sm outline" data-reset="pre">Clear for next time</button></div></div><//>
+            <div class="foot-row jsonly" style="justify-content:flex-start"><button type="button" class="btn sm outline" data-reset="pre">Clear for next time</button></div></div>`}<//>
         <${WebAcc} title="Where to inject" hint="Four sites, and how to rotate">
           ${['abdomen', 'flank', 'thigh', 'arm'].map(k => html`<div class="item"><h4>${SITE_INFO[k].name}</h4><p>${SITE_INFO[k].why}</p><div class="tip">Avoid: ${SITE_INFO[k].avoid}</div></div>`)}
           <div class="note" style="margin-top:0">Treat your abdomen like a clock face around the navel, at least 5cm out. Move one position clockwise every dose: eight positions brings you back to the same spot about once a week.</div><//>` : null}
@@ -4269,7 +4750,7 @@ function openProtocolPage() {
 
 // Plan state for a hand-picked set of listed protocols (product page, All protocols), leaving My plan alone.
 function stForPicks(st, picks) {
-  return Object.assign({}, st, { order: picks.map(x => x[0]), customs: {}, own: {}, mode: {}, notes: '', inotes: {}, start: '', sizeIdx: Object.assign({}, st.sizeIdx, picks.reduce((a, x) => { a[x[0]] = x[1]; return a; }, {})) });
+  return Object.assign({}, st, { order: picks.map(x => x[0]), customs: {}, own: {}, mode: {}, notes: '', inotes: {}, prices: {}, method: {}, start: '', sizeIdx: Object.assign({}, st.sizeIdx, picks.reduce((a, x) => { a[x[0]] = x[1]; return a; }, {})) });
 }
 
 // ================= Daily tracker, hero, box section, header, footer, root =================
@@ -4357,7 +4838,7 @@ function Tracker({ st, set, items, onReorder }) {
       <p class="muted">${di < 0 ? (started ? 'Your plan starts in ' + (-di) + ' day' + (-di === 1 ? '' : 's') + '. Mix your vials the day before.' : 'Your plan starts the day you tick your first dose.') : 'Week ' + wk + ' · day ' + (di + 1) + '. ' + (started ? 'Tick each dose as you take it.' : 'Your plan starts the day you tick your first dose.')}</p></div>
     <div class="banner" style="gap:16px">
       <div class="row g16"><${Ring} done=${done} total=${doses.length} />
-        <div class="grow">${next ? html`<div class="lbl">Up next</div><div style="font-size:21px;font-weight:700;color:var(--ink);line-height:1.2">${next.it.name}</div><div class="small">${next.slot} · ${next.w.dose}${next.units !== null ? ' · draw ' + String(next.w.draw).split(' · ')[0] : ''}</div>${!next.it.oral ? html`<div class="tiny muted" style="margin-top:2px">Inject at: <b style="color:var(--ink)">${suggested}</b></div>` : null}`
+        <div class="grow">${next ? html`<div class="lbl">Up next</div><div style="font-size:21px;font-weight:700;color:var(--ink);line-height:1.2">${next.it.name}</div><div class="small">${next.slot} · ${next.w.dose}${next.units !== null ? ' · ' + doseVerb(next.it) + ' ' + String(next.w.draw).split(' · ')[0] : ''}</div>${!next.it.oral ? html`<div class="tiny muted" style="margin-top:2px">Inject at: <b style="color:var(--ink)">${suggested}</b></div>` : null}`
           : html`<div class="lbl">${fmtDay(day)}</div><div style="font-size:21px;font-weight:700;color:var(--ink)">${doses.length ? 'All done' : 'Rest day'}</div><div class="small">${doses.length ? 'Every dose for the day is ticked off.' : 'Nothing scheduled. Keep vials in the fridge.'}</div>`}</div></div>
       <div class="row g4" role="group" aria-label="Choose a day">${strip.map(s => html`<button type="button" onClick=${() => setDayOff(s.off)} aria-pressed=${String(s.off === dayOff)} aria-label=${fmtDay(s.d) + ', ' + s.n + ' of ' + s.total + ' done'}
         style=${'flex:1 1 0;min-width:36px;min-height:58px;border-radius:14px;border:1px solid ' + (s.off === dayOff ? 'var(--ink)' : 'rgba(34,35,38,.12)') + ';background:' + (s.off === dayOff ? 'var(--ink)' : 'rgba(255,255,255,.7)') + ';color:' + (s.off === dayOff ? '#fff' : 'var(--ink)') + ';display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;font-size:11px;font-weight:600'}>
@@ -4370,7 +4851,7 @@ function Tracker({ st, set, items, onReorder }) {
           style=${'width:40px;height:40px;flex:none;border-radius:12px;border:2px solid ' + (l ? 'var(--ink)' : 'var(--n300)') + ';background:' + (l ? 'var(--ink)' : '#fff') + ';color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer'}>${l ? html`<${Icon} name="check" size=${20} />` : null}</button>
         <div class="grow"><div style="font-weight:700;color:var(--ink)">${d.it.name}</div><div class="tiny muted">${d.slot} · ${d.w.dose}${d.units !== null ? ' · ' + d.w.draw : d.it.oral ? ' · ' + d.w.draw : ''}</div>
           ${l && !d.it.oral ? html`<label class="row g6 tiny" style="margin-top:4px"><span>Site</span><select class="select" style="min-height:32px;padding:2px 30px 2px 10px;font-size:13px;width:auto" value=${l.site} onChange=${e => setSite(d, e.target.value)}>${ROTATION.map(r => html`<option value=${r}>${r}</option>`)}</select></label>` : null}</div>
-        ${d.units !== null ? html`<div style="width:96px;flex:none"><${Syringe} units=${d.units} small /></div>` : null}
+        ${d.units !== null ? html`<div style="width:96px;flex:none"><${DoseGraphic} it=${d.it} units=${d.units} small /></div>` : null}
       </div>`; })}
       ${!doses.length && di >= 0 ? html`<div class="empty">No doses scheduled on ${fmtDay(day)}.</div>` : null}
     </div>
@@ -4753,7 +5234,10 @@ function App() {
       return { mode, own: Object.assign({}, s.own, { [id]: model }) };
     }),
     model: (key, patch) => set(s => s.customs[key] ? { customs: Object.assign({}, s.customs, { [key]: Object.assign({}, s.customs[key], patch) }) } : { own: Object.assign({}, s.own, { [key]: Object.assign({}, s.own[key], patch) }) }),
-    clear: () => set({ order: [], customs: {}, own: {}, mode: {}, inotes: {}, client: '', by: '', start: '', notes: '', shared: false, planId: Math.random().toString(36).slice(2, 10) }),
+    clear: () => set({ order: [], customs: {}, own: {}, mode: {}, inotes: {}, prices: {}, method: {}, client: '', by: '', start: '', notes: '', shared: false, planId: Math.random().toString(36).slice(2, 10) }),
+    // syringe or peptide pen: one compound, or every compound in the plan (which clears the one-off choices)
+    method: (key, m) => set(s => ({ method: Object.assign({}, s.method, { [key]: m }) })),
+    methodAll: m => set({ method: { '*': m } }),
     hasPrev: hasPrev && st.shared,
     restorePrev: () => { try { const prev = JSON.parse(localStorage.getItem('wpda-hub-prev')); localStorage.removeItem('wpda-hub-prev'); setHasPrev(false); set(Object.assign({}, prev, { shared: false })); } catch (e) {} }
   };

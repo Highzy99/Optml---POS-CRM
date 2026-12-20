@@ -100,7 +100,7 @@ const PRODUCTS = [
     stacks:['GHK-Cu'],
     note:'Nausea and facial flush in the first week are common and settle. Dosing before sleep avoids most of it.' },
 
-  { id:'glow', name:'Glow Stack 70mg', sub:'GHK-Cu + BPC-157 blend', goal:'glow', badge:'',
+  { id:'glow', name:'Glow Stack 70mg', sub:'GHK-Cu + BPC-157 + TB-500 blend', goal:'glow', badge:'',
     url:'https://stayoptml.com/glow-stack-70mg/',
     desc:'Skin and repair blend in a single vial. Collagen synthesis, radiance and tissue recovery from one daily draw.',
     specs:[['Frequency','Once daily'],['Duration','12+ weeks'],['Dose range','1.75–3.5mg daily'],['Vial','70mg total'],['Reconstitution','2.0ml bac water · 200 units'],['Timing','Evening']],
@@ -108,13 +108,13 @@ const PRODUCTS = [
     tables:[{ headers:['Weeks','Dose','Draw'], rows:[['1–3','1.75mg','5 units · 0.05ml'],['4+','3.5mg','10 units · 0.10ml']] }],
     stacks:['KPV','Melanotan II'] },
 
-  { id:'klow', name:'Klow Stack 80mg', sub:'KPV + GHK-Cu + BPC blend', goal:'glow', badge:'',
+  { id:'klow', name:'Klow Stack 80mg', sub:'GHK-Cu + BPC-157 + TB-500 + KPV blend', goal:'glow', badge:'',
     url:'https://stayoptml.com/klow-stack-80mg/',
     desc:'Glow Stack plus KPV — for protocols where inflammatory burden is the limiting factor rather than repair capacity.',
     specs:[['Frequency','Once daily'],['Duration','12+ weeks'],['Dose range','1.95–3.9mg daily'],['Vial','80mg total'],['Reconstitution','2.0ml bac water · 200 units'],['Timing','Morning or evening']],
     sizes:null,
     tables:[{ headers:['Weeks','Dose','Draw'], rows:[['1–3','1.95mg','5 units · 0.05ml'],['4+','3.9mg','10 units · 0.10ml']] }],
-    stacks:['TB-500'] },
+    stacks:['Melanotan II'] },
 
   { id:'mots', name:'MOTS-c', sub:'Mitochondrial-derived peptide', goal:'energy', badge:'Popular',
     url:'https://stayoptml.com/mots-c/',
@@ -439,3 +439,153 @@ function scaleSpec(label, value, w) {
     .replace(/([\d,]+)IU\/ml/, (all, n) => Math.round(parseFloat(n.replace(/,/g, '')) * BAC_BASE / w) + 'IU/ml');
 }
 
+// ================= Plain-English guide to each compound =================
+// What it is, what it does, what research looks at it for, and how far that research has got. Written for someone new
+// to peptides. It says "studied for", never "treats": most of the range is research compounds, and the evidence line
+// says plainly whether that research is in people or only in animals. A blend lists the peptides inside it, each with its
+// own breakdown (PEPTIDE_INFO), and the amount in the vial where the product data states it.
+
+const EVIDENCE = {
+  approved: 'Approved medicine',
+  trials: 'Human trials',
+  early: 'Early human studies',
+  animal: 'Mostly animal studies'
+};
+
+const PEPTIDE_INFO = {
+  bpc: { name:'BPC-157',
+    what:'A chain of 15 amino acids based on a protein found in stomach juice. The best-known repair peptide.',
+    does:'Researchers think it speeds up healing by growing new small blood vessels into damaged tissue and calming the inflammation around it.',
+    uses:['Tendon and ligament injuries', 'Muscle strains and tears', 'Gut lining and stomach ulcers', 'Bone healing'],
+    ev:'animal', evNote:'Many animal studies show faster healing. Only a few very small human studies so far.' },
+  tb: { name:'TB-500',
+    what:'A lab-made piece of thymosin beta-4, a repair protein found in almost every cell in the body.',
+    does:'Thymosin beta-4 helps repair cells travel to an injury and helps new blood vessels form there.',
+    uses:['Muscle and soft-tissue recovery', 'Wound and skin healing', 'Calming inflammation'],
+    ev:'animal', evNote:'The full thymosin beta-4 protein has some human trials for eye and skin healing. TB-500 itself has barely been studied in people.' },
+  ghk: { name:'GHK-Cu',
+    what:'A tiny copper-carrying peptide, three amino acids long, that your body makes itself. Levels fall as you age.',
+    does:'It delivers copper to skin cells and signals them to make collagen and elastin, the proteins that keep skin firm and help wounds close.',
+    uses:['Collagen and skin firmness', 'Fine lines and skin texture', 'Wound healing', 'Hair thickness'],
+    ev:'early', evNote:'Skin creams with GHK-Cu have been tested in people and improved firmness and fine lines. Injections haven’t been tested in people.' },
+  kpv: { name:'KPV',
+    what:'Three amino acids taken from the tail end of alpha-MSH, a natural hormone that calms inflammation.',
+    does:'It gets inside cells and turns down the signals that drive inflammation.',
+    uses:['Gut inflammation (colitis and IBD)', 'Skin inflammation', 'Calming inflammation through the body'],
+    ev:'animal', evNote:'Clear results in mouse studies of gut inflammation. Not yet tested in people.' },
+  cjc1295: { name:'CJC-1295',
+    what:'A longer-lasting, lab-made version of GHRH, the signal your brain sends to release growth hormone.',
+    does:'It makes your body’s own growth hormone pulses bigger, which raises IGF-1, the hormone that carries many of growth hormone’s effects.',
+    uses:['Raising your own growth hormone', 'Recovery and deep sleep', 'Lean muscle and fat loss'],
+    ev:'early', evNote:'Studies in people show it raises growth hormone and IGF-1. Effects on muscle and fat haven’t been proven.' },
+  ipa: { name:'Ipamorelin',
+    what:'A small peptide that copies ghrelin, the hunger hormone, at the growth hormone receptor.',
+    does:'It triggers a short pulse of growth hormone. It’s known for being selective: it doesn’t push up stress hormones the way older peptides like GHRP-6 can.',
+    uses:['Growth hormone pulses', 'Recovery and sleep', 'A stronger effect alongside CJC-1295'],
+    ev:'early', evNote:'Small human studies show the growth hormone pulse. Long-term effects haven’t been studied.' }
+};
+
+const GUIDE = {
+  reta: { what:'A once-a-week peptide that works on three hunger and metabolism hormones at once: GLP-1, GIP and glucagon.',
+    does:'It turns appetite right down, keeps you full for longer and pushes your body to burn more fat for energy.',
+    uses:['Weight loss', 'Blood sugar control', 'Liver fat', 'Knee pain and sleep apnoea linked to weight'],
+    ev:'trials', evNote:'Several large phase 3 trials. In the biggest, people on the top dose lost 28% of their body weight on average over 80 weeks. Not yet approved.' },
+  tirz: { what:'A once-a-week peptide that works on two gut hormones, GLP-1 and GIP. It’s the active ingredient in Mounjaro.',
+    does:'It lowers appetite, keeps you full for longer and helps your body handle sugar better.',
+    uses:['Weight loss', 'Type 2 diabetes', 'Sleep apnoea linked to weight'],
+    ev:'approved', evNote:'Approved medicine. In its main weight-loss trial, people lost 16–22% of their body weight on average over 72 weeks.' },
+  tesa: { what:'A lab-made version of GHRH, the signal your brain sends to release growth hormone.',
+    does:'It raises your own growth hormone, which helps the body burn deep belly fat, the kind packed around the organs.',
+    uses:['Deep belly (visceral) fat', 'Liver fat', 'Body composition'],
+    ev:'approved', evNote:'Approved in the US for one use: reducing belly fat in adults with HIV. In those trials deep belly fat fell by about 17% in six months.' },
+  slu: { what:'An experimental capsule known as an exercise mimetic: it switches on some of the same muscle programs that exercise does.',
+    does:'It activates ERR proteins, which tell muscle cells to burn more fat and build more mitochondria, the parts of a cell that make energy.',
+    uses:['Fat burning and metabolism', 'Endurance', 'Muscle energy'],
+    ev:'animal', evNote:'Only tested in mice so far. Obese mice lost weight without eating less or moving more, and lean mice ran further.' },
+  bpc: { pep:'bpc' },
+  tb: { pep:'tb' },
+  kpv: { pep:'kpv' },
+  ghk: { pep:'ghk' },
+  wolv: { what:'BPC-157 and TB-500 in one vial: the two best-known repair peptides.',
+    does:'They’re paired because they’re thought to work in different ways: BPC-157 mainly where the damage is, TB-500 more through the whole body.',
+    parts:[['bpc', '10mg'], ['tb', '10mg']] },
+  bpcarg: { what:'BPC-157 in a capsule. The arginate form is a salt that holds up better in stomach acid.',
+    does:'Because it’s swallowed, it’s used when the gut itself is the target rather than an injury somewhere else.',
+    uses:['Gut lining repair', 'Stomach ulcers and reflux damage', 'Gut inflammation'],
+    ev:'animal', evNote:'Studied in animals. How well the capsules are absorbed in people hasn’t been properly tested.' },
+  mt2: { what:'A lab-made copy of alpha-MSH, the hormone that tells your skin to make melanin, the pigment in a tan.',
+    does:'It switches on the skin’s pigment cells so you tan with much less sun. It also acts on the brain pathways for sexual arousal.',
+    uses:['Tanning with less sun exposure', 'Libido and arousal'],
+    ev:'early', evNote:'Only small human studies, and it isn’t approved for any use.',
+    care:'It darkens moles and freckles too. Keep an eye on them and get any mole that changes checked by a doctor.' },
+  glow: { what:'Three peptides in one vial for skin and repair.',
+    does:'GHK-Cu works on collagen and skin quality, while BPC-157 and TB-500 support healing underneath.',
+    parts:[['ghk'], ['bpc'], ['tb']] },
+  klow: { what:'The Glow Stack plus KPV: four peptides in one vial.',
+    does:'GHK-Cu for skin and collagen, BPC-157 and TB-500 for repair, and KPV to calm inflammation.',
+    parts:[['ghk'], ['bpc'], ['tb'], ['kpv']] },
+  mots: { what:'A small peptide made by your mitochondria, the energy factories inside your cells. Levels rise when you exercise and fall with age.',
+    does:'It helps muscles pull in sugar and burn fat, acting like one of the signals exercise sends.',
+    uses:['Insulin sensitivity and blood sugar', 'Metabolism and fat loss', 'Exercise capacity', 'Healthy ageing'],
+    ev:'animal', evNote:'Strong results in mice. In people, research so far mostly shows that levels rise with exercise.' },
+  nad: { what:'A molecule every cell needs to turn food into energy and to repair DNA. Levels drop as you get older.',
+    does:'Topping it up is meant to support the cell’s energy production and repair systems.',
+    uses:['Energy and fatigue', 'Healthy ageing', 'Focus and brain function', 'Recovery'],
+    ev:'early', evNote:'Strong results in animals. Human studies are small and haven’t shown clear benefits yet.' },
+  cjc: { what:'Two growth hormone peptides in one vial.',
+    does:'CJC-1295 makes your body’s growth hormone signal stronger and Ipamorelin adds a pulse on top, so together they’re thought to raise it more than either alone.',
+    parts:[['cjc1295', '5mg'], ['ipa', '5mg']] },
+  ghrp: { what:'A small peptide that copies ghrelin, the hunger hormone, to trigger a strong release of growth hormone.',
+    does:'It gives a big pulse of growth hormone and a strong spike in hunger soon after.',
+    uses:['Raising growth hormone', 'Gaining weight and muscle', 'Appetite when it’s hard to eat enough'],
+    ev:'early', evNote:'Studies in people show it raises growth hormone. Long-term effects haven’t been studied.' },
+  selank: { what:'A lab-made peptide based on tuftsin, a small peptide from the immune system. Developed in Russia.',
+    does:'It’s studied for easing anxiety without making you sleepy, and for steadying mood.',
+    uses:['Anxiety and stress', 'Mood', 'Focus and memory'],
+    ev:'early', evNote:'Approved in Russia for anxiety, backed by a few small trials there. Little research elsewhere.' },
+  semax: { what:'A lab-made peptide based on a piece of ACTH, a brain hormone. Developed in Russia.',
+    does:'It’s thought to raise BDNF, a protein that helps brain cells grow, connect and recover.',
+    uses:['Focus and mental energy', 'Memory', 'Recovery after stroke'],
+    ev:'early', evNote:'Approved in Russia for stroke. Good-quality trials are scarce, and there’s little evidence for healthy people.' },
+  kiss: { what:'A natural hormone that acts as the master switch for the reproductive system.',
+    does:'It tells the brain to release LH and FSH, the hormones that drive testosterone, sperm and ovulation.',
+    uses:['Testosterone and LH levels', 'Fertility', 'Libido and sexual desire'],
+    ev:'early', evNote:'Small human studies show it raises LH and testosterone. It’s being researched as a fertility treatment.' },
+  hcg: { what:'A hormone that copies LH, the signal that tells the testes or ovaries to work.',
+    does:'In men it switches on the testes’ own testosterone and sperm production.',
+    uses:['Natural testosterone production', 'Fertility and sperm count', 'Keeping testicle size on or after TRT'],
+    ev:'approved', evNote:'An approved fertility medicine, in use for decades.' },
+  enclo: { what:'A capsule that stops oestrogen putting the brakes on your brain’s hormone signals.',
+    does:'Your brain then sends out more LH and FSH, so your testes make more of their own testosterone, without shutting down sperm production the way TRT does.',
+    uses:['Low testosterone', 'Raising testosterone while keeping fertility', 'Restarting natural production after TRT'],
+    ev:'trials', evNote:'Human trials show it raises testosterone while keeping sperm counts up. Not approved as a medicine.' },
+  dsip: { what:'A natural brain peptide, first found in rabbits during deep sleep, which is how it got its name.',
+    does:'It’s studied for helping you fall asleep and reach deeper, more restful sleep.',
+    uses:['Falling asleep', 'Deep sleep quality', 'Stress and recovery'],
+    ev:'early', evNote:'A handful of small human studies from the 1980s, with mixed results.' }
+};
+
+// The guide for a compound from the range, with the peptides of a blend filled in. null for anything not in GUIDE.
+function guideOf(id) {
+  const g = GUIDE[id];
+  if (!g) return null;
+  if (g.pep) return Object.assign({ single: true }, PEPTIDE_INFO[g.pep]);
+  return Object.assign({}, g, { parts: (g.parts || []).map(x => Object.assign({ amount: x[1] || '' }, PEPTIDE_INFO[x[0]])) });
+}
+
+// ================= Peptide pen =================
+// A reusable peptide pen takes a 3ml cartridge and dials in 1-unit steps, where 1 unit is 0.01ml: the same units as an
+// insulin syringe, so every dose in a protocol reads the same either way. Most pens dial up to 60 units in one go.
+// A new pen needle is primed with 2 units before each dose (the standard pen-needle check); the vial counts allow for it.
+const PEN_MAX = 60;
+const PEN_CART_ML = 3;
+const PEN_PRIME = 2;
+const PEN_STEPS = [
+  { n:'1', title:'Mix the vial first', body:'Mix the peptide with bac water in its own vial, the same way as for a syringe. Wait until it’s completely clear.', tip:'Same mixing steps as for a syringe' },
+  { n:'2', title:'Swab the vial and the cartridge', body:'A fresh alcohol swab on the vial stopper and on the rubber seal of an empty 3ml pen cartridge. Let both dry.', tip:'One swab each · let them dry' },
+  { n:'3', title:'Draw up the mixed solution', body:'With a fresh syringe, draw the solution out of the vial. A cartridge holds up to 3ml, so a vial mixed with 2ml fits in one go.', tip:'Up to 3ml per cartridge' },
+  { n:'4', title:'Fill the cartridge slowly', body:'Most empty cartridges need an air vent: push a second clean needle into the seal first. Then inject the solution slowly down the inside wall, take both needles out and tap the cartridge to lift any bubbles.', tip:'Vent needle first · go slowly' },
+  { n:'5', title:'Load the pen and date it', body:'Put the cartridge into the pen and screw it together. Write today’s date on it and keep the pen in the fridge between doses.', tip:'Use within 4 weeks of mixing' },
+  { n:'6', title:'Prime before every dose', body:'Screw on a new pen needle. Point it up, dial 2 units and press the button until a drop appears at the tip. No drop? Do it again.', tip:'New needle · 2 units · wait for the drop' }
+];
+const PEN_INJECT = { title:'Injecting with a pen', body:'Dial the units on your plan and check the window. Push the needle straight in at 90°, press the button all the way down and count to 10 before you lift it out, so the whole dose goes in. Unscrew the needle straight after and put the cap back on.', meta:'90° · press · count to 10' };

@@ -26,6 +26,12 @@ src/              editable sources
   build.py        bundles everything into ../index.html
 ```
 
+## Protocol builder extras
+
+- **Price on the protocol.** Each compound in the builder has optional price boxes: vials (defaults to what the protocol takes), original price and protocol price, both per vial. Nothing is filled in from the price list; its prices are shown underneath for reference. The web page and PDF get a "Your price" section with the total and the saving. Stored as `st.prices`, sent in the plan link as `pr`.
+- **Syringe or peptide pen.** One switch for the whole plan, or per compound. A pen reads the same units (1 unit = 0.01ml), dials at most 60 units a dose, and primes 2 units before each dose, which the vial counts allow for. Pens get their own supplies (pen, 3ml cartridges, pen needles), filling steps and injection checklist. Stored as `st.method` (`'*'` for the plan, a key for one compound), sent as `me`. Pen numbers are `PEN_*` in `data.js`.
+- **Plain-English guide.** `GUIDE` and `PEPTIDE_INFO` in `data.js`: what each compound is and does, what it's studied for, and how strong the evidence is. Blends list each peptide inside them. Shown at the start of each compound in the web page and PDF, and on the product page's About tab. To add the mg of each peptide in Glow or Klow, put it next to the peptide in `GUIDE.glow.parts` / `GUIDE.klow.parts` (as Wolverine and CJC already have).
+
 ## Editing
 
 Edit files in `src/`, then run `python3 src/build.py` from this folder and commit `index.html` with your changes. Pushing to `main` redeploys the site.

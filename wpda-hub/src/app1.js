@@ -30,21 +30,28 @@ function defaultState() {
     query: '', goal: 'all', sheet: null, sizeIdx: {}, bac: {}, chapter: 0, site: 'abdomen', view: 'front',
     calc: { strength: '10', water: '2', dose: '0.25' },
     order: [], customs: {}, own: {}, mode: {}, nextId: 1,
-    client: '', by: '', start: '', notes: '', inotes: {}, openItem: null, preview: false, shared: false, planId: ''
+    client: '', by: '', start: '', notes: '', inotes: {}, prices: {}, method: {}, openItem: null, preview: false, shared: false, planId: ''
   };
 }
 
-const PERSIST = ['sizeIdx', 'bac', 'order', 'customs', 'own', 'mode', 'nextId', 'client', 'by', 'start', 'notes', 'inotes', 'planId', 'cartAdded'];
+const PERSIST = ['sizeIdx', 'bac', 'order', 'customs', 'own', 'mode', 'nextId', 'client', 'by', 'start', 'notes', 'inotes', 'prices', 'method', 'planId', 'cartAdded'];
 
 function planPayload(st) {
-  return {
+  const out = {
     v: 2, id: st.planId, n: st.client, b: st.by, d: st.start, t: st.notes, o: st.inotes,
     i: st.order.map(k => st.customs[k] ? ['c', st.customs[k]] : [k, st.sizeIdx[k] || 0, st.bac[k] || 2, st.mode[k] === 'own' ? st.own[k] : 0])
   };
+  // Prices (pr) and syringe-or-pen (me) only ride along when they're set, and only for compounds in the plan,
+  // so a plan without them makes exactly the link it always did.
+  const only = (o, extra) => { const r = {}; Object.keys(o || {}).forEach(k => { if (st.order.indexOf(k) > -1 || k === extra) r[k] = o[k]; }); return r; };
+  const pr = only(st.prices), me = only(st.method, '*');
+  if (Object.keys(pr).length) out.pr = pr;
+  if (Object.keys(me).length) out.me = me;
+  return out;
 }
 
 function stateFromPayload(p) {
-  const s = { order: [], customs: {}, own: {}, mode: {}, sizeIdx: {}, bac: {}, client: p.n || '', by: p.b || '', start: p.d || '', notes: p.t || '', inotes: p.o || {}, planId: p.id || '' };
+  const s = { order: [], customs: {}, own: {}, mode: {}, sizeIdx: {}, bac: {}, client: p.n || '', by: p.b || '', start: p.d || '', notes: p.t || '', inotes: p.o || {}, prices: p.pr || {}, method: p.me || {}, planId: p.id || '' };
   let next = 1;
   (p.i || []).forEach(e => {
     if (e[0] === 'c' && e[1]) { const m = e[1]; s.customs[m.id] = m; s.order.push(m.id); next = Math.max(next, (parseInt(String(m.id).slice(1), 10) || 0) + 1); return; }
@@ -113,7 +120,9 @@ function dropTypedStart(st) {
 // field. Without this one bad value blanks the whole site, and it stays blank because the bad value is still saved.
 function cleanState(st) {
   const obj = v => !!v && typeof v === 'object' && !Array.isArray(v);
-  ['sizeIdx', 'bac', 'customs', 'own', 'mode', 'inotes', 'cartAdded'].forEach(k => { if (!obj(st[k])) st[k] = {}; });
+  ['sizeIdx', 'bac', 'customs', 'own', 'mode', 'inotes', 'prices', 'method', 'cartAdded'].forEach(k => { if (!obj(st[k])) st[k] = {}; });
+  Object.keys(st.prices).forEach(k => { const v = st.prices[k]; if (!obj(v)) { delete st.prices[k]; return; } ['n', 'was', 'now'].forEach(f => { if (v[f] !== undefined && typeof v[f] !== 'string') v[f] = String(v[f]); }); });
+  Object.keys(st.method).forEach(k => { if (st.method[k] !== 'pen' && st.method[k] !== 'syringe') delete st.method[k]; });
   ['client', 'by', 'start', 'notes', 'planId'].forEach(k => { if (typeof st[k] !== 'string') st[k] = ''; });
   ['customs', 'own'].forEach(k => Object.keys(st[k]).forEach(id => { const m = st[k][id]; if (!obj(m) || !Array.isArray(m.steps)) { delete st[k][id]; if (k === 'own') delete st.mode[id]; } }));
   // Capsules and tablets are only for compounds added by hand; a vial from the range with its own titration stays a vial.
@@ -238,7 +247,99 @@ function listedItem(p, st) {
 }
 
 function planItems(st) {
-  return st.order.map(k => st.customs[k] ? customItem(k, st.customs[k], null) : (PRODUCT[k] ? listedItem(PRODUCT[k], st) : null)).filter(Boolean);
+  return st.order.map(k => st.customs[k] ? customItem(k, st.customs[k], null) : (PRODUCT[k] ? listedItem(PRODUCT[k], st) : null)).filter(Boolean).map(it => withMethod(it, st));
+}
+
+// ---------- Syringe or peptide pen ----------
+// st.method: '*' is the plan's choice for every injectable and a compound's own key overrides it. Unset means syringe.
+// A pen reads the same units as a syringe (1 unit = 0.01ml), so the doses don't change. What changes: it dials at most
+// PEN_MAX units a dose, in whole units, and each dose primes PEN_PRIME units first, which the vial counts allow for.
+const methodOf = (st, key) => { const m = (st && st.method) || {}; return m[key] || m['*'] || 'syringe'; };
+const doseVerb = it => it && it.pen ? 'dial' : 'draw';
+
+function penWarn(units, ready, warn, stronger) {
+  if (units === null || units === undefined || !(units > 0)) return warn || '';
+  if (units > PEN_MAX) return 'More than a pen dials in one go (most stop at ' + PEN_MAX + ' units). Dial it in two goes' + (ready ? '.' : stronger ? ', use less bac water or a stronger vial.' : ', or mix with less bac water.');
+  if (Math.abs(units - Math.round(units)) > 0.05) return 'A pen dials whole units. Change the bac water so each dose lands on a whole number.';
+  return warn && /syringe/.test(warn) ? '' : (warn || '');
+}
+
+function withMethod(it, st) {
+  if (it.oral || methodOf(st, it.key) !== 'pen') return it;
+  const ml = it.ready ? it.vialMl : it.water;
+  const perMl = it.vialAmt > 0 && ml > 0 ? it.vialAmt / ml : null;
+  const prime = perMl ? PEN_PRIME / 100 * perMl : 0;   // what a prime uses, in the vial's own unit (mg or IU)
+  const shots = w => w ? w.days.length * (w.perDay || 1) : 0;
+  const weeklyAt = it.weeklyAt;
+  const w1 = it.week(1);
+  const wTop = [52, 26, 16, 12, 8, 4, 2, 1].map(wk => it.week(wk)).find(w => w && w.weekly > 0) || w1;
+  const lasts = (w, keep) => keep !== null && keep !== undefined && w && w.weekly > 0 && it.vialAmt > 0 ? it.vialAmt / (w.weekly + shots(w) * prime) : keep;
+  const note = it.note && /syringe/i.test(it.note) ? it.note + ' On a pen the most it dials in one go is ' + PEN_MAX + ' units.' : it.note;
+  return Object.assign({}, it, {
+    pen: true, primeAmt: prime, note,
+    // a cartridge holds 3ml, so a vial mixed with more fills it in batches
+    cartFills: ml > PEN_CART_ML ? Math.ceil(ml / PEN_CART_ML - 1e-9) : 1,
+    headers: it.headers.map(h => h.replace(/\bDraw\b/, 'Dial')),
+    rows: it.rows.map(r => Object.assign({}, r, { warn: penWarn(r.units, it.ready, r.warn, !!(it.p && it.p.sizes)) })),
+    weeklyAt: wk => { const v = weeklyAt(wk); return v > 0 ? v + shots(it.week(wk)) * prime : v; },
+    vialStart: lasts(w1, it.vialStart), vialTop: lasts(wTop, it.vialTop)
+  });
+}
+
+// ---------- Price on a protocol ----------
+// Typed in the builder for each compound (st.prices[key]): how many vials, the original price per vial and the
+// protocol price per vial. Nothing is filled in by itself; the price list's own prices are only shown beside the boxes.
+const priceNum = v => { const n = parseFloat(String(v === null || v === undefined ? '' : v).replace(/[^\d.]/g, '')); return n > 0 ? Math.round(n * 100) / 100 : 0; };
+const countOf = (n, word) => n + ' ' + word + (n === 1 ? '' : 's');
+
+// How many vials (or bottles) the protocol takes: the quantity when none is typed.
+function priceQty(it) {
+  const word = it.oral ? 'bottle' : 'vial';
+  const ps = protocolSupply(it);
+  if (!ps.count) return { n: 1, word, known: false };
+  if (it.oral && it.unitWord) return it.bottle > 0 ? { n: Math.max(1, Math.ceil(ps.count[1] / it.bottle - 1e-9)), word, known: true } : { n: 1, word, known: false };
+  return { n: ps.count[1], word, known: true };
+}
+
+function priceLine(it, st) {
+  const pr = (st.prices || {})[it.key];
+  if (!pr) return null;
+  const was = priceNum(pr.was), now = priceNum(pr.now);
+  if (!was && !now) return null;
+  const q = priceQty(it);
+  const typed = parseInt(pr.n, 10);
+  const n = typed > 0 ? typed : q.n;
+  const each = now || was;
+  const round = v => Math.round(v * 100) / 100;
+  const total = round(n * each);
+  const wasTotal = was > each ? round(n * was) : total;
+  return { it, n, word: q.word, was: was > each ? was : 0, each, total, wasTotal, save: round(wasTotal - total) };
+}
+
+// Every priced compound in the plan, the total, and the saving on the original prices. null when nothing is priced.
+function planPrice(items, st) {
+  const lines = items.map(it => priceLine(it, st)).filter(Boolean);
+  if (!lines.length) return null;
+  const total = Math.round(lines.reduce((a, l) => a + l.total, 0) * 100) / 100;
+  const wasTotal = Math.round(lines.reduce((a, l) => a + l.wasTotal, 0) * 100) / 100;
+  const save = Math.round((wasTotal - total) * 100) / 100;
+  return { lines, total, wasTotal, save, pct: save > 0 ? Math.floor(save / wasTotal * 100 + 1e-9) : 0 };
+}
+
+// The price list's prices for the strength in the plan, shown beside the price boxes. Regular prices, never a sale's.
+function priceRef(it, st) {
+  if (!it.p) return '';
+  const idx = (st.sizeIdx && st.sizeIdx[it.p.id]) || 0;
+  const sku = Object.keys(SKU_PROTOCOL).find(k => SKU_PROTOCOL[k][0] === it.p.id && SKU_PROTOCOL[k][1] === idx) || Object.keys(SKU_PROTOCOL).find(k => SKU_PROTOCOL[k][0] === it.p.id);
+  const sp = sku && SHOP_BY_SKU[sku];
+  if (!sp) return '';
+  const reg = sp.reg || sp.prices;
+  const word = it.oral ? 'bottle' : 'vial';
+  const out = [];
+  if (reg[1]) out.push(moneyC(reg[1]) + ' for one');
+  (WHOLESALE_SITE ? [5, 10] : [3, 5]).forEach(n => { if (reg[n]) out.push(moneyC(Math.round(reg[n] / n * 100) / 100) + ' a ' + word + ' in a ' + n + '-pack'); });
+  if (sp.was && sp.was[1] > (reg[1] || 0)) out.push('was ' + moneyC(sp.was[1]));
+  return out.join(' · ');
 }
 
 // ---------- Small UI atoms ----------
@@ -268,13 +369,47 @@ function Syringe({ units, small }) {
   </div>`;
 }
 
-function Ladder({ rows, syringes = true }) {
+// A reusable peptide pen, dialled to a dose: the number sits in the dose window, the cartridge shows the solution.
+function Pen({ units, small }) {
+  const u = units === null || units === undefined ? 0 : units;
+  const label = units === null || units === undefined ? 'Peptide pen' : 'Peptide pen dialled to ' + fmtUnits(u) + ' units';
+  return html`<div class=${'pen' + (small ? ' sm' : '')} role="img" aria-label=${label}>
+    <span class="pneedle"></span><span class="phub"></span>
+    <span class="pcart"><span class="pliq"></span></span>
+    <span class="pbody"><span class=${'pwin' + (u > PEN_MAX ? ' over' : '')}>${fmtUnits(u)}</span></span>
+    <span class="pdial"></span><span class="pbtn"></span>
+  </div>`;
+}
+// The dose graphic for an item: a pen dialled to the units, or a syringe drawn to them.
+function DoseGraphic({ it, units, small }) {
+  return it && it.pen ? html`<${Pen} units=${units} small=${small} />` : html`<${Syringe} units=${units} small=${small} />`;
+}
+
+function Ladder({ rows, syringes = true, pen = false }) {
   return html`<div class="ladder">${rows.map(r => html`<div class="rung">
     <div><div class="wk">${/^\d/.test(r.label) ? 'Weeks ' + r.label : r.label}</div><div class="dose">${r.dose}</div>${r.extra ? html`<div class="extra">${r.extra}</div>` : null}</div>
-    <div class="draw">${r.units !== null ? html`${String(r.draw).split(' · ')[0]}<small>${String(r.draw).split(' · ')[1] || ''}</small>` : r.draw}</div>
-    ${syringes && r.units !== null ? html`<${Syringe} units=${r.units} small />` : null}
+    <div class="draw">${r.units !== null ? html`${pen ? 'Dial ' : ''}${String(r.draw).split(' · ')[0]}<small>${String(r.draw).split(' · ')[1] || ''}</small>` : r.draw}</div>
+    ${syringes && r.units !== null ? (pen ? html`<${Pen} units=${r.units} small />` : html`<${Syringe} units=${r.units} small />`) : null}
     ${r.warn ? html`<div class="warn">${r.warn}</div>` : null}
   </div>`)}</div>`;
+}
+
+// The plain-English guide to a compound (GUIDE in data.js): what it is and does, what it's studied for, how strong the
+// evidence is, and for a blend, each peptide inside it. The same markup goes into the web page and the PDF.
+function GuideView({ g, compact }) {
+  if (!g) return null;
+  const uses = list => list && list.length ? html`<ul class="gd-uses">${list.map(u => html`<li>${u}</li>`)}</ul>` : null;
+  const ev = (k, note) => k ? html`<p class="gd-ev"><span class=${'evtag ev-' + k}>${EVIDENCE[k]}</span> ${note || ''}</p>` : null;
+  return html`<div class=${'gd' + (compact ? ' compact' : '')}>
+    <p class="gd-what">${g.what} ${g.does}</p>
+    ${g.uses ? html`<div class="gd-h">What it's studied for</div>${uses(g.uses)}` : null}
+    ${ev(g.ev, g.evNote)}
+    ${g.care ? html`<p class="gd-care"><b>Good to know:</b> ${g.care}</p>` : null}
+    ${g.parts && g.parts.length ? html`<div class="gd-h">What's in it</div>
+      <div class="gd-parts">${g.parts.map(pt => html`<div class="gd-part">
+        <h5>${pt.name}${pt.amount ? html` <span>${pt.amount}</span>` : null}</h5>
+        <p>${pt.what} ${pt.does}</p>${uses(pt.uses)}${ev(pt.ev, pt.evNote)}</div>`)}</div>` : null}
+  </div>`;
 }
 
 function Pills({ options, value, onPick, label }) {
@@ -354,7 +489,7 @@ function ProductPage({ sku, st, set, sh, bump, o, tab, setTab, flash, exportPdf 
           <ol class="mixsteps">${[['Warm up', 'Vial and bac water out of the fridge for 10–15 minutes.'], ['Swab', 'Fresh alcohol swab on both stoppers. Let them dry.'], ['Add the water', 'Draw ' + trimNum(it.water || 2, 2) + 'ml of bac water and run it slowly down the inside wall of the vial.'], ['Roll, never shake', 'Roll gently until clear. Label with the date and refrigerate at 2–8°C.']].map((x, i) => html`<li><span class="n">${i + 1}</span><div><b>${x[0]}</b><p class="small">${x[1]}</p></div></li>`)}</ol>
           <a class="btn outline" href="#/guide/measure">Open the dose calculator</a>` : null}
         ${t === 'about' ? html`
-          <p>${p.desc}</p>
+          ${guideOf(p.id) ? html`<${GuideView} g=${guideOf(p.id)} />` : html`<p>${p.desc}</p>`}
           <div class="row g8 wrapx">${it.specs.filter(s => ['Frequency', 'Timing', 'Site', 'Duration'].indexOf(s[0]) === -1).map(s => html`<span class="tiny" style="background:var(--paper);border-radius:999px;padding:6px 12px"><b style="color:var(--ink)">${s[0]}:</b> ${s[1]}</span>`)}</div>
           ${p.stacks && p.stacks.length ? html`<div class="stack g8"><div class="lbl">Commonly stacked with</div><div class="row g8 wrapx">${p.stacks.map(x => html`<span class="tiny" style="background:var(--paper);border-radius:999px;padding:6px 12px;color:var(--ink);font-weight:500">${x}</span>`)}</div></div>` : null}
           <div class="note"><b style="color:var(--ink)">Storage:</b> ${SHOP_STORAGE}</div>
