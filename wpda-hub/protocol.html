@@ -1681,9 +1681,9 @@ function guideOf(id) {
 }
 
 // ================= Peptide pen =================
-// A reusable peptide pen takes a 3ml cartridge and dials in 1-unit steps, where 1 unit is 0.01ml: the same units as an
-// insulin syringe, so every dose in a protocol reads the same either way. Most pens dial up to 60 units in one go.
-// A new pen needle is primed with 2 units before each dose (the standard pen-needle check); the vial counts allow for it.
+// A reusable peptide pen takes a 3ml cartridge and dials in clicks of 0.01ml: the same step as a unit on an insulin
+// syringe, so every dose reads the same number either way, in clicks on a pen. Most pens dial up to 60 clicks in one go.
+// A new pen needle is primed with 2 clicks before each dose (the standard pen-needle check); the vial counts allow for it.
 const PEN_MAX = 60;
 const PEN_CART_ML = 3;
 const PEN_PRIME = 2;
@@ -1693,9 +1693,9 @@ const PEN_STEPS = [
   { n:'3', title:'Draw up the mixed solution', body:'With a fresh syringe, draw the solution out of the vial. A cartridge holds up to 3ml, so a vial mixed with 2ml fits in one go.', tip:'Up to 3ml per cartridge' },
   { n:'4', title:'Fill the cartridge slowly', body:'Most empty cartridges need an air vent: push a second clean needle into the seal first. Then inject the solution slowly down the inside wall, take both needles out and tap the cartridge to lift any bubbles.', tip:'Vent needle first · go slowly' },
   { n:'5', title:'Load the pen and date it', body:'Put the cartridge into the pen and screw it together. Write today’s date on it and keep the pen in the fridge between doses.', tip:'Use within 4 weeks of mixing' },
-  { n:'6', title:'Prime before every dose', body:'Screw on a new pen needle. Point it up, dial 2 units and press the button until a drop appears at the tip. No drop? Do it again.', tip:'New needle · 2 units · wait for the drop' }
+  { n:'6', title:'Prime before every dose', body:'Screw on a new pen needle. Point it up, dial 2 clicks and press the button until a drop appears at the tip. No drop? Do it again.', tip:'New needle · 2 clicks · wait for the drop' }
 ];
-const PEN_INJECT = { title:'Injecting with a pen', body:'Dial the units on your plan and check the window. Push the needle straight in at 90°, press the button all the way down and count to 10 before you lift it out, so the whole dose goes in. Unscrew the needle straight after and put the cap back on.', meta:'90° · press · count to 10' };
+const PEN_INJECT = { title:'Injecting with a pen', body:'Dial the clicks on your plan and check the window. Push the needle straight in at 90°, press the button all the way down and count to 10 before you lift it out, so the whole dose goes in. Unscrew the needle straight after and put the cap back on.', meta:'90° · press · count to 10' };
 
 // ---------- Protocol maths (pure functions, no DOM) ----------
 
@@ -3054,8 +3054,10 @@ const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const fmtDay = d => DOW[d.getDay()] + ' ' + d.getDate() + ' ' + d.toLocaleDateString('en-AU', { month: 'short' });
 const fmtLong = d => d.toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 const initials = s => { const w = String(s || '').trim().split(/\s+/).filter(x => /^[A-Za-z]/.test(x)); if (!w.length) return '?'; return (w.length > 1 ? w[0][0] + w[1][0] : w[0].slice(0, 2)).replace(/^./, c => c.toUpperCase()); };
-const unitsOf = draw => { const m = String(draw).match(/^([\d.]+)/); return m && /units?/.test(draw) ? parseFloat(m[1]) : null; };
-const shortDraw = draw => { const u = unitsOf(draw); if (u === null) return String(draw).replace(/ capsules?/, ' cap').replace(/ tablets?/, ' tab').replace(' daily', ''); const m = String(draw).match(/^([\d.]+(?:[–-][\d.]+)?)/); return (m ? m[1] : u) + 'u'; };
+const unitsOf = draw => { const m = String(draw).match(/^([\d.]+)/); return m && /units?|clicks?/.test(draw) ? parseFloat(m[1]) : null; };
+// A pen counts the same 0.01ml steps in clicks: "10 units · 0.10ml" reads "10 clicks · 0.10ml".
+const clicksText = s => s === null || s === undefined ? s : String(s).replace(/(\d[\d.]*(?:\s*[–-]\s*\d[\d.]*)?)\s*units?\b/g, (m, n) => n + (n === '1' ? ' click' : ' clicks'));
+const shortDraw = draw => { const u = unitsOf(draw); if (u === null) return String(draw).replace(/ capsules?/, ' cap').replace(/ tablets?/, ' tab').replace(' daily', ''); const m = String(draw).match(/^([\d.]+(?:[–-][\d.]+)?)/); const n = m ? m[1] : String(u); return /clicks?/.test(draw) ? n + (n === '1' ? ' click' : ' clicks') : n + 'u'; };
 
 function blankCustom(id) {
   return { id, name: '', unit: 'mg', vial: '10', water: '2', when: 'any', site: SITES[0], steps: [{ weeks: '4', weekly: '', freq: '1' }] };
@@ -3288,15 +3290,16 @@ function planItems(st) {
 
 // ---------- Syringe or peptide pen ----------
 // st.method: '*' is the plan's choice for every injectable and a compound's own key overrides it. Unset means syringe.
-// A pen reads the same units as a syringe (1 unit = 0.01ml), so the doses don't change. What changes: it dials at most
-// PEN_MAX units a dose, in whole units, and each dose primes PEN_PRIME units first, which the vial counts allow for.
+// A pen dials in clicks of 0.01ml, the same step as a syringe unit, so the numbers don't change, only the word. What
+// changes: it dials at most PEN_MAX clicks a dose, in whole clicks, and each dose primes PEN_PRIME clicks first, which the
+// vial counts allow for.
 const methodOf = (st, key) => { const m = (st && st.method) || {}; return m[key] || m['*'] || 'syringe'; };
 const doseVerb = it => it && it.pen ? 'dial' : 'draw';
 
 function penWarn(units, ready, warn, stronger) {
   if (units === null || units === undefined || !(units > 0)) return warn || '';
-  if (units > PEN_MAX) return 'More than a pen dials in one go (most stop at ' + PEN_MAX + ' units). Dial it in two goes' + (ready ? '.' : stronger ? ', use less bac water or a stronger vial.' : ', or mix with less bac water.');
-  if (Math.abs(units - Math.round(units)) > 0.05) return 'A pen dials whole units. Change the bac water so each dose lands on a whole number.';
+  if (units > PEN_MAX) return 'More than a pen dials in one go (most stop at ' + PEN_MAX + ' clicks). Dial it in two goes' + (ready ? '.' : stronger ? ', use less bac water or a stronger vial.' : ', or mix with less bac water.');
+  if (Math.abs(units - Math.round(units)) > 0.05) return 'A pen dials whole clicks. Change the bac water so each dose lands on a whole number of clicks.';
   return warn && /syringe/.test(warn) ? '' : (warn || '');
 }
 
@@ -3306,17 +3309,20 @@ function withMethod(it, st) {
   const perMl = it.vialAmt > 0 && ml > 0 ? it.vialAmt / ml : null;
   const prime = perMl ? PEN_PRIME / 100 * perMl : 0;   // what a prime uses, in the vial's own unit (mg or IU)
   const shots = w => w ? w.days.length * (w.perDay || 1) : 0;
-  const weeklyAt = it.weeklyAt;
+  const weeklyAt = it.weeklyAt, week = it.week;
   const w1 = it.week(1);
   const wTop = [52, 26, 16, 12, 8, 4, 2, 1].map(wk => it.week(wk)).find(w => w && w.weekly > 0) || w1;
   const lasts = (w, keep) => keep !== null && keep !== undefined && w && w.weekly > 0 && it.vialAmt > 0 ? it.vialAmt / (w.weekly + shots(w) * prime) : keep;
-  const note = it.note && /syringe/i.test(it.note) ? it.note + ' On a pen the most it dials in one go is ' + PEN_MAX + ' units.' : it.note;
+  const note = it.note && /syringe/i.test(it.note) ? it.note + ' On a pen the most it dials in one go is ' + PEN_MAX + ' clicks.' : it.note;
   return Object.assign({}, it, {
     pen: true, primeAmt: prime, note,
     // a cartridge holds 3ml, so a vial mixed with more fills it in batches
     cartFills: ml > PEN_CART_ML ? Math.ceil(ml / PEN_CART_ML - 1e-9) : 1,
     headers: it.headers.map(h => h.replace(/\bDraw\b/, 'Dial')),
-    rows: it.rows.map(r => Object.assign({}, r, { warn: penWarn(r.units, it.ready, r.warn, !!(it.p && it.p.sizes)) })),
+    rows: it.rows.map(r => Object.assign({}, r, { draw: clicksText(r.draw), extra: clicksText(r.extra), warn: penWarn(r.units, it.ready, r.warn, !!(it.p && it.p.sizes)) })),
+    tableRows: it.tableRows && it.tableRows.map(r => r.map(clicksText)),
+    conc: clicksText(it.conc),
+    week: wk => { const w = week(wk); return w ? Object.assign({}, w, { draw: clicksText(w.draw) }) : w; },
     weeklyAt: wk => { const v = weeklyAt(wk); return v > 0 ? v + shots(it.week(wk)) * prime : v; },
     vialStart: lasts(w1, it.vialStart), vialTop: lasts(wTop, it.vialTop)
   });
@@ -3413,7 +3419,7 @@ function Syringe({ units, small }) {
 // A reusable peptide pen, dialled to a dose: the number sits in the dose window, the cartridge shows the solution.
 function Pen({ units, small }) {
   const u = units === null || units === undefined ? 0 : units;
-  const label = units === null || units === undefined ? 'Peptide pen' : 'Peptide pen dialled to ' + fmtUnits(u) + ' units';
+  const label = units === null || units === undefined ? 'Peptide pen' : 'Peptide pen dialled to ' + fmtUnits(u) + (fmtUnits(u) === '1' ? ' click' : ' clicks');
   return html`<div class=${'pen' + (small ? ' sm' : '')} role="img" aria-label=${label}>
     <span class="pneedle"></span><span class="phub"></span>
     <span class="pcart"><span class="pliq"></span></span>
@@ -3421,7 +3427,7 @@ function Pen({ units, small }) {
     <span class="pdial"></span><span class="pbtn"></span>
   </div>`;
 }
-// The dose graphic for an item: a pen dialled to the units, or a syringe drawn to them.
+// The dose graphic for an item: a pen dialled to the clicks, or a syringe drawn to the units.
 function DoseGraphic({ it, units, small }) {
   return it && it.pen ? html`<${Pen} units=${units} small=${small} />` : html`<${Syringe} units=${units} small=${small} />`;
 }
@@ -3822,7 +3828,7 @@ function TitrationEditor({ m, onChange, pen }) {
         <label class="field"><span>How often</span><select class="select" value=${s.freq} onChange=${e => setStep(i, { freq: e.target.value })}>${FREQS.map(f => html`<option value=${f.v}>${f.label}</option>`)}</select></label>
       </div>
       ${oral ? (r && r.caps > 0 ? html`<div class="out">${r.perText !== '—' ? html`<b>${r.perText}</b> each time · ` : null}${countText(r.perWeek, w)} a week</div>` : html`<div class="tiny muted">Enter how many ${w}s each time.</div>`)
-        : (r && r.units !== null ? html`<div class="row g12" style="align-items:center"><div class="out grow">${r.perText} per injection · ${pen ? 'dial' : 'draw'} <b>${r.draw}</b></div></div>${pen ? html`<${Pen} units=${r.units} small />` : html`<${Syringe} units=${r.units} small />`}` : html`<div class="tiny muted">Enter a weekly dose to see the ${pen ? 'units to dial' : 'draw'}.</div>`)}
+        : (r && r.units !== null ? html`<div class="row g12" style="align-items:center"><div class="out grow">${r.perText} per injection · ${pen ? 'dial' : 'draw'} <b>${pen ? clicksText(r.draw) : r.draw}</b></div></div>${pen ? html`<${Pen} units=${r.units} small />` : html`<${Syringe} units=${r.units} small />`}` : html`<div class="tiny muted">Enter a weekly dose to see the ${pen ? 'units to dial' : 'draw'}.</div>`)}
       ${r && (pen ? penWarn(r.units, m.ready, r.warn) : r.warn) ? html`<div class="warn">${pen ? penWarn(r.units, m.ready, r.warn) : r.warn}</div>` : null}
     </div>`; })}
     <div><button type="button" class="btn outline sm" onClick=${addStep}><${Icon} name="plus" size=${16} /> Add phase</button></div>
@@ -3920,7 +3926,7 @@ function ItemEditor({ it, st, set, act }) {
       ${p && !it.oral ? html`<div class="seg" role="group" aria-label="Dosing"><button type="button" aria-pressed=${String(it.kind !== 'own')} onClick=${() => act.own(p.id, false)}>Standard ladder</button><button type="button" aria-pressed=${String(it.kind === 'own')} onClick=${() => act.own(p.id, true)}>My own titration</button></div>` : null}
       ${!it.oral ? html`<div class="stack g8"><div class="small" style="font-weight:600;color:var(--ink)">Injected with</div>
         <div class="seg" role="group" aria-label=${'How ' + it.name + ' is injected'}><button type="button" aria-pressed=${String(!it.pen)} onClick=${() => act.method(it.key, 'syringe')}>Syringe</button><button type="button" aria-pressed=${String(!!it.pen)} onClick=${() => act.method(it.key, 'pen')}>Peptide pen</button></div>
-        ${it.pen ? html`<div class="tiny muted">Doses show as units to dial on a 3ml pen: 1 unit is 0.01ml, up to ${PEN_MAX} a dose. Each dose primes ${PEN_PRIME} units first, and the vial count allows for it.${it.cartFills > 1 ? ' Mixed with ' + trimNum(it.water || it.vialMl, 2) + 'ml, a vial fills the 3ml cartridge ' + it.cartFills + ' times.' : ''}</div>` : null}</div>` : null}
+        ${it.pen ? html`<div class="tiny muted">Doses show as clicks to dial on a 3ml pen: 1 click is 0.01ml, the same as 1 unit on a syringe, up to ${PEN_MAX} clicks a dose. Each dose primes ${PEN_PRIME} clicks first, and the vial count allows for it.${it.cartFills > 1 ? ' Mixed with ' + trimNum(it.water || it.vialMl, 2) + 'ml, a vial fills the 3ml cartridge ' + it.cartFills + ' times.' : ''}</div>` : null}</div>` : null}
       ${it.kind === 'listed' ? html`
         ${p.sizes ? html`<div class="stack g8"><div class="small" style="font-weight:600;color:var(--ink)">Vial size</div><${Pills} label="Vial size" value=${it.sizeIdx} options=${p.sizes.map((s, i) => ({ v: i, label: s }))} onPick=${i => set(s => ({ sizeIdx: Object.assign({}, s.sizeIdx, { [p.id]: i }) }))} /></div>` : null}
         ${it.bacOk ? html`<div class="stack g8"><div class="small" style="font-weight:600;color:var(--ink)">Bac water added</div><${Pills} label="Bac water" value=${it.bac} options=${BAC_OPTIONS.map(v => ({ v, label: v + 'ml' }))} onPick=${v => set(s => ({ bac: Object.assign({}, s.bac, { [p.id]: v }) }))} /></div>` : null}
@@ -4051,7 +4057,7 @@ function kitRows(k) {
   const rows = [];
   if (k.syringes) rows.push(['Insulin syringes', 'About ' + k.syringes, '1ml (100 unit), 31G, 6–8mm. ' + capFirst([k.syrInj ? 'one for each injection' : '', k.mixVials ? 'one for each vial you mix' : '', k.fills ? 'one to fill each pen cartridge' : ''].filter(Boolean).join(', ')) + '.']);
   if (k.pens) {
-    rows.push(['Peptide pen', String(k.pens), 'A reusable pen for 3ml cartridges that dials 1 to ' + PEN_MAX + ' units. One for each compound on a pen.']);
+    rows.push(['Peptide pen', String(k.pens), 'A reusable pen for 3ml cartridges that dials 1 to ' + PEN_MAX + ' clicks. One for each compound on a pen.']);
     rows.push(['3ml pen cartridges', String(k.fills), 'Empty and sterile. One for each vial you load.']);
     rows.push(['Pen needles', 'About ' + k.penInj, '31–32G, 4–6mm. A new one for every dose.']);
   }
@@ -4128,7 +4134,7 @@ function Doc({ st, items }) {
         <li><span class="box"></span><span>Check your supplies against the next page.${sup.mixVials ? ' Bacteriostatic water comes free with every optml vial.' : ''}</span></li>
         ${sup.mixVials ? html`<li><span class="box"></span><span>Mix each vial with the volume of bac water shown for it (step-by-step guide near the end). Label it with the date.</span></li>` : null}
         ${anyPen ? html`<li><span class="box"></span><span>Fill a 3ml cartridge from each mixed vial and load your pen (steps near the end).</span></li>` : null}
-        <li><span class="box"></span><span>${allPen ? 'Learn your pen: the window shows units, and every unit is 0.01ml.' : 'Learn to read the syringe: 100 units is 1ml, every unit is 0.01ml.'}</span></li>
+        <li><span class="box"></span><span>${allPen ? 'Learn your pen: the window shows clicks, and every click is 0.01ml.' : 'Learn to read the syringe: 100 units is 1ml, every unit is 0.01ml.'}</span></li>
         <li><span class="box"></span><span>First injection: ${inj.map(i => i.name + ' ' + (i.pen ? 'dial ' : '') + firstDraw(i).split(' · ')[0]).join(', ') || 'see your plan'}.</span></li>
         <li><span class="box"></span><span>Tick each dose off in the four-week tracker and rotate your injection site every time.</span></li>
       </ul>
@@ -4142,7 +4148,7 @@ function Doc({ st, items }) {
         ${sup.mixVials ? html`<tr><td><b style="color:var(--ink)">Bacteriostatic water</b></td><td>${sup.mixVials} vial${sup.mixVials === 1 ? '' : 's'}</td><td>Included free with every optml vial. You need ${trimNum(sup.water, 2)}ml in total.</td></tr>` : null}
         ${kitRows(sup).map(r => html`<tr><td><b style="color:var(--ink)">${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td></tr>`)}
       </tbody></table></div></div>
-      <${CardRows} head=${html`<h3 class="dh3">Your daily rhythm</h3>`} list=${groups} card=${g => html`<div class="mini"><h4>${g.label}</h4>${g.items.map(it => { const w = it.week(1); return html`<p><b style="color:var(--ink)">${it.name}</b> · ${w ? w.dose : ''}${w && unitsOf(w.draw) !== null ? ' · draw ' + String(w.draw).split(' · ')[0] : ''}<br /><span class="muted">${it.freqText}</span></p>`; })}</div>`} />
+      <${CardRows} head=${html`<h3 class="dh3">Your daily rhythm</h3>`} list=${groups} card=${g => html`<div class="mini"><h4>${g.label}</h4>${g.items.map(it => { const w = it.week(1); return html`<p><b style="color:var(--ink)">${it.name}</b> · ${w ? w.dose : ''}${w && unitsOf(w.draw) !== null ? ' · ' + doseVerb(it) + ' ' + String(w.draw).split(' · ')[0] : ''}<br /><span class="muted">${it.freqText}</span></p>`; })}</div>`} />
       <div class="keep"><h3 class="dh3">Week one</h3>
       <div class="tblwrap"><table class="tbl track"><thead><tr><th scope="col">Compound</th>${Array.from({ length: 7 }, (_, i) => html`<th scope="col">${dayHead(1, i)}</th>`)}</tr></thead>
         <tbody>${items.map(it => { const w = it.week(1); return html`<tr><td>${it.name}</td>${Array.from({ length: 7 }, (_, i) => w && w.days.indexOf(i) > -1 ? html`<td class="on">${w.perDay > 1 ? 'AM + PM' : '●'}</td>` : html`<td></td>`)}</tr>`; })}</tbody></table></div></div>
@@ -4166,7 +4172,7 @@ function Doc({ st, items }) {
     </div>`; })}
 
     <div class="dpage">
-      ${[1, 2, 3, 4].map(wk => html`<div class="wkblock">${wk === 1 ? html`<h2 class="dh">Four-week tracker</h2><p class="dsub">Tick each dose as you take it. The number is what to draw on a 1ml insulin syringe. Write the site you used underneath if it helps you rotate.</p>` : null}<h3 class="dh3">Week ${wk}</h3>
+      ${[1, 2, 3, 4].map(wk => html`<div class="wkblock">${wk === 1 ? html`<h2 class="dh">Four-week tracker</h2><p class="dsub">Tick each dose as you take it. ${allPen ? 'The number is the clicks to dial on your pen.' : anyPen ? 'The number is the units to draw on a 1ml insulin syringe, or the clicks to dial on your pen.' : 'The number is what to draw on a 1ml insulin syringe.'} Write the site you used underneath if it helps you rotate.</p>` : null}<h3 class="dh3">Week ${wk}</h3>
         <div class="tblwrap"><table class="tbl track"><thead><tr><th scope="col">Compound</th>${Array.from({ length: 7 }, (_, i) => html`<th scope="col">${dayHead(wk, i)}</th>`)}</tr></thead>
         <tbody>${items.map(it => { const w = it.week(wk); return html`<tr><td>${it.name}</td>${Array.from({ length: 7 }, (_, i) => w && w.days.indexOf(i) > -1 ? html`<td class="on"><span class="box"></span>${w.perDay > 1 ? html`<span class="box"></span>` : null}${shortDraw(w.draw)}</td>` : html`<td></td>`)}</tr>`; })}</tbody></table></div></div>`)}
     </div>
@@ -4178,8 +4184,8 @@ function Doc({ st, items }) {
       <div class="row2"><div class="mini"><h4>100 units = 1ml</h4><p>Every unit is 0.01ml. "Draw 20 units" means pull the plunger until the top edge of the black stopper sits on the 20 line (0.2ml).</p></div>
         <div class="mini"><${DocSyringeRow} label="Example: 20 units" units=${20} /></div></div></div>`}
       ${anyPen ? html`<div class="keep"><h3 class="dh3">Reading your pen</h3>
-      <div class="row2"><div class="mini"><h4>The window shows units</h4><p>Turn the dial until the number on your plan sits in the window. Each unit is 0.01ml, the same as a syringe, and most pens stop at ${PEN_MAX} units a dose.</p></div>
-        <div class="mini"><${DocSyringeRow} label="Example: dialled to 20 units" units=${20} pen /></div></div></div>` : null}
+      <div class="row2"><div class="mini"><h4>The window shows clicks</h4><p>Turn the dial until the number of clicks on your plan sits in the window. Each click is 0.01ml, the same as one unit on a syringe, and most pens stop at ${PEN_MAX} clicks a dose.</p></div>
+        <div class="mini"><${DocSyringeRow} label="Example: dialled to 20 clicks" units=${20} pen /></div></div></div>` : null}
     </div>
 
     <div class="dpage">
@@ -4193,7 +4199,7 @@ function Doc({ st, items }) {
       <${CardRows} head=${html`<h3 class="dh3">Common questions</h3>`} list=${FAQS.filter((_, i) => [0, 1, 2, 3, 6].indexOf(i) > -1)} card=${f => html`<div class="mini"><h4>${f.q}</h4><p>${f.a}</p></div>`} />
       <div class="keep"><h3 class="dh3">Before every injection</h3>
       ${allPen ? null : html`<ul class="checks"><li><span class="box"></span>Vial at room temperature for 10–15 minutes.</li><li><span class="box"></span>Fresh swab on the stopper, let it dry.</li><li><span class="box"></span>New 31G insulin syringe, draw to the units on your plan.</li><li><span class="box"></span>Pinch, 45°, inject slowly over 5–10 seconds.</li><li><span class="box"></span>Next site in your rotation. Sharps straight into the container.</li></ul>`}
-      ${anyPen ? html`${allPen ? null : html`<h4 style="font-size:13.5px;margin:10px 0 2px">With a pen</h4>`}<ul class="checks"><li><span class="box"></span>Pen out of the fridge for 10–15 minutes.</li><li><span class="box"></span>Swab the cartridge seal, screw on a new pen needle.</li><li><span class="box"></span>Prime: dial 2 units, point up, press until a drop appears.</li><li><span class="box"></span>Dial the units on your plan, straight in at 90°, press and count to 10.</li><li><span class="box"></span>Needle off into the sharps container, cap on, pen back in the fridge.</li></ul>` : null}
+      ${anyPen ? html`${allPen ? null : html`<h4 style="font-size:13.5px;margin:10px 0 2px">With a pen</h4>`}<ul class="checks"><li><span class="box"></span>Pen out of the fridge for 10–15 minutes.</li><li><span class="box"></span>Swab the cartridge seal, screw on a new pen needle.</li><li><span class="box"></span>Prime: dial 2 clicks, point up, press until a drop appears.</li><li><span class="box"></span>Dial the clicks on your plan, straight in at 90°, press and count to 10.</li><li><span class="box"></span>Needle off into the sharps container, cap on, pen back in the fridge.</li></ul>` : null}
       <p class="dfoot">Questions about your order: ${CONTACT}. ${DISCLAIMER} Generated by the World Peptide Dosage Association protocol hub.</p></div>
     </div>
 
@@ -4609,7 +4615,7 @@ function WebDoc({ st, items, link, home, title }) {
           ${fact('How often', it.freqText)}
           ${fact('When', it.timing || it.whenLabel)}
           ${fact('Where', it.site)}
-          ${it.pen ? fact('Injected with', 'Peptide pen', '3ml cartridge, primed with ' + PEN_PRIME + ' units before each dose') : null}
+          ${it.pen ? fact('Injected with', 'Peptide pen', '3ml cartridge, primed with ' + PEN_PRIME + ' clicks before each dose') : null}
           ${it.duration ? fact('For how long', it.duration) : null}
           ${ps.count ? fact(ps.label, ps.text, ps.more || ps.forText ? capFirst(ps.more || ps.forText) : '') : null}
         </div>
@@ -4623,7 +4629,7 @@ function WebDoc({ st, items, link, home, title }) {
     <section id="tracker"><div class="sec-h"><h2>${weeksN}-week tracker</h2><p>Tap a day when the dose is done. ${inj.length ? 'Move to a new injection site each time.' : ''}</p></div>
       <div class="prog jsonly"><div class="bar"><i data-bar="1"></i></div><span data-prog="1"></span></div>
       <div class="weeks">${weeks.map(wkd => html`<details class="wk" open=${wkd.wk === 1}><summary><span class="wkn">Week ${wkd.wk}</span>
-          <span class="wks">${wkd.rows.length === 1 ? [wkd.rows[0].w.dose, unitsOf(wkd.rows[0].w.draw) !== null ? 'draw ' + drawOf(wkd.rows[0].w) : (wkd.rows[0].it.oral ? shortDraw(wkd.rows[0].w.draw) : '')].filter(Boolean).join(' · ') : wkd.rows.length ? wkd.rows.length + ' compounds' : 'Nothing scheduled'}</span>
+          <span class="wks">${wkd.rows.length === 1 ? [wkd.rows[0].w.dose, unitsOf(wkd.rows[0].w.draw) !== null ? doseVerb(wkd.rows[0].it) + ' ' + drawOf(wkd.rows[0].w) : (wkd.rows[0].it.oral ? shortDraw(wkd.rows[0].w.draw) : '')].filter(Boolean).join(' · ') : wkd.rows.length ? wkd.rows.length + ' compounds' : 'Nothing scheduled'}</span>
           <span class="cnt">${wkd.n} dose${wkd.n === 1 ? '' : 's'}</span></summary>
         <div class="wkb">${wkd.rows.map(r => html`<div class="trow">
           ${items.length > 1 ? html`<div class="tname"><span class="tn">${badge(r.it)}<b>${r.it.name}</b></span><span>${[r.w.dose, unitsOf(r.w.draw) !== null ? drawOf(r.w) : (r.it.oral ? shortDraw(r.w.draw) : '')].filter(Boolean).join(' · ')}</span></div>` : null}
@@ -4654,10 +4660,10 @@ function WebDoc({ st, items, link, home, title }) {
           <ol class="steps">${STEPS.map(s => html`<li><span class="n">${s.n}</span><div><h4>${s.title}</h4><p>${s.body}</p><div class="tip">${s.tip}</div></div></li>`)}</ol><//>` : null}
         ${anyPen ? html`<${WebAcc} icon="cart" title="Fill the pen" hint="Once for every vial">
           <ol class="steps">${PEN_STEPS.map(s => html`<li><span class="n">${s.n}</span><div><h4>${s.title}</h4><p>${s.body}</p><div class="tip">${s.tip}</div></div></li>`)}</ol><//>
-        <${WebAcc} icon="pen" title="Read the pen" hint="The window shows units">
-          <div class="read">20 units = 0.20ml</div>
+        <${WebAcc} icon="pen" title="Read the pen" hint="The window shows clicks">
+          <div class="read">20 clicks = 0.20ml</div>
           <div><${Pen} units=${20} /></div>
-          <p>Turn the dial until the number on your plan sits in the window. Each unit is 0.01ml, the same as a syringe, so your plan reads the same. Most pens stop at ${PEN_MAX} units a dose; past that, dial it in two goes.</p><//>` : null}
+          <p>Turn the dial until the number of clicks on your plan sits in the window. Each click is 0.01ml, the same as one unit on a syringe. Most pens stop at ${PEN_MAX} clicks a dose; past that, dial it in two goes.</p><//>` : null}
         ${allPen ? null : html`<${WebAcc} icon="ruler" title="Read the syringe" hint="100 units is 1ml">
           <div class="read" data-read="1">20 units = 0.20ml</div>
           <div><div class="syr" role="img" aria-label="Syringe"><span class="needle"></span><span class="hub"></span><span class="barrel"><span class="fill" data-fill="1" style="width:20%"></span><span class="ticks">${Array.from({ length: 10 }, () => html`<span></span>`)}</span></span><span class="flange"></span><span class="rod"></span><span class="thumb"></span></div>
@@ -4669,8 +4675,8 @@ function WebDoc({ st, items, link, home, title }) {
           ${anyPen ? html`<div id="prepen"><h4 style="font-size:16.5px;margin-bottom:4px">Before every pen dose</h4>
             <${WebCheck} k="n1">Pen out of the fridge for 10–15 minutes.<//>
             <${WebCheck} k="n2">Swab the cartridge seal, screw on a new pen needle.<//>
-            <${WebCheck} k="n3">Prime: dial 2 units, point it up, press until a drop appears.<//>
-            <${WebCheck} k="n4">Dial the units on your plan. Straight in at 90°, press, count to 10.<//>
+            <${WebCheck} k="n3">Prime: dial 2 clicks, point it up, press until a drop appears.<//>
+            <${WebCheck} k="n4">Dial the clicks on your plan. Straight in at 90°, press, count to 10.<//>
             <${WebCheck} k="n5">Needle off into the sharps container, cap on, pen back in the fridge.<//>
             <div class="foot-row jsonly" style="justify-content:flex-start"><button type="button" class="btn sm outline" data-reset="prepen">Clear for next time</button></div></div>` : null}
           ${allPen ? null : html`<div id="pre"><h4 style="font-size:16.5px;margin-bottom:4px">Before every ${anyPen ? 'syringe ' : ''}injection</h4>

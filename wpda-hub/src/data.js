@@ -576,9 +576,9 @@ function guideOf(id) {
 }
 
 // ================= Peptide pen =================
-// A reusable peptide pen takes a 3ml cartridge and dials in 1-unit steps, where 1 unit is 0.01ml: the same units as an
-// insulin syringe, so every dose in a protocol reads the same either way. Most pens dial up to 60 units in one go.
-// A new pen needle is primed with 2 units before each dose (the standard pen-needle check); the vial counts allow for it.
+// A reusable peptide pen takes a 3ml cartridge and dials in clicks of 0.01ml: the same step as a unit on an insulin
+// syringe, so every dose reads the same number either way, in clicks on a pen. Most pens dial up to 60 clicks in one go.
+// A new pen needle is primed with 2 clicks before each dose (the standard pen-needle check); the vial counts allow for it.
 const PEN_MAX = 60;
 const PEN_CART_ML = 3;
 const PEN_PRIME = 2;
@@ -588,6 +588,6 @@ const PEN_STEPS = [
   { n:'3', title:'Draw up the mixed solution', body:'With a fresh syringe, draw the solution out of the vial. A cartridge holds up to 3ml, so a vial mixed with 2ml fits in one go.', tip:'Up to 3ml per cartridge' },
   { n:'4', title:'Fill the cartridge slowly', body:'Most empty cartridges need an air vent: push a second clean needle into the seal first. Then inject the solution slowly down the inside wall, take both needles out and tap the cartridge to lift any bubbles.', tip:'Vent needle first · go slowly' },
   { n:'5', title:'Load the pen and date it', body:'Put the cartridge into the pen and screw it together. Write today’s date on it and keep the pen in the fridge between doses.', tip:'Use within 4 weeks of mixing' },
-  { n:'6', title:'Prime before every dose', body:'Screw on a new pen needle. Point it up, dial 2 units and press the button until a drop appears at the tip. No drop? Do it again.', tip:'New needle · 2 units · wait for the drop' }
+  { n:'6', title:'Prime before every dose', body:'Screw on a new pen needle. Point it up, dial 2 clicks and press the button until a drop appears at the tip. No drop? Do it again.', tip:'New needle · 2 clicks · wait for the drop' }
 ];
-const PEN_INJECT = { title:'Injecting with a pen', body:'Dial the units on your plan and check the window. Push the needle straight in at 90°, press the button all the way down and count to 10 before you lift it out, so the whole dose goes in. Unscrew the needle straight after and put the cap back on.', meta:'90° · press · count to 10' };
+const PEN_INJECT = { title:'Injecting with a pen', body:'Dial the clicks on your plan and check the window. Push the needle straight in at 90°, press the button all the way down and count to 10 before you lift it out, so the whole dose goes in. Unscrew the needle straight after and put the cap back on.', meta:'90° · press · count to 10' };

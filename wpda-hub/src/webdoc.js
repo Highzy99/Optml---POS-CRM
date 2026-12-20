@@ -407,7 +407,7 @@ function WebDoc({ st, items, link, home, title }) {
           ${fact('How often', it.freqText)}
           ${fact('When', it.timing || it.whenLabel)}
           ${fact('Where', it.site)}
-          ${it.pen ? fact('Injected with', 'Peptide pen', '3ml cartridge, primed with ' + PEN_PRIME + ' units before each dose') : null}
+          ${it.pen ? fact('Injected with', 'Peptide pen', '3ml cartridge, primed with ' + PEN_PRIME + ' clicks before each dose') : null}
           ${it.duration ? fact('For how long', it.duration) : null}
           ${ps.count ? fact(ps.label, ps.text, ps.more || ps.forText ? capFirst(ps.more || ps.forText) : '') : null}
         </div>
@@ -421,7 +421,7 @@ function WebDoc({ st, items, link, home, title }) {
     <section id="tracker"><div class="sec-h"><h2>${weeksN}-week tracker</h2><p>Tap a day when the dose is done. ${inj.length ? 'Move to a new injection site each time.' : ''}</p></div>
       <div class="prog jsonly"><div class="bar"><i data-bar="1"></i></div><span data-prog="1"></span></div>
       <div class="weeks">${weeks.map(wkd => html`<details class="wk" open=${wkd.wk === 1}><summary><span class="wkn">Week ${wkd.wk}</span>
-          <span class="wks">${wkd.rows.length === 1 ? [wkd.rows[0].w.dose, unitsOf(wkd.rows[0].w.draw) !== null ? 'draw ' + drawOf(wkd.rows[0].w) : (wkd.rows[0].it.oral ? shortDraw(wkd.rows[0].w.draw) : '')].filter(Boolean).join(' · ') : wkd.rows.length ? wkd.rows.length + ' compounds' : 'Nothing scheduled'}</span>
+          <span class="wks">${wkd.rows.length === 1 ? [wkd.rows[0].w.dose, unitsOf(wkd.rows[0].w.draw) !== null ? doseVerb(wkd.rows[0].it) + ' ' + drawOf(wkd.rows[0].w) : (wkd.rows[0].it.oral ? shortDraw(wkd.rows[0].w.draw) : '')].filter(Boolean).join(' · ') : wkd.rows.length ? wkd.rows.length + ' compounds' : 'Nothing scheduled'}</span>
           <span class="cnt">${wkd.n} dose${wkd.n === 1 ? '' : 's'}</span></summary>
         <div class="wkb">${wkd.rows.map(r => html`<div class="trow">
           ${items.length > 1 ? html`<div class="tname"><span class="tn">${badge(r.it)}<b>${r.it.name}</b></span><span>${[r.w.dose, unitsOf(r.w.draw) !== null ? drawOf(r.w) : (r.it.oral ? shortDraw(r.w.draw) : '')].filter(Boolean).join(' · ')}</span></div>` : null}
@@ -452,10 +452,10 @@ function WebDoc({ st, items, link, home, title }) {
           <ol class="steps">${STEPS.map(s => html`<li><span class="n">${s.n}</span><div><h4>${s.title}</h4><p>${s.body}</p><div class="tip">${s.tip}</div></div></li>`)}</ol><//>` : null}
         ${anyPen ? html`<${WebAcc} icon="cart" title="Fill the pen" hint="Once for every vial">
           <ol class="steps">${PEN_STEPS.map(s => html`<li><span class="n">${s.n}</span><div><h4>${s.title}</h4><p>${s.body}</p><div class="tip">${s.tip}</div></div></li>`)}</ol><//>
-        <${WebAcc} icon="pen" title="Read the pen" hint="The window shows units">
-          <div class="read">20 units = 0.20ml</div>
+        <${WebAcc} icon="pen" title="Read the pen" hint="The window shows clicks">
+          <div class="read">20 clicks = 0.20ml</div>
           <div><${Pen} units=${20} /></div>
-          <p>Turn the dial until the number on your plan sits in the window. Each unit is 0.01ml, the same as a syringe, so your plan reads the same. Most pens stop at ${PEN_MAX} units a dose; past that, dial it in two goes.</p><//>` : null}
+          <p>Turn the dial until the number of clicks on your plan sits in the window. Each click is 0.01ml, the same as one unit on a syringe. Most pens stop at ${PEN_MAX} clicks a dose; past that, dial it in two goes.</p><//>` : null}
         ${allPen ? null : html`<${WebAcc} icon="ruler" title="Read the syringe" hint="100 units is 1ml">
           <div class="read" data-read="1">20 units = 0.20ml</div>
           <div><div class="syr" role="img" aria-label="Syringe"><span class="needle"></span><span class="hub"></span><span class="barrel"><span class="fill" data-fill="1" style="width:20%"></span><span class="ticks">${Array.from({ length: 10 }, () => html`<span></span>`)}</span></span><span class="flange"></span><span class="rod"></span><span class="thumb"></span></div>
@@ -467,8 +467,8 @@ function WebDoc({ st, items, link, home, title }) {
           ${anyPen ? html`<div id="prepen"><h4 style="font-size:16.5px;margin-bottom:4px">Before every pen dose</h4>
             <${WebCheck} k="n1">Pen out of the fridge for 10–15 minutes.<//>
             <${WebCheck} k="n2">Swab the cartridge seal, screw on a new pen needle.<//>
-            <${WebCheck} k="n3">Prime: dial 2 units, point it up, press until a drop appears.<//>
-            <${WebCheck} k="n4">Dial the units on your plan. Straight in at 90°, press, count to 10.<//>
+            <${WebCheck} k="n3">Prime: dial 2 clicks, point it up, press until a drop appears.<//>
+            <${WebCheck} k="n4">Dial the clicks on your plan. Straight in at 90°, press, count to 10.<//>
             <${WebCheck} k="n5">Needle off into the sharps container, cap on, pen back in the fridge.<//>
             <div class="foot-row jsonly" style="justify-content:flex-start"><button type="button" class="btn sm outline" data-reset="prepen">Clear for next time</button></div></div>` : null}
           ${allPen ? null : html`<div id="pre"><h4 style="font-size:16.5px;margin-bottom:4px">Before every ${anyPen ? 'syringe ' : ''}injection</h4>

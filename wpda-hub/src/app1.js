@@ -18,8 +18,10 @@ const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const fmtDay = d => DOW[d.getDay()] + ' ' + d.getDate() + ' ' + d.toLocaleDateString('en-AU', { month: 'short' });
 const fmtLong = d => d.toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 const initials = s => { const w = String(s || '').trim().split(/\s+/).filter(x => /^[A-Za-z]/.test(x)); if (!w.length) return '?'; return (w.length > 1 ? w[0][0] + w[1][0] : w[0].slice(0, 2)).replace(/^./, c => c.toUpperCase()); };
-const unitsOf = draw => { const m = String(draw).match(/^([\d.]+)/); return m && /units?/.test(draw) ? parseFloat(m[1]) : null; };
-const shortDraw = draw => { const u = unitsOf(draw); if (u === null) return String(draw).replace(/ capsules?/, ' cap').replace(/ tablets?/, ' tab').replace(' daily', ''); const m = String(draw).match(/^([\d.]+(?:[–-][\d.]+)?)/); return (m ? m[1] : u) + 'u'; };
+const unitsOf = draw => { const m = String(draw).match(/^([\d.]+)/); return m && /units?|clicks?/.test(draw) ? parseFloat(m[1]) : null; };
+// A pen counts the same 0.01ml steps in clicks: "10 units · 0.10ml" reads "10 clicks · 0.10ml".
+const clicksText = s => s === null || s === undefined ? s : String(s).replace(/(\d[\d.]*(?:\s*[–-]\s*\d[\d.]*)?)\s*units?\b/g, (m, n) => n + (n === '1' ? ' click' : ' clicks'));
+const shortDraw = draw => { const u = unitsOf(draw); if (u === null) return String(draw).replace(/ capsules?/, ' cap').replace(/ tablets?/, ' tab').replace(' daily', ''); const m = String(draw).match(/^([\d.]+(?:[–-][\d.]+)?)/); const n = m ? m[1] : String(u); return /clicks?/.test(draw) ? n + (n === '1' ? ' click' : ' clicks') : n + 'u'; };
 
 function blankCustom(id) {
   return { id, name: '', unit: 'mg', vial: '10', water: '2', when: 'any', site: SITES[0], steps: [{ weeks: '4', weekly: '', freq: '1' }] };
@@ -252,15 +254,16 @@ function planItems(st) {
 
 // ---------- Syringe or peptide pen ----------
 // st.method: '*' is the plan's choice for every injectable and a compound's own key overrides it. Unset means syringe.
-// A pen reads the same units as a syringe (1 unit = 0.01ml), so the doses don't change. What changes: it dials at most
-// PEN_MAX units a dose, in whole units, and each dose primes PEN_PRIME units first, which the vial counts allow for.
+// A pen dials in clicks of 0.01ml, the same step as a syringe unit, so the numbers don't change, only the word. What
+// changes: it dials at most PEN_MAX clicks a dose, in whole clicks, and each dose primes PEN_PRIME clicks first, which the
+// vial counts allow for.
 const methodOf = (st, key) => { const m = (st && st.method) || {}; return m[key] || m['*'] || 'syringe'; };
 const doseVerb = it => it && it.pen ? 'dial' : 'draw';
 
 function penWarn(units, ready, warn, stronger) {
   if (units === null || units === undefined || !(units > 0)) return warn || '';
-  if (units > PEN_MAX) return 'More than a pen dials in one go (most stop at ' + PEN_MAX + ' units). Dial it in two goes' + (ready ? '.' : stronger ? ', use less bac water or a stronger vial.' : ', or mix with less bac water.');
-  if (Math.abs(units - Math.round(units)) > 0.05) return 'A pen dials whole units. Change the bac water so each dose lands on a whole number.';
+  if (units > PEN_MAX) return 'More than a pen dials in one go (most stop at ' + PEN_MAX + ' clicks). Dial it in two goes' + (ready ? '.' : stronger ? ', use less bac water or a stronger vial.' : ', or mix with less bac water.');
+  if (Math.abs(units - Math.round(units)) > 0.05) return 'A pen dials whole clicks. Change the bac water so each dose lands on a whole number of clicks.';
   return warn && /syringe/.test(warn) ? '' : (warn || '');
 }
 
@@ -270,17 +273,20 @@ function withMethod(it, st) {
   const perMl = it.vialAmt > 0 && ml > 0 ? it.vialAmt / ml : null;
   const prime = perMl ? PEN_PRIME / 100 * perMl : 0;   // what a prime uses, in the vial's own unit (mg or IU)
   const shots = w => w ? w.days.length * (w.perDay || 1) : 0;
-  const weeklyAt = it.weeklyAt;
+  const weeklyAt = it.weeklyAt, week = it.week;
   const w1 = it.week(1);
   const wTop = [52, 26, 16, 12, 8, 4, 2, 1].map(wk => it.week(wk)).find(w => w && w.weekly > 0) || w1;
   const lasts = (w, keep) => keep !== null && keep !== undefined && w && w.weekly > 0 && it.vialAmt > 0 ? it.vialAmt / (w.weekly + shots(w) * prime) : keep;
-  const note = it.note && /syringe/i.test(it.note) ? it.note + ' On a pen the most it dials in one go is ' + PEN_MAX + ' units.' : it.note;
+  const note = it.note && /syringe/i.test(it.note) ? it.note + ' On a pen the most it dials in one go is ' + PEN_MAX + ' clicks.' : it.note;
   return Object.assign({}, it, {
     pen: true, primeAmt: prime, note,
     // a cartridge holds 3ml, so a vial mixed with more fills it in batches
     cartFills: ml > PEN_CART_ML ? Math.ceil(ml / PEN_CART_ML - 1e-9) : 1,
     headers: it.headers.map(h => h.replace(/\bDraw\b/, 'Dial')),
-    rows: it.rows.map(r => Object.assign({}, r, { warn: penWarn(r.units, it.ready, r.warn, !!(it.p && it.p.sizes)) })),
+    rows: it.rows.map(r => Object.assign({}, r, { draw: clicksText(r.draw), extra: clicksText(r.extra), warn: penWarn(r.units, it.ready, r.warn, !!(it.p && it.p.sizes)) })),
+    tableRows: it.tableRows && it.tableRows.map(r => r.map(clicksText)),
+    conc: clicksText(it.conc),
+    week: wk => { const w = week(wk); return w ? Object.assign({}, w, { draw: clicksText(w.draw) }) : w; },
     weeklyAt: wk => { const v = weeklyAt(wk); return v > 0 ? v + shots(it.week(wk)) * prime : v; },
     vialStart: lasts(w1, it.vialStart), vialTop: lasts(wTop, it.vialTop)
   });
@@ -377,7 +383,7 @@ function Syringe({ units, small }) {
 // A reusable peptide pen, dialled to a dose: the number sits in the dose window, the cartridge shows the solution.
 function Pen({ units, small }) {
   const u = units === null || units === undefined ? 0 : units;
-  const label = units === null || units === undefined ? 'Peptide pen' : 'Peptide pen dialled to ' + fmtUnits(u) + ' units';
+  const label = units === null || units === undefined ? 'Peptide pen' : 'Peptide pen dialled to ' + fmtUnits(u) + (fmtUnits(u) === '1' ? ' click' : ' clicks');
   return html`<div class=${'pen' + (small ? ' sm' : '')} role="img" aria-label=${label}>
     <span class="pneedle"></span><span class="phub"></span>
     <span class="pcart"><span class="pliq"></span></span>
@@ -385,7 +391,7 @@ function Pen({ units, small }) {
     <span class="pdial"></span><span class="pbtn"></span>
   </div>`;
 }
-// The dose graphic for an item: a pen dialled to the units, or a syringe drawn to them.
+// The dose graphic for an item: a pen dialled to the clicks, or a syringe drawn to the units.
 function DoseGraphic({ it, units, small }) {
   return it && it.pen ? html`<${Pen} units=${units} small=${small} />` : html`<${Syringe} units=${units} small=${small} />`;
 }
