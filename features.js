@@ -548,7 +548,26 @@ const PayLink={
 // ============================================================
 const Blast = {
   who:'buyers',
-  DEFAULT:`🎄 Optml Fitmas is here 🎄
+  // the message for the sale as it runs now: 20% off to Christmas Day (from Tue 22 Dec)
+  DEFAULT:`🎄 Optml Fitmas is still on 🎄
+
+20% OFF EVERYTHING
+Ends Christmas Day, 11:59pm.
+
+🔥 Retatrutide 10mg: $149 → $120
+🔥 Klow Stack 80mg: $179 → $144
+🔥 CJC / Ipamorelin: $129 → $104
+
+✅ No minimum order
+✅ Free express shipping over $200 AUD
+✅ Free bac water in every box
+✅ Batch certificate with every order
+📦 Order before 2pm for same-day dispatch
+
+While stock lasts. Shop the sale 👇
+https://stayoptml.vercel.app/christmas`,
+  // the two earlier stages (50%, then 40%). A saved copy of one of these is not your own wording, so the current message replaces it.
+  OLD:[`🎄 Optml Fitmas is here 🎄
 
 50% OFF EVERYTHING
 Ends Friday 11:59pm.
@@ -565,8 +584,7 @@ Ends Friday 11:59pm.
 
 While stock lasts. Shop the sale 👇
 https://stayoptml.vercel.app/christmas`,
-  // the same message for the second stage of the sale (40% off, from Saturday)
-  LATER:`🎄 Optml Fitmas is still on 🎄
+`🎄 Optml Fitmas is still on 🎄
 
 40% OFF EVERYTHING
 Ends Monday 21 December, 11:59pm.
@@ -582,11 +600,11 @@ Ends Monday 21 December, 11:59pm.
 📦 Order before 2pm for same-day dispatch
 
 While stock lasts. Shop the sale 👇
-https://stayoptml.vercel.app/christmas`,
+https://stayoptml.vercel.app/christmas`],
   cfg(){ return Store.get('broadcast')||{}; },
-  // your own wording if you've changed it; otherwise the message for the stage the sale is in
-  std(){ const s=Sale.cfg(); return s&&s.early&&Date.now()>=Date.parse(s.early.ends)?this.LATER:this.DEFAULT; },
-  text(){ const t=this.cfg().text; return t&&t.trim()&&t!==this.DEFAULT&&t!==this.LATER?t:this.std(); },
+  // your own wording if you've changed it; otherwise the current message
+  std(){ return this.DEFAULT; },
+  text(){ const t=this.cfg().text; return t&&t.trim()&&t!==this.DEFAULT&&!this.OLD.includes(t)?t:this.std(); },
   // every client with a mobile number, one row per number, most recent buyers first
   all(){ const seen=new Set(); return [...Store.cache.customers].sort((a,b)=>(b.last_seen||'')>(a.last_seen||'')?1:-1).filter(c=>{ const n=WA.num(c.phone); if(!n||seen.has(n)) return false; seen.add(n); return true; }); },
   people(){ const A=this.all(); return this.who==='buyers'?A.filter(c=>(c.order_count||0)>0):A; },
