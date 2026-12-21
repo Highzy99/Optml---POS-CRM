@@ -1915,13 +1915,13 @@ function computeLadder(m) {
   });
   const firstW = rows.find(r => r.vialWeeks);
   const lastW = [...rows].reverse().find(r => r.vialWeeks);
-  const vialsNeeded = allDefined && vial > 0 && rows.length ? vialsForRun(run, vial, ready ? Infinity : MIXED_WEEKS) : null;
+  const vialsNeeded = allDefined && vial > 0 && rows.length ? vialsForRun(run, vial) : null;
   return {
     oral: false, word: 'vial', unit, vial, water, perMl, rows, ready,
     conc: perMl ? fmtAmt(perMl, unit) + ' per ml · 10 units = ' + fmtAmt(perMl / 10, unit) : '',
     vialsNeeded,
-    // true when the 4-week rule for a mixed vial adds vials on top of what the doses alone would take
-    shelf: vialsNeeded !== null && vialsNeeded > Math.ceil(total / vial - 1e-9),
+    // Vials are counted from the doses alone (no throwing out what's left after a set time), so this stays false.
+    shelf: false,
     totalWeeks: allDefined ? wk - 1 : null,
     vialStart: firstW ? firstW.vialWeeks : null,
     vialTop: lastW ? lastW.vialWeeks : null
@@ -1986,14 +1986,13 @@ function ladderNeed(L) {
   }
   const cover = wks => wks < 1 ? 'less than a week' : 'about ' + weeksText(wks);
   if (L.vialsNeeded && L.totalWeeks) {
-    const keep = L.ready ? Infinity : MIXED_WEEKS;
-    const a = Math.min(L.vialStart, keep), z = Math.min(L.vialTop, keep);
+    const a = L.vialStart, z = L.vialTop;
     return { big: L.vialsNeeded + ' vial' + s(L.vialsNeeded), rest: span,
-      sub: 'One vial covers ' + cover(a) + (Math.abs(z - a) > 0.4 ? ' at the starting dose and ' + cover(z) + ' at the top dose.' : ' at this dose.') + (L.shelf ? ' A mixed vial is used within 4 weeks, so what is left after that is not counted.' : '') };
+      sub: 'One vial covers ' + cover(a) + (Math.abs(z - a) > 0.4 ? ' at the starting dose and ' + cover(z) + ' at the top dose.' : ' at this dose.') };
   }
   const firstW = L.rows.find(r => r.vialWeeks);
   if (!(L.vial > 0)) return { hint: 'Enter the vial strength to see how many vials this takes.' };
-  return { hint: firstW ? 'One vial covers ' + cover(Math.min(firstW.vialWeeks, L.ready ? Infinity : MIXED_WEEKS)) + ' at this dose. Give every phase a number of weeks to see the total.' : 'Enter a weekly dose to see how many vials this takes.' };
+  return { hint: firstW ? 'One vial covers ' + cover(firstW.vialWeeks) + ' at this dose. Give every phase a number of weeks to see the total.' : 'Enter a weekly dose to see how many vials this takes.' };
 }
 
 function rowForWeekCustom(ladder, wk) {
@@ -2007,11 +2006,9 @@ function rowForWeekCustom(ladder, wk) {
 
 // ---------- How long a protocol runs and how many vials it takes ----------
 
-// Once mixed, a vial is used within about 4 weeks (the storage rule shown across the site),
-// so whatever is still in a vial 4 weeks after mixing is not counted on.
-const MIXED_WEEKS = 4;
-// How long one vial of this item can be counted on: 4 weeks once you have mixed it, no limit when it comes ready mixed.
-const vialKeeps = it => it && it.ready ? Infinity : MIXED_WEEKS;
+// Vials are counted from the doses alone: every vial is used to the last dose, however long that takes (Hyrum's call,
+// Dec 2026; the count used to throw out what was left in a vial 4 weeks after mixing).
+const vialKeeps = () => Infinity;
 
 function parseDuration(txt) {
   const s = String(txt || '');
@@ -2024,9 +2021,10 @@ function parseDuration(txt) {
   return null;
 }
 
-// Vials to cover a list of weekly amounts. A dose can finish one vial and start the next.
+// Vials to cover a list of weekly amounts. A dose can finish one vial and start the next. `keep` (weeks a vial is
+// counted on once opened) is open-ended unless a caller sets it.
 function vialsForRun(weekly, vialAmt, keep) {
-  const keepWeeks = keep || MIXED_WEEKS;
+  const keepWeeks = keep || Infinity;
   let vials = 0, left = 0, age = 0;
   weekly.forEach(amount => {
     if (left > 1e-9 && age >= keepWeeks) left = 0;
@@ -3522,7 +3520,6 @@ function ProductPage({ sku, st, set, sh, bump, o, tab, setTab, flash, exportPdf 
       <div role="tabpanel" class="stack g16" style="margin-top:16px">
         ${t === 'use' ? html`
           <dl class="facts4" style="margin:0">${facts.map(f => html`<div class="fact"><dt>${f[0]}</dt><dd>${f[1] || '—'}</dd></div>`)}</dl>
-          ${sup.shelf ? html`<p class="tiny muted" style="margin-top:-8px">Each vial is used within 4 weeks of mixing, so the count allows for what's left over in the early weeks.</p>` : null}
           <div class="stack g8"><h2 style="font-size:19px;letter-spacing:-.02em">Dose by week${it.bacOk ? html` <span class="muted" style="font-weight:500;font-size:14px">mixed with ${trimNum(it.water, 2)}ml bac water</span>` : ''}</h2><${Ladder} rows=${it.rows} syringes=${!it.oral} /></div>
           ${p.note ? html`<div class="note">${p.note}</div>` : null}
           <div class="row g8 wrapx">${st.order.indexOf(p.id) > -1 ? html`<a class="btn soft" href="#/plan"><${Icon} name="check" size=${16} /> In My plan</a>`
@@ -4162,7 +4159,7 @@ function Doc({ st, items }) {
         <div><dt>When</dt><dd>${it.timing || it.whenLabel}</dd></div><div><dt>How often</dt><dd>${it.freqText}</dd></div><div><dt>Site</dt><dd>${it.site}</dd></div>${it.pen ? html`<div><dt>Injected with</dt><dd>Peptide pen, 3ml cartridge</dd></div>` : null}${it.duration ? html`<div><dt>Duration</dt><dd>${it.duration}</dd></div>` : null}${protocolSupply(it).count ? html`<div><dt>${protocolSupply(it).label}</dt><dd>${protocolSupply(it).text}${protocolSupply(it).more ? ' (' + protocolSupply(it).more + ')' : ''}${protocolSupply(it).forText ? ' ' + protocolSupply(it).forText : ''}</dd></div>` : null}</dl>
       ${docLinks(it, st)}
       ${it.ready ? html`<div class="note"><b style="color:var(--ink)">Ready to use:</b> nothing is added to this vial. Swab the stopper before each draw.${it.vialStart ? ' One vial lasts about ' + weeksText(it.vialStart) + ' at the starting dose' + (it.vialTop && Math.abs(it.vialTop - it.vialStart) > 0.4 ? ' and ' + weeksText(it.vialTop) + ' at the top dose.' : '.') : ''}</div>` : null}
-      ${!it.oral && it.water ? html`<div class="note"><b style="color:var(--ink)">To mix:</b> add ${trimNum(it.water, 2)}ml of bac water slowly down the inside wall of the vial. Roll gently, never shake.${it.pen ? (it.cartFills > 1 ? ' Then fill a 3ml pen cartridge from it, 3ml at a time, keeping the rest in the vial.' : ' Then fill a 3ml pen cartridge with it.') : ''} Write today's date on the label and refrigerate at 2–8°C.${it.vialStart ? ' One vial lasts about ' + weeksText(Math.min(it.vialStart, MIXED_WEEKS)) + ' at the starting dose' + (it.vialTop && Math.abs(Math.min(it.vialTop, MIXED_WEEKS) - Math.min(it.vialStart, MIXED_WEEKS)) > 0.4 ? ' and ' + weeksText(Math.min(it.vialTop, MIXED_WEEKS)) + ' at the top dose.' : '.') + ' Use a mixed vial within 4 weeks.' : ''}</div>` : null}</div>
+      ${!it.oral && it.water ? html`<div class="note"><b style="color:var(--ink)">To mix:</b> add ${trimNum(it.water, 2)}ml of bac water slowly down the inside wall of the vial. Roll gently, never shake.${it.pen ? (it.cartFills > 1 ? ' Then fill a 3ml pen cartridge from it, 3ml at a time, keeping the rest in the vial.' : ' Then fill a 3ml pen cartridge with it.') : ''} Write today's date on the label and refrigerate at 2–8°C.${it.vialStart ? ' One vial lasts about ' + weeksText(it.vialStart) + ' at the starting dose' + (it.vialTop && Math.abs(it.vialTop - it.vialStart) > 0.4 ? ' and ' + weeksText(it.vialTop) + ' at the top dose.' : '.') + ' Use a mixed vial within 4 weeks.' : ''}</div>` : null}</div>
       <div class="keep"><h3 class="dh3">Dose plan</h3>
       <div class="tblwrap"><table class="tbl"><thead><tr>${it.headers.map(h => html`<th scope="col">${h}</th>`)}</tr></thead><tbody>${it.tableRows.map(r => html`<tr>${r.map((c, i) => html`<td>${i === r.length - 1 ? html`<b style="color:var(--ink)">${c}</b>` : c}</td>`)}</tr>`)}</tbody></table></div>
       ${it.rows.some(r => r.warn) ? html`<div class="warn" style="margin-top:10px">${it.rows.find(r => r.warn).warn}</div>` : null}
@@ -4982,7 +4979,7 @@ function Tracker({ st, set, items, onReorder }) {
         <b style="color:var(--ink)">${s.it.name}</b>
         ${s.sup.durText ? html`<div class="pfull"><span><b>${s.sup.durText}</b>${s.sup.count ? html` · <b>${s.sup.text}</b>${s.sup.more ? ' (' + s.sup.more + ')' : ''}` : null}</span>${weekOf(s.sup) ? html`<i>${weekOf(s.sup)}</i>` : null}</div>` : null}
         <div class="tiny muted">${s.it.unitWord === 'tablet' ? 'Tablets' : 'Capsules'} · no mixing</div></div>`)}</div>
-      ${supply.some(s => s.sup.shelf) ? html`<p class="tiny muted" style="margin-top:8px">Each vial is used within 4 weeks of mixing, so the count allows for what's left over in the early weeks.</p>` : null}` : null}
+` : null}
     <label class="field" style="margin-top:20px"><span>How do you feel? (energy, sleep, appetite, side effects)</span><textarea class="textarea" placeholder="Saved on this device with the day's doses." value=${(tr.notes || {})[dk] || ''} onInput=${e => saveTr(Object.assign({}, tr, { notes: Object.assign({}, tr.notes, { [dk]: e.target.value }) }))}></textarea></label>
   </div>`;
 }

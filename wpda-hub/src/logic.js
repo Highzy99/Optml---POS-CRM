@@ -216,13 +216,13 @@ function computeLadder(m) {
   });
   const firstW = rows.find(r => r.vialWeeks);
   const lastW = [...rows].reverse().find(r => r.vialWeeks);
-  const vialsNeeded = allDefined && vial > 0 && rows.length ? vialsForRun(run, vial, ready ? Infinity : MIXED_WEEKS) : null;
+  const vialsNeeded = allDefined && vial > 0 && rows.length ? vialsForRun(run, vial) : null;
   return {
     oral: false, word: 'vial', unit, vial, water, perMl, rows, ready,
     conc: perMl ? fmtAmt(perMl, unit) + ' per ml · 10 units = ' + fmtAmt(perMl / 10, unit) : '',
     vialsNeeded,
-    // true when the 4-week rule for a mixed vial adds vials on top of what the doses alone would take
-    shelf: vialsNeeded !== null && vialsNeeded > Math.ceil(total / vial - 1e-9),
+    // Vials are counted from the doses alone (no throwing out what's left after a set time), so this stays false.
+    shelf: false,
     totalWeeks: allDefined ? wk - 1 : null,
     vialStart: firstW ? firstW.vialWeeks : null,
     vialTop: lastW ? lastW.vialWeeks : null
@@ -287,14 +287,13 @@ function ladderNeed(L) {
   }
   const cover = wks => wks < 1 ? 'less than a week' : 'about ' + weeksText(wks);
   if (L.vialsNeeded && L.totalWeeks) {
-    const keep = L.ready ? Infinity : MIXED_WEEKS;
-    const a = Math.min(L.vialStart, keep), z = Math.min(L.vialTop, keep);
+    const a = L.vialStart, z = L.vialTop;
     return { big: L.vialsNeeded + ' vial' + s(L.vialsNeeded), rest: span,
-      sub: 'One vial covers ' + cover(a) + (Math.abs(z - a) > 0.4 ? ' at the starting dose and ' + cover(z) + ' at the top dose.' : ' at this dose.') + (L.shelf ? ' A mixed vial is used within 4 weeks, so what is left after that is not counted.' : '') };
+      sub: 'One vial covers ' + cover(a) + (Math.abs(z - a) > 0.4 ? ' at the starting dose and ' + cover(z) + ' at the top dose.' : ' at this dose.') };
   }
   const firstW = L.rows.find(r => r.vialWeeks);
   if (!(L.vial > 0)) return { hint: 'Enter the vial strength to see how many vials this takes.' };
-  return { hint: firstW ? 'One vial covers ' + cover(Math.min(firstW.vialWeeks, L.ready ? Infinity : MIXED_WEEKS)) + ' at this dose. Give every phase a number of weeks to see the total.' : 'Enter a weekly dose to see how many vials this takes.' };
+  return { hint: firstW ? 'One vial covers ' + cover(firstW.vialWeeks) + ' at this dose. Give every phase a number of weeks to see the total.' : 'Enter a weekly dose to see how many vials this takes.' };
 }
 
 function rowForWeekCustom(ladder, wk) {
@@ -308,11 +307,9 @@ function rowForWeekCustom(ladder, wk) {
 
 // ---------- How long a protocol runs and how many vials it takes ----------
 
-// Once mixed, a vial is used within about 4 weeks (the storage rule shown across the site),
-// so whatever is still in a vial 4 weeks after mixing is not counted on.
-const MIXED_WEEKS = 4;
-// How long one vial of this item can be counted on: 4 weeks once you have mixed it, no limit when it comes ready mixed.
-const vialKeeps = it => it && it.ready ? Infinity : MIXED_WEEKS;
+// Vials are counted from the doses alone: every vial is used to the last dose, however long that takes (Hyrum's call,
+// Dec 2026; the count used to throw out what was left in a vial 4 weeks after mixing).
+const vialKeeps = () => Infinity;
 
 function parseDuration(txt) {
   const s = String(txt || '');
@@ -325,9 +322,10 @@ function parseDuration(txt) {
   return null;
 }
 
-// Vials to cover a list of weekly amounts. A dose can finish one vial and start the next.
+// Vials to cover a list of weekly amounts. A dose can finish one vial and start the next. `keep` (weeks a vial is
+// counted on once opened) is open-ended unless a caller sets it.
 function vialsForRun(weekly, vialAmt, keep) {
-  const keepWeeks = keep || MIXED_WEEKS;
+  const keepWeeks = keep || Infinity;
   let vials = 0, left = 0, age = 0;
   weekly.forEach(amount => {
     if (left > 1e-9 && age >= keepWeeks) left = 0;
