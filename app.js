@@ -790,7 +790,7 @@ const Sell = {
     $('m-name').value=''; $('m-price').value=''; $('m-qty').value='1'; this.renderCart(); toast('Added '+name);
   },
   autoBac(){ let a=0,b=0; this.cart.forEach(c=>{ const n=c.pack_qty*c.count; if(c.bac_size==='10ml') b+=n; else if(c.bac_size==='3ml') a+=n; }); this.bac={bac3:a,bac10:b}; $('bac3').textContent=a; $('bac10').textContent=b; },
-  bacAdj(k,d){ this.bac[k]=Math.max(0,this.bac[k]+d); $(k).textContent=this.bac[k]; },
+  bacAdj(k,d){ this.bac[k]=Math.max(0,this.bac[k]+d); $(k).textContent=this.bac[k]; this.calc(); },
   qty(i,d){ this.cart[i].count=Math.max(1,this.cart[i].count+d); this.autoBac(); this.renderCart(); if(d>0&&this.overStock().length) toast('That’s more than what’s in stock','err'); },
   rm(i){ this.cart.splice(i,1); this.autoBac(); this.renderCart(); },
   renderCart(){
@@ -945,7 +945,23 @@ const Sell = {
     $('free-note').style.display='inline'; $('free-note').textContent=this.shipOverride!=null?'from the web order':this.fulfilment==='Walk-in'?'walk-in — no shipping':auto?(t.freeAuto?'✓ free — order is $'+sh.free_over+'+':'$'+sh.flat+' express — free from $'+sh.free_over):'set by hand';
     $('t-disc-line').style.display=t.disc?'flex':'none'; $('t-disc').textContent='−'+money(t.disc);
     if(this.payment==='Split'){ const rem=Math.round((t.total-sum(this.splits,s=>s.amount))*100)/100; const b=$('split-bal'); b.style.color=rem===0?'var(--go)':rem>0?'var(--amber)':'var(--red)'; b.textContent=rem===0?'✓ allocated':rem>0?money(rem)+' remaining':money(-rem)+' over'; }
+    if($('t-cost')) $('t-cost').innerHTML=this.costCard(t);
     this.foot();
+  },
+  // What this sale costs and what's left, worked out from the cart before it's saved. Same maths as the Profit card on a saved sale (Profit.of). Owner login only.
+  costCard(t){
+    if(App.courier||!this.cart.length) return '';
+    const fx=Profit.cfg().fx; const find=sku=>Store.cache.products.find(p=>p.sku===sku); const r=v=>Math.round(v*100)/100;
+    const items=this.cart.map(c=>{ const p=Store.cache.products.find(x=>x.id===c.product_id); return {product_id:c.product_id,name:c.name,pack_qty:c.pack_qty,count:c.count,cost_usd:p?(+p.cost||0):0}; });
+    const p=Profit.of({items,bac3:this.bac.bac3,bac10:this.bac.bac10,total:t.total,fulfilment:this.fulfilment});
+    const rows=items.map(i=>[i.name,i.pack_qty*i.count,i.cost_usd]);
+    [['bac3','BW03','Bac water 3ml'],['bac10','BW10','Bac water 10ml']].forEach(([k,sku,name])=>{ if(this.bac[k]) rows.push([name,this.bac[k],+(find(sku)||{}).cost||0]); });
+    const sub=rows.map(([name,n,usd])=>`<div class="tl sub"><span class="k">${esc(name)} ×${n}</span><span class="v">${usd>0?money(r(usd*n*fx)):'<span style="color:var(--amber)">no cost set</span>'}</span></div>`).join('');
+    const posted=p.ship||p.pack?`<div class="tl"><span class="k">Postage + box &amp; mailer</span><span class="v">−${money(p.ship+p.pack)}</span></div>`:'';
+    const courier=p.courier?`<div class="tl"><span class="k">Courier ${p.pct}% of ${money(p.base)}</span><span class="v">−${money(p.courier)}</span></div>`:this.fulfilment==='Self'?`<div class="tl"><span class="k" style="color:var(--ink-3)">No courier share (posted yourself)</span><span class="v"></span></div>`:'';
+    const margin=t.total>0?`<div class="hint" style="text-align:right;margin-top:0">${Math.round(p.net/t.total*100)}% of the sale</div>`:'';
+    const gap=p.known?'':'<div class="hint">Some items have no supplier cost, so the real profit is lower. Set the cost on the product to make this accurate.</div>';
+    return `<div class="card" style="margin-top:12px"><div class="pad"><div class="lab">Cost breakdown</div><div class="tl"><span class="k">Product cost <span class="mono" style="font-size:11px;color:var(--ink-3)">@ ${p.fx} AUD/USD</span></span><span class="v">−${money(p.cogs)}</span></div>${sub}<div class="tl"><span class="k">Gross profit</span><span class="v">${money(p.gross)}</span></div>${posted}${courier}<div class="tl big"><span class="k">Net profit</span><span class="v" style="color:${p.net>=0?'var(--go)':'var(--red)'}">${money(p.net)}</span></div>${margin}${gap}</div></div>`;
   },
   async complete(){
     const t=this.totals(); const g=k=>($('c-'+k)?.value||'').trim();
