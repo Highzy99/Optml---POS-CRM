@@ -430,6 +430,10 @@ function App() {
   }, []);
   useEffect(() => { try { const x = {}; PERSIST.forEach(k => { x[k] = st[k]; }); localStorage.setItem(STORE_KEY, JSON.stringify(x)); } catch (e) {} }, PERSIST.map(k => st[k]));
   useEffect(() => { try { const x = {}; SHOP_SAVED.forEach(k => { x[k] = sh[k]; }); localStorage.setItem(SHOP_KEY, JSON.stringify(x)); } catch (e) {} }, SHOP_SAVED.map(k => sh[k]));
+  // An order priced by a payment link's code (LINK_CODE) has the sale switched off for this page. Once that code is gone
+  // (removed, or a new order begun), save and reload so the sale prices come back.
+  useEffect(() => { if (!LINK_CODE || sh.code === LINK_CODE || sh.done) return;
+    try { const x = {}; SHOP_SAVED.forEach(k => { x[k] = sh[k]; }); localStorage.setItem(SHOP_KEY, JSON.stringify(x)); } catch (e) {} location.reload(); }, [sh.code, sh.done]);
 
   // My plan follows the cart: adding a product adds its guide, taking it out again removes it.
   // Guides the customer added or removed by hand, and anything from a sent order, are left alone.

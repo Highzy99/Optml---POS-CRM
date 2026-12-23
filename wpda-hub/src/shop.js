@@ -10,6 +10,24 @@ const WS_PACK = 10;
 // Payment link mode (?send): build a customer's order here and send it to them as a link. It keeps its own saved cart,
 // so it never mixes with an order of the sender's own, and it never touches My plan.
 const SELLER = /[?&]send\b/i.test(location.search);
+const SHOP_KEY = 'optml-shop-' + (WHOLESALE ? 'wholesale' : 'retail') + (SELLER ? '-send' : '') + '-v1';
+const MAX_QTY = 99;   // of one pack; the POS takes up to 100
+const SHOP_BY_SKU = Object.fromEntries(SHOP_PRODUCTS.map(p => [p.sku, p]));
+// A payment link: #cart=SKU:pack:qty,…&code=OPTML10&for=Sam&id=k3x9q2. It comes off the address straight away, so a
+// reload or Back never refills a cart the customer has changed since. Anything not on this price list is skipped.
+const CART_LINK = (() => {
+  const h = (location.hash || '').replace(/^#/, '');
+  if (!/^cart=/.test(h)) return null;
+  try { history.replaceState(null, '', location.pathname + location.search + '#/order'); } catch (e) {}
+  if (SELLER) return null;
+  const q = new URLSearchParams(h), cart = {};
+  String(q.get('cart') || '').split(',').forEach(t => {
+    const b = t.split(':'), p = SHOP_BY_SKU[String(b[0] || '').toUpperCase()], n = parseInt(b[1], 10), k = Math.floor(Number(b[2]));
+    if (p && TIERS.indexOf(n) > -1 && p.prices[n] && k >= 1) cart[p.sku + ':' + n] = Math.min(k, MAX_QTY);
+  });
+  if (!Object.keys(cart).length) return null;
+  return { cart, code: String(q.get('code') || '').toUpperCase().slice(0, 20), name: String(q.get('for') || '').trim().slice(0, 40), id: String(q.get('id') || '').replace(/[^a-z0-9]/gi, '').slice(0, 12) };
+})();
 
 // ---- Sale engine. When the sale is on, each product's prices become the sale prices and `was` becomes the price
 // charged the day before (never an older, higher figure), so every crossed-out price on the site is a real one.
@@ -19,7 +37,23 @@ const SALE_PREVIEW_STAGE = (() => { try { const v = new URLSearchParams(location
   if (v === '1' || v === '2') localStorage.setItem('optml-bf-preview', v); if (v === '0') localStorage.removeItem('optml-bf-preview');
   const s = localStorage.getItem('optml-bf-preview'); return (!SALE.on || Date.now() < SALE_STARTS) && (s === '1' || s === '2') ? s : ''; } catch (e) { return ''; } })();
 const SALE_PREVIEW = !!SALE_PREVIEW_STAGE;
-const SALE_ON = !WHOLESALE && Date.now() < SALE_ENDS && ((SALE.on && Date.now() >= SALE_STARTS) || SALE_PREVIEW);
+const SALE_LIVE = !WHOLESALE && Date.now() < SALE_ENDS && ((SALE.on && Date.now() >= SALE_STARTS) || SALE_PREVIEW);
+// A payment link can carry a discount code that takes more off than the sale does. That order is priced at the normal
+// prices less the code, in place of the sale prices and never on top of them: the sale is off for this page, and stays
+// off on later visits while the saved order still carries the link and its code. submit_web_order follows the same rule
+// (a code bigger than the sale's % switches the sale off for that order), so the POS agrees with the total.
+const LINK_CODE = (() => {
+  if (!SALE_LIVE || SELLER) return '';
+  try {
+    let code = CART_LINK ? CART_LINK.code : '';
+    if (!CART_LINK) { const s = JSON.parse(localStorage.getItem(SHOP_KEY) || 'null'); if (s && s.link && typeof s.link === 'string' && typeof s.code === 'string' && !s.done) code = s.code; }
+    const rule = parseCodes(DEFAULT_CODES)[code];
+    const early = !!SALE.early && SALE_PREVIEW_STAGE !== '2' && Date.now() < Math.min(Date.parse(SALE.early.ends), SALE_ENDS);
+    const best = Object.keys(SALE.door).reduce((m, k) => { const p = SHOP_BY_SKU[k]; return p && p.prices[1] ? Math.max(m, (1 - SALE.door[k] / p.prices[1]) * 100) : m; }, early ? SALE.early.pct : SALE.pct);
+    return rule && !rule.fixed && !rule.min && rule.value > best ? code : '';
+  } catch (e) { return ''; }
+})();
+const SALE_ON = SALE_LIVE && !LINK_CODE;
 // Opening deal: a bigger % until its own deadline, then the sale steps back to SALE.pct (?bf=2 previews the later stage).
 const SALE_EARLY_ENDS = SALE.early ? Math.min(Date.parse(SALE.early.ends), SALE_ENDS) : 0;
 const SALE_EARLY = SALE_ON && !!SALE.early && SALE_PREVIEW_STAGE !== '2' && Date.now() < SALE_EARLY_ENDS;
@@ -91,26 +125,8 @@ function postToPos(p, keepalive) {
   } catch (e) { return Promise.resolve(null); }
 }
 const REPLY_NOTE = 'We reply within 30 minutes, 8am–8pm AEST.';
-const SHOP_KEY = 'optml-shop-' + (WHOLESALE ? 'wholesale' : 'retail') + (SELLER ? '-send' : '') + '-v1';
 const SHOP_SAVED = ['cart', 'name', 'phone', 'email', 'street', 'suburb', 'region', 'postcode', 'notes', 'code', 'ref', 'sent', 'country', 'nzShip', 'lastOrder', 'placed', 'proof', 'done', 'paid1', 'link', 'linkFor'];
 const SHOP_TYPES = { cart: 'object', lastOrder: 'object', placed: 'object', proof: 'object', sent: 'boolean', done: 'boolean', paid1: 'boolean' };   // every other saved field is text
-const MAX_QTY = 99;   // of one pack; the POS takes up to 100
-const SHOP_BY_SKU = Object.fromEntries(SHOP_PRODUCTS.map(p => [p.sku, p]));
-// A payment link: #cart=SKU:pack:qty,…&code=OPTML10&for=Sam&id=k3x9q2. It comes off the address straight away, so a
-// reload or Back never refills a cart the customer has changed since. Anything not on this price list is skipped.
-const CART_LINK = (() => {
-  const h = (location.hash || '').replace(/^#/, '');
-  if (!/^cart=/.test(h)) return null;
-  try { history.replaceState(null, '', location.pathname + location.search + '#/order'); } catch (e) {}
-  if (SELLER) return null;
-  const q = new URLSearchParams(h), cart = {};
-  String(q.get('cart') || '').split(',').forEach(t => {
-    const b = t.split(':'), p = SHOP_BY_SKU[String(b[0] || '').toUpperCase()], n = parseInt(b[1], 10), k = Math.floor(Number(b[2]));
-    if (p && TIERS.indexOf(n) > -1 && p.prices[n] && k >= 1) cart[p.sku + ':' + n] = Math.min(k, MAX_QTY);
-  });
-  if (!Object.keys(cart).length) return null;
-  return { cart, code: String(q.get('code') || '').toUpperCase().slice(0, 20), name: String(q.get('for') || '').trim().slice(0, 40), id: String(q.get('id') || '').replace(/[^a-z0-9]/gi, '').slice(0, 12) };
-})();
 const LINKS_KEY = 'optml-shop-links';   // link id → the order reference it was opened as, on this device
 function applyCartLink(sh, L) {
   let used = {}; try { used = JSON.parse(localStorage.getItem(LINKS_KEY) || '{}') || {}; } catch (e) {}
