@@ -17,7 +17,7 @@ function supplyPlan(items) {
       const w = it.week(wk);
       if (!w) continue;
       const n = w.days.length * (w.perDay || 1);
-      inj += n;
+      inj += n - sharedShots(it, wk);   // a compound drawn into another's syringe adds no injection of its own
       if (w.weekly > 0) amount += w.weekly + (it.pen ? n * (it.primeAmt || 0) : 0); else amountKnown = false;   // a pen primes before each dose
     }
     const vialAmt = it.kind === 'listed' ? (vialStrength(it.p, it.sizeIdx || 0) || {}).v : num(it.model && it.model.vial);
@@ -132,7 +132,7 @@ function Doc({ st, items }) {
       <${CardRows} head=${html`<h3 class="dh3">Your daily rhythm</h3>`} list=${groups} card=${g => html`<div class="mini"><h4>${g.label}</h4>${g.items.map(it => { const w = it.week(1); return html`<p><b style="color:var(--ink)">${it.name}</b> · ${w ? w.dose : ''}${w && unitsOf(w.draw) !== null ? ' · ' + doseVerb(it) + ' ' + String(w.draw).split(' · ')[0] : ''}<br /><span class="muted">${it.freqText}</span></p>`; })}</div>`} />
       <div class="keep"><h3 class="dh3">Week one</h3>
       <div class="tblwrap"><table class="tbl track"><thead><tr><th scope="col">Compound</th>${Array.from({ length: 7 }, (_, i) => html`<th scope="col">${dayHead(1, i)}</th>`)}</tr></thead>
-        <tbody>${items.map(it => { const w = it.week(1); return html`<tr><td>${it.name}</td>${Array.from({ length: 7 }, (_, i) => w && w.days.indexOf(i) > -1 ? html`<td class="on">${w.perDay > 1 ? 'AM + PM' : '●'}</td>` : html`<td></td>`)}</tr>`; })}</tbody></table></div></div>
+        <tbody>${items.map(it => { const w = it.week(1); return html`<tr><td>${it.name}</td>${Array.from({ length: 7 }, (_, i) => w && w.days.indexOf(i) > -1 ? html`<td class="on">${w.perDay === 2 ? 'AM + PM' : w.perDay > 2 ? w.perDay + '× a day' : '●'}</td>` : html`<td></td>`)}</tr>`; })}</tbody></table></div></div>
     </div>
 
     ${items.map(it => { const w1 = it.week(1); return html`<div class="dpage">
@@ -141,6 +141,7 @@ function Doc({ st, items }) {
       ${it.p && guideOf(it.p.id) ? html`<${GuideView} g=${guideOf(it.p.id)} goal=${it.goal} compact />` : it.desc ? html`<p class="small" style="margin:10px 0">${it.desc}</p>` : null}
       <dl class="kv"><div><dt>${it.vialLabel}</dt><dd>${it.vial || '—'}</dd></div>${it.ready ? html`<div><dt>Vial size</dt><dd>${it.vialMl ? trimNum(it.vialMl, 2) + 'ml, ready mixed' : 'Ready mixed'}</dd></div><div><dt>Strength</dt><dd>${it.conc || '—'}</dd></div>` : !it.oral ? html`<div><dt>Bac water</dt><dd>${it.water ? trimNum(it.water, 2) + 'ml' : '—'}</dd></div><div><dt>Strength once mixed</dt><dd>${it.conc || '—'}</dd></div>` : null}
         <div><dt>When</dt><dd>${it.timing || it.whenLabel}</dd></div><div><dt>How often</dt><dd>${it.freqText}</dd></div><div><dt>Site</dt><dd>${it.site}</dd></div>${it.pen ? html`<div><dt>Injected with</dt><dd>Peptide pen, 3ml cartridge</dd></div>` : null}${it.duration ? html`<div><dt>Duration</dt><dd>${it.duration}</dd></div>` : null}${protocolSupply(it).count ? html`<div><dt>${protocolSupply(it).label}</dt><dd>${protocolSupply(it).text}${protocolSupply(it).more ? ' (' + protocolSupply(it).more + ')' : ''}${protocolSupply(it).forText ? ' ' + protocolSupply(it).forText : ''}</dd></div>` : null}</dl>
+      ${syringeSentence(it) ? html`<div class="note"><b style="color:var(--ink)">Same syringe as ${syringeSentence(it).with}.</b> ${syringeSentence(it).text}</div>` : null}
       ${docLinks(it, st)}
       ${it.ready ? html`<div class="note"><b style="color:var(--ink)">Ready to use:</b> nothing is added to this vial. Swab the stopper before each draw.${it.vialStart ? ' One vial lasts about ' + weeksText(it.vialStart) + ' at the starting dose' + (it.vialTop && Math.abs(it.vialTop - it.vialStart) > 0.4 ? ' and ' + weeksText(it.vialTop) + ' at the top dose.' : '.') : ''}</div>` : null}
       ${!it.oral && it.water ? html`<div class="note"><b style="color:var(--ink)">To mix:</b> add ${trimNum(it.water, 2)}ml of bac water slowly down the inside wall of the vial. Roll gently, never shake.${it.pen ? (it.cartFills > 1 ? ' Then fill a 3ml pen cartridge from it, 3ml at a time, keeping the rest in the vial.' : ' Then fill a 3ml pen cartridge with it.') : ''} Write today's date on the label and refrigerate at 2–8°C.${it.vialStart ? ' One vial lasts about ' + weeksText(it.vialStart) + ' at the starting dose' + (it.vialTop && Math.abs(it.vialTop - it.vialStart) > 0.4 ? ' and ' + weeksText(it.vialTop) + ' at the top dose.' : '.') + ' Use a mixed vial within 4 weeks.' : ''}</div>` : null}</div>
@@ -155,7 +156,7 @@ function Doc({ st, items }) {
     <div class="dpage">
       ${[1, 2, 3, 4].map(wk => html`<div class="wkblock">${wk === 1 ? html`<h2 class="dh">Four-week tracker</h2><p class="dsub">Tick each dose as you take it. ${allPen ? 'The number is the clicks to dial on your pen.' : anyPen ? 'The number is the units to draw on a 1ml insulin syringe, or the clicks to dial on your pen.' : 'The number is what to draw on a 1ml insulin syringe.'} Write the site you used underneath if it helps you rotate.</p>` : null}<h3 class="dh3">Week ${wk}</h3>
         <div class="tblwrap"><table class="tbl track"><thead><tr><th scope="col">Compound</th>${Array.from({ length: 7 }, (_, i) => html`<th scope="col">${dayHead(wk, i)}</th>`)}</tr></thead>
-        <tbody>${items.map(it => { const w = it.week(wk); return html`<tr><td>${it.name}</td>${Array.from({ length: 7 }, (_, i) => w && w.days.indexOf(i) > -1 ? html`<td class="on"><span class="box"></span>${w.perDay > 1 ? html`<span class="box"></span>` : null}${shortDraw(w.draw)}</td>` : html`<td></td>`)}</tr>`; })}</tbody></table></div></div>`)}
+        <tbody>${items.map(it => { const w = it.week(wk); return html`<tr><td>${it.name}</td>${Array.from({ length: 7 }, (_, i) => w && w.days.indexOf(i) > -1 ? html`<td class="on">${Array.from({ length: w.perDay || 1 }, () => html`<span class="box"></span>`)}${shortDraw(w.draw)}</td>` : html`<td></td>`)}</tr>`; })}</tbody></table></div></div>`)}
     </div>
 
     <div class="dpage">

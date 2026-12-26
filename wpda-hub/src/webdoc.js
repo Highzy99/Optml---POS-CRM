@@ -55,6 +55,19 @@ html:not(.js) .jsonly{display:none!important}
 .inplan a{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:4px 14px 4px 4px;border-radius:999px;background:rgba(255,255,255,.86);text-decoration:none;font-size:14.5px;font-weight:600;line-height:1.2;color:var(--ink);transition:background-color .15s ease}
 .inplan a:hover{background:#fff}
 .inplan img,.inplan .av{width:32px;height:32px;flex:none;font-size:12px}
+/* every day: the doses at a glance */
+.glance{border:1px solid var(--n200);border-radius:22px;overflow:hidden;background:#fff}
+.gl{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;padding:14px 16px;border-top:1px solid var(--n200);text-decoration:none;color:var(--ink)}
+.gl:first-child{border-top:0}
+.glb{display:flex;align-items:center}
+.glb img,.glb .av{width:38px;height:38px;flex:none;font-size:13px;border-radius:50%;box-shadow:0 0 0 2px #fff}
+.glb>*+*{margin-left:-6px}
+.gln{min-width:0}.gln b{display:block;font-size:16px;line-height:1.3}
+.gln small,.glq small{display:block;margin-top:2px;font-size:13.5px;color:var(--n600);line-height:1.35}
+.glq{text-align:right;max-width:46%}.glq b{display:block;font-size:22px;letter-spacing:-.02em;line-height:1.15;white-space:nowrap}
+.glnote{margin-top:10px;font-size:14px;color:var(--n600)}
+.inbox.mixb{background:var(--paper);color:var(--ink)}
+@media (max-width:420px){.gl{grid-template-columns:auto minmax(0,1fr);gap:4px 12px}.glb{grid-row:span 2;align-self:start}.glq{grid-column:2;text-align:left;max-width:none;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.glq small{margin:0}}
 .memo{margin:0;display:flex;gap:14px;align-items:flex-start;padding:18px 18px 20px;border-radius:22px;background:var(--paper)}
 .memo .av{width:40px;height:40px;flex:none;font-size:15px}
 .memo blockquote{margin:0;padding-top:7px;font-size:16.5px;line-height:1.6;color:var(--ink);white-space:pre-line}
@@ -261,7 +274,7 @@ footer .fine{border-top:1px solid rgba(255,255,255,.14);padding-top:18px;margin-
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .top,.cta,.jsonly,.prog{display:none!important}
   body{font-size:13.5px}section{padding-top:26px}
-  .first,.steps li,.item,.sup,.ck,.trow,.note,.warn,.inbox,.lad tr,.fact,.memo,.gd-part,.gd-uses li,.prow,.saving{break-inside:avoid}
+  .gl,.first,.steps li,.item,.sup,.ck,.trow,.note,.warn,.inbox,.lad tr,.fact,.memo,.gd-part,.gd-uses li,.prow,.saving{break-inside:avoid}
   footer{background:#fff;color:var(--n600);margin-top:24px;padding:16px 0}footer .mark{color:var(--ink)}footer .mark svg{filter:none}footer h2{display:none}footer .fine{color:var(--n600);border-color:var(--n200)}
 }
 `;
@@ -331,7 +344,8 @@ function WebDoc({ st, items, link, home, title }) {
     return { wk, rows, n: rows.reduce((a, r) => a + r.w.days.length * r.per, 0) };
   });
   const totalDoses = weeks.reduce((a, w) => a + w.n, 0);
-  const injTotal = weeks.reduce((a, w) => a + w.rows.reduce((b, r) => b + (r.it.oral ? 0 : r.w.days.length * r.per), 0), 0);
+  // Injections: a compound drawn into another's syringe adds none of its own.
+  const injTotal = weeks.reduce((a, w) => a + w.rows.reduce((b, r) => b + (r.it.oral ? 0 : r.w.days.length * r.per - sharedShots(r.it, w.wk)), 0), 0);
   const four = supplyPlan(items);
   // Vials for the whole run where the dose table lets us work it out, otherwise the first four weeks.
   const lines = items.map((it, i) => { const ps = sups[i]; const l4 = four.lines[i];
@@ -354,8 +368,22 @@ function WebDoc({ st, items, link, home, title }) {
   const anyPen = inj.some(i => i.pen), allPen = inj.length > 0 && inj.every(i => i.pen);
   const pp = planPrice(items, st);
   const lineSpan = l => l.full ? (l.ps.dur ? l.ps.dur.max + ' weeks' : 'the full protocol') : 'the first four weeks';
-  const slot = (per, n) => per === 2 ? (n === 0 ? 'Morning' : 'Evening') : 'Dose ' + (n + 1);
+  const slot = slotName;
   const one = items.length === 1 ? items[0] : null;
+  // The doses at a glance: one line per injection (compounds sharing a syringe make one line) or per capsule, at week 1.
+  const seenG = {}, glance = [];
+  items.forEach(it => {
+    if (seenG[it.key]) return;
+    const sd = syringeDraws(it.syringe), g = sd ? it.syringe : [it], w = g[0].week(1);
+    g.forEach(x => { seenG[x.key] = 1; });
+    if (!w) return;
+    const per = w.perDay || 1, slots = SLOT_NAMES[per];
+    const how = (per > 1 ? per + ' times a day' : w.days.length === 7 ? 'Once a day' : lower(g[0].freqText)) + (slots ? ': ' + slots.map(lower).join(', ').replace(/, ([^,]*)$/, ' and $1') : g[0].when && g[0].when !== 'any' ? ', ' + lower(g[0].whenLabel) : '');
+    const amount = sd ? fmtUnits(sd.total) + ' units' : unitsOf(w.draw) !== null ? drawOf(w) : (g[0].oral ? shortDraw(w.draw) : w.dose);
+    const sub = sd ? 'One syringe: ' + sd.parts.map((p, i) => (i ? 'then ' : '') + fmtUnits(p.u) + ' units ' + p.it.name).join(', ') : (w.dose && w.dose !== amount ? w.dose : '');
+    glance.push({ g, amount, how, sub, steps: g.some(x => new Set(x.rows.map(r => r.draw)).size > 1) });
+  });
+  const allDaily = glance.length > 0 && glance.every(e => { const w = e.g[0].week(1); return w && w.days.length === 7; });
   const headParts = st.client ? ['Protocol for ' + st.client.trim(), ''] : one ? parts(one) : ['Your protocol', ''];
 
   return html`<header class="top"><div class="wrap inner"><a class="mark" href=${home} aria-label="optml price list"><i data-mark="1"></i></a><a class="btn sm" href=${link}>Open live tracker</a></div></header>
@@ -373,6 +401,12 @@ function WebDoc({ st, items, link, home, title }) {
       <div class="cta"><a class="btn" href="#tracker">Start the tracker</a><button type="button" class="btn outline jsonly" data-print="1"><${Icon} name="print" size=${16} /> Print</button></div>
     </div>
 
+    ${glance.length ? html`<section id="daily" aria-labelledby="h-daily"><div class="sec-h"><h2 id="h-daily">${allDaily ? 'Every day' : 'Your doses'}</h2><p>${allDaily ? 'What to take each day, at a glance.' : 'What to take and how often, at a glance.'}</p></div>
+      <div class="glance">${glance.map(e => html`<a class="gl" href=${'#' + cid(e.g[0])}>
+        <span class="glb" aria-hidden="true">${e.g.map(x => badge(x))}</span>
+        <span class="gln"><b>${e.g.map(x => x.name).join(' + ')}</b>${e.sub ? html`<small>${e.sub}</small>` : null}</span>
+        <span class="glq"><b>${e.amount}</b><small>${e.how}</small></span></a>`)}</div>
+      ${glance.some(e => e.steps) ? html`<p class="glnote">These are the week 1 doses. Where a dose steps up, its section below has the weeks.</p>` : null}</section>` : null}
     ${st.notes ? html`<section><div class="sec-h"><h2>A note from ${st.by || 'your practitioner'}</h2></div><figure class="memo"><span class="av">${String(st.by || 'optml').trim().charAt(0).toUpperCase()}</span><blockquote>${st.notes}</blockquote></figure></section>` : null}
 
     ${pp ? html`<section id="price"><div class="sec-h"><h2>Your price</h2><p>${pp.save > 0 ? 'Your protocol pricing, and what it saves on the original price.' : 'What the protocol costs.'}</p></div>
@@ -391,6 +425,7 @@ function WebDoc({ st, items, link, home, title }) {
         ${it.p && guideOf(it.p.id) ? html`<${GuideView} g=${guideOf(it.p.id)} goal=${it.goal} />` : it.desc ? html`<p class="intro">${it.desc}</p>` : null}
         <div class="first"><div class="fl"><span class="lbl">${it.pen ? 'Dial on your pen' : 'Start with'}</span><b class=${'big' + (u === null && String(drawOf(w1)).length > 12 ? ' long' : '')}>${drawOf(w1)}</b><span class="how">${[w1 ? w1.dose : '', lower(it.freqText)].filter(Boolean).join(' · ')}</span></div>
           ${!it.oral && u !== null ? html`<div class="fr">${it.pen ? html`<${Pen} units=${u} />` : html`<${Syringe} units=${u} /><div class="syr-scale"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div>`}</div>` : null}</div>
+        ${syringeSentence(it) ? html`<div class="inbox mixb"><span class="ic"><${Icon} name="syringe" size=${18} /></span><span><b>Same syringe as ${syringeSentence(it).with}.</b> ${syringeSentence(it).text}</span></div>` : null}
         <h4 class="h4">Week by week</h4>
         <table class="lad"><thead><tr><th scope="col">Weeks</th><th scope="col">Dose</th><th scope="col">${it.oral ? 'Take' : it.pen ? 'Dial' : 'Draw'}</th></tr></thead><tbody>
           ${it.rows.map(r => { const d = String(r.draw).split(' · '); return html`<tr>
@@ -424,7 +459,7 @@ function WebDoc({ st, items, link, home, title }) {
           <span class="wks">${wkd.rows.length === 1 ? [wkd.rows[0].w.dose, unitsOf(wkd.rows[0].w.draw) !== null ? doseVerb(wkd.rows[0].it) + ' ' + drawOf(wkd.rows[0].w) : (wkd.rows[0].it.oral ? shortDraw(wkd.rows[0].w.draw) : '')].filter(Boolean).join(' · ') : wkd.rows.length ? wkd.rows.length + ' compounds' : 'Nothing scheduled'}</span>
           <span class="cnt">${wkd.n} dose${wkd.n === 1 ? '' : 's'}</span></summary>
         <div class="wkb">${wkd.rows.map(r => html`<div class="trow">
-          ${items.length > 1 ? html`<div class="tname"><span class="tn">${badge(r.it)}<b>${r.it.name}</b></span><span>${[r.w.dose, unitsOf(r.w.draw) !== null ? drawOf(r.w) : (r.it.oral ? shortDraw(r.w.draw) : '')].filter(Boolean).join(' · ')}</span></div>` : null}
+          ${items.length > 1 ? html`<div class="tname"><span class="tn">${badge(r.it)}<b>${r.it.name}</b></span><span>${[r.w.dose, unitsOf(r.w.draw) !== null ? drawOf(r.w) : (r.it.oral ? shortDraw(r.w.draw) : ''), r.it.syringe ? 'same syringe as ' + r.it.syringe.filter(x => x.key !== r.it.key).map(x => x.name).join(' and ') : ''].filter(Boolean).join(' · ')}</span></div>` : null}
           ${Array.from({ length: r.per }, (_, n) => html`${r.per > 1 ? html`<div class="slot">${slot(r.per, n)}</div>` : null}<div class="days">
             ${Array.from({ length: 7 }, (_, i) => { const dn = (wkd.wk - 1) * 7 + i + 1; return r.w.days.indexOf(i) > -1
               ? html`<label class="dbox" aria-label=${'Day ' + dn + (r.per > 1 ? ', ' + slot(r.per, n).toLowerCase() : '') + ', ' + r.it.name}>${dn}<input type="checkbox" data-k=${'t' + wkd.wk + '-' + i + '-' + cid(r.it) + '-' + n} /><i></i></label>`
@@ -645,7 +680,17 @@ function openProtocolPage() {
   if (inline && !id) { let p = null; try { p = decodePlan(inline); } catch (e) {} return p ? open(p, 'i' + hashKey(inline)) : fail("This protocol can't be opened", 'The link is incomplete. Ask whoever sent it to send it again.'); }
   if (!id) return fail('There is no protocol at this address', 'Open the link you were sent again, or ask for a new one.');
   let cached = null; try { cached = JSON.parse(localStorage.getItem('optml-doc-' + id) || 'null'); } catch (e) {}
-  if (cached) return open(cached, 'p' + id);   // a sent protocol never changes, so the copy kept on this phone opens at once, offline too
+  if (cached) {
+    // The copy kept on this phone opens at once, offline too. A link can be updated after it was sent, so the latest
+    // copy is fetched behind it and shown when it differs.
+    open(cached, 'p' + id);
+    posRpc('get_shared_protocol', { p_id: id }, 12000).then(p => {
+      if (!p || JSON.stringify(p) === JSON.stringify(cached)) return;
+      try { localStorage.setItem('optml-doc-' + id, JSON.stringify(p)); } catch (e) {}
+      open(p, 'p' + id);
+    }, () => {});
+    return;
+  }
   page(html`<div class="wl-wait" role="status"><i class="wl-spin"></i>Opening your protocol…</div>`);
   posRpc('get_shared_protocol', { p_id: id }, 12000).then(p => {
     if (!p) return fail("This protocol link isn't working", 'It may have lost its last few characters when it was copied. Ask whoever sent it to send it again.');
@@ -656,5 +701,5 @@ function openProtocolPage() {
 
 // Plan state for a hand-picked set of listed protocols (product page, All protocols), leaving My plan alone.
 function stForPicks(st, picks) {
-  return Object.assign({}, st, { order: picks.map(x => x[0]), customs: {}, own: {}, mode: {}, notes: '', inotes: {}, prices: {}, method: {}, start: '', sizeIdx: Object.assign({}, st.sizeIdx, picks.reduce((a, x) => { a[x[0]] = x[1]; return a; }, {})) });
+  return Object.assign({}, st, { order: picks.map(x => x[0]), customs: {}, own: {}, mode: {}, notes: '', inotes: {}, prices: {}, method: {}, mix: {}, start: '', sizeIdx: Object.assign({}, st.sizeIdx, picks.reduce((a, x) => { a[x[0]] = x[1]; return a; }, {})) });
 }

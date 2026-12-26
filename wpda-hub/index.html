@@ -1710,8 +1710,12 @@ const FREQS = [
   { v: '3.5', label: 'Every other day',  short: 'every 2nd day', n: 3.5, days: [0, 2, 4, 6] },
   { v: '5',   label: '5 days on, 2 off', short: '5× week',   n: 5,   days: [0, 1, 2, 3, 4] },
   { v: '7',   label: 'Daily',            short: 'daily',     n: 7,   days: [0, 1, 2, 3, 4, 5, 6] },
-  { v: '14',  label: 'Twice daily',      short: '2× day',    n: 14,  days: [0, 1, 2, 3, 4, 5, 6], perDay: 2 }
+  { v: '14',  label: 'Twice daily',      short: '2× day',    n: 14,  days: [0, 1, 2, 3, 4, 5, 6], perDay: 2 },
+  { v: '28',  label: '4 times daily',    short: '4× day',    n: 28,  days: [0, 1, 2, 3, 4, 5, 6], perDay: 4 }
 ];
+// The doses of a day, by how many there are: what each one is called in the trackers.
+const SLOT_NAMES = { 2: ['Morning', 'Evening'], 3: ['Morning', 'Afternoon', 'Evening'], 4: ['Morning', 'Midday', 'Afternoon', 'Evening'] };
+const slotName = (per, n) => (SLOT_NAMES[per] || [])[n] || 'Dose ' + (n + 1);
 const FREQ = Object.fromEntries(FREQS.map(f => [f.v, f]));
 
 const WHENS = [
@@ -2100,6 +2104,57 @@ function decodePlan(s) {
   let b64 = s.replace(/-/g, '+').replace(/_/g, '/');
   while (b64.length % 4) b64 += '=';
   return JSON.parse(decodeURIComponent(escape(atob(b64))));
+}
+
+// ---------- Same syringe ----------
+// st.mix maps a compound to the one whose syringe it is drawn into. Only injections on a syringe (not capsules, not a
+// pen) given on the same days, the same number of times a day, can share one; any other pairing is left out. Gives each
+// compound in a group its group, in plan order: the first one is drawn first.
+function syringeGroups(items, st) {
+  const mix = (st && st.mix) || {}, byKey = {};
+  items.forEach(it => { byKey[it.key] = it; });
+  const sched = it => { const w = it.week(1); return w && w.days && w.days.length ? w.days.join(',') + '/' + (w.perDay || 1) : null; };
+  const ok = it => !!it && !it.oral && !it.pen && sched(it) !== null && unitsOf((it.week(1) || {}).draw) !== null;
+  const root = k => { const seen = {}; let r = k; while (mix[r] && byKey[mix[r]] && mix[r] !== r && !seen[r]) { seen[r] = 1; r = mix[r]; } return r; };
+  const sets = {};
+  items.forEach(it => {
+    const r = root(it.key);
+    if (r === it.key || !ok(byKey[r]) || !ok(it) || sched(byKey[r]) !== sched(it)) return;
+    (sets[r] = sets[r] || {})[r] = 1; sets[r][it.key] = 1;
+  });
+  const out = {};
+  Object.keys(sets).forEach(r => { const g = items.filter(it => sets[r][it.key]); if (g.length > 1) g.forEach(it => { out[it.key] = g; }); });
+  return out;
+}
+// What goes into a shared syringe at the first dose: each draw and the running total the syringe should read after it.
+// `changes` when any of them steps up or down later, so the totals change too.
+function syringeDraws(g) {
+  let tot = 0; const parts = [];
+  for (const it of g || []) {
+    const w = it.week(1), u = w ? unitsOf(w.draw) : null;
+    if (u === null) return null;
+    tot += u; parts.push({ it, u, tot, dose: w.dose });
+  }
+  const changes = (g || []).some(it => new Set(it.rows.map(r => r.units)).size > 1);
+  return parts.length > 1 ? { parts, total: tot, changes } : null;
+}
+// For a compound that shares a syringe: who with, and the draws in order with the total to read after each. Or null.
+function syringeSentence(it) {
+  const d = syringeDraws(it && it.syringe);
+  if (!d) return null;
+  const others = it.syringe.filter(x => x.key !== it.key).map(x => x.name);
+  const with_ = others.length > 1 ? others.slice(0, -1).join(', ') + ' and ' + others[others.length - 1] : others[0];
+  const steps = d.parts.map((p, i) => (i === 0 ? 'Draw ' : 'then ') + p.it.name + ' to ' + fmtUnits(p.tot) + ' units').join(', ');
+  return { with: with_, text: steps + '.'
+    + (d.total > 100 ? ' Together that is more than a 1ml syringe holds, so split it across two.' : '')
+    + (d.changes ? ' When a dose changes, add the new draws together the same way.' : '') };
+}
+// Injections a compound shares with the first compound in its syringe in a given week (counted once, as the first's).
+function sharedShots(it, wk) {
+  const g = it.syringe;
+  if (!g || g[0].key === it.key) return 0;
+  const w = it.week(wk), w0 = g[0].week(wk);
+  return w && w0 && w.days.join() === w0.days.join() && (w.perDay || 1) === (w0.perDay || 1) ? w.days.length * (w.perDay || 1) : 0;
 }
 
 // ---- Price list data (from the OPTML price list, locked 1 Sep 2026 sheet) ----
@@ -3082,28 +3137,30 @@ function defaultState() {
     query: '', goal: 'all', sheet: null, sizeIdx: {}, bac: {}, chapter: 0, site: 'abdomen', view: 'front',
     calc: { strength: '10', water: '2', dose: '0.25' },
     order: [], customs: {}, own: {}, mode: {}, nextId: 1,
-    client: '', by: '', start: '', notes: '', inotes: {}, prices: {}, method: {}, openItem: null, preview: false, shared: false, planId: ''
+    client: '', by: '', start: '', notes: '', inotes: {}, prices: {}, method: {}, mix: {}, openItem: null, preview: false, shared: false, planId: ''
   };
 }
 
-const PERSIST = ['sizeIdx', 'bac', 'order', 'customs', 'own', 'mode', 'nextId', 'client', 'by', 'start', 'notes', 'inotes', 'prices', 'method', 'planId', 'cartAdded'];
+const PERSIST = ['sizeIdx', 'bac', 'order', 'customs', 'own', 'mode', 'nextId', 'client', 'by', 'start', 'notes', 'inotes', 'prices', 'method', 'mix', 'planId', 'cartAdded'];
 
 function planPayload(st) {
   const out = {
     v: 2, id: st.planId, n: st.client, b: st.by, d: st.start, t: st.notes, o: st.inotes,
     i: st.order.map(k => st.customs[k] ? ['c', st.customs[k]] : [k, st.sizeIdx[k] || 0, st.bac[k] || 2, st.mode[k] === 'own' ? st.own[k] : 0])
   };
-  // Prices (pr) and syringe-or-pen (me) only ride along when they're set, and only for compounds in the plan,
+  // Prices (pr), syringe-or-pen (me) and same-syringe pairs (sy) only ride along when they're set, and only for compounds in the plan,
   // so a plan without them makes exactly the link it always did.
   const only = (o, extra) => { const r = {}; Object.keys(o || {}).forEach(k => { if (st.order.indexOf(k) > -1 || k === extra) r[k] = o[k]; }); return r; };
   const pr = only(st.prices), me = only(st.method, '*');
   if (Object.keys(pr).length) out.pr = pr;
   if (Object.keys(me).length) out.me = me;
+  const sy = {}; Object.keys(st.mix || {}).forEach(k => { if (st.order.indexOf(k) > -1 && st.order.indexOf(st.mix[k]) > -1 && st.mix[k] !== k) sy[k] = st.mix[k]; });
+  if (Object.keys(sy).length) out.sy = sy;
   return out;
 }
 
 function stateFromPayload(p) {
-  const s = { order: [], customs: {}, own: {}, mode: {}, sizeIdx: {}, bac: {}, client: p.n || '', by: p.b || '', start: p.d || '', notes: p.t || '', inotes: p.o || {}, prices: p.pr || {}, method: p.me || {}, planId: p.id || '' };
+  const s = { order: [], customs: {}, own: {}, mode: {}, sizeIdx: {}, bac: {}, client: p.n || '', by: p.b || '', start: p.d || '', notes: p.t || '', inotes: p.o || {}, prices: p.pr || {}, method: p.me || {}, mix: p.sy || {}, planId: p.id || '' };
   let next = 1;
   (p.i || []).forEach(e => {
     if (e[0] === 'c' && e[1]) { const m = e[1]; s.customs[m.id] = m; s.order.push(m.id); next = Math.max(next, (parseInt(String(m.id).slice(1), 10) || 0) + 1); return; }
@@ -3172,7 +3229,8 @@ function dropTypedStart(st) {
 // field. Without this one bad value blanks the whole site, and it stays blank because the bad value is still saved.
 function cleanState(st) {
   const obj = v => !!v && typeof v === 'object' && !Array.isArray(v);
-  ['sizeIdx', 'bac', 'customs', 'own', 'mode', 'inotes', 'prices', 'method', 'cartAdded'].forEach(k => { if (!obj(st[k])) st[k] = {}; });
+  ['sizeIdx', 'bac', 'customs', 'own', 'mode', 'inotes', 'prices', 'method', 'mix', 'cartAdded'].forEach(k => { if (!obj(st[k])) st[k] = {}; });
+  Object.keys(st.mix).forEach(k => { if (typeof st.mix[k] !== 'string' || st.mix[k] === k) delete st.mix[k]; });
   Object.keys(st.prices).forEach(k => { const v = st.prices[k]; if (!obj(v)) { delete st.prices[k]; return; } ['n', 'was', 'now'].forEach(f => { if (v[f] !== undefined && typeof v[f] !== 'string') v[f] = String(v[f]); }); });
   Object.keys(st.method).forEach(k => { if (st.method[k] !== 'pen' && st.method[k] !== 'syringe') delete st.method[k]; });
   ['client', 'by', 'start', 'notes', 'planId'].forEach(k => { if (typeof st[k] !== 'string') st[k] = ''; });
@@ -3299,7 +3357,10 @@ function listedItem(p, st) {
 }
 
 function planItems(st) {
-  return st.order.map(k => st.customs[k] ? customItem(k, st.customs[k], null) : (PRODUCT[k] ? listedItem(PRODUCT[k], st) : null)).filter(Boolean).map(it => withMethod(it, st));
+  const list = st.order.map(k => st.customs[k] ? customItem(k, st.customs[k], null) : (PRODUCT[k] ? listedItem(PRODUCT[k], st) : null)).filter(Boolean).map(it => withMethod(it, st));
+  // Compounds drawn into one syringe carry their group (`syringe`), so the guides, trackers and supply counts can see it.
+  const groups = syringeGroups(list, st);
+  return list.map(it => groups[it.key] ? Object.assign({}, it, { syringe: groups[it.key] }) : it);
 }
 
 // ---------- Syringe or peptide pen ----------
@@ -3921,8 +3982,12 @@ function CostStep({ items, st, set }) {
   </div>`;
 }
 
-function ItemEditor({ it, st, set, act }) {
+function ItemEditor({ it, items, st, set, act }) {
   const open = st.openItem === it.key;
+  // Compounds it can share a syringe with: injected on a syringe on the same days, the same times a day.
+  const sched = x => { const w = x.week(1); return w && w.days ? w.days.join(',') + '/' + (w.perDay || 1) : ''; };
+  const mates = it.oral || it.pen || !sched(it) ? [] : (items || []).filter(x => x.key !== it.key && !x.oral && !x.pen && sched(x) === sched(it) && unitsOf((x.week(1) || {}).draw) !== null);
+  const sd = syringeDraws(it.syringe);
   const p = it.p;
   const w1 = it.week(1) || {};
   const summary = [it.vial && (it.vialLabel === 'Vial' ? it.vial + ' vial' : it.vial), it.water ? trimNum(it.water, 2) + 'ml water' : null, w1.dose && w1.dose !== '—' ? 'starts ' + w1.dose + (unitsOf(w1.draw) !== null ? ' → ' + doseVerb(it) + ' ' + String(w1.draw).split(' · ')[0] : '') : null, it.unitWord && w1.draw && w1.draw !== '—' ? w1.draw + ' ' + String(it.freqText).split(',')[0].toLowerCase() : null, it.pen ? 'pen' : null].filter(Boolean).join(' · ');
@@ -3939,6 +4004,9 @@ function ItemEditor({ it, st, set, act }) {
       ${p && !it.oral ? html`<div class="seg" role="group" aria-label="Dosing"><button type="button" aria-pressed=${String(it.kind !== 'own')} onClick=${() => act.own(p.id, false)}>Standard ladder</button><button type="button" aria-pressed=${String(it.kind === 'own')} onClick=${() => act.own(p.id, true)}>My own titration</button></div>` : null}
       ${!it.oral ? html`<div class="stack g8"><div class="small" style="font-weight:600;color:var(--ink)">Injected with</div>
         <div class="seg" role="group" aria-label=${'How ' + it.name + ' is injected'}><button type="button" aria-pressed=${String(!it.pen)} onClick=${() => act.method(it.key, 'syringe')}>Syringe</button><button type="button" aria-pressed=${String(!!it.pen)} onClick=${() => act.method(it.key, 'pen')}>Peptide pen</button></div>
+        ${mates.length ? html`<label class="field"><span>Syringe</span><select class="select" aria-label=${'Syringe for ' + it.name} value=${(st.mix || {})[it.key] || ''} onChange=${e => act.mix(it.key, e.target.value)}>
+          <option value="">Its own syringe</option>${mates.map(x => html`<option value=${x.key}>Same syringe as ${x.name}</option>`)}</select></label>` : null}
+        ${sd ? html`<div class="okbox">One syringe: ${sd.parts.map((p, i) => (i ? ', then ' : '') + p.it.name + ' to ' + fmtUnits(p.tot))} units.${sd.total > 100 ? ' Over 100 units, so it needs two syringes.' : ''}</div>` : null}
         ${it.pen ? html`<div class="tiny muted">Doses show as clicks to dial on a 3ml pen: 1 click is 0.01ml, the same as 1 unit on a syringe, up to ${PEN_MAX} clicks a dose. Each dose primes ${PEN_PRIME} clicks first, and the vial count allows for it.${it.cartFills > 1 ? ' Mixed with ' + trimNum(it.water || it.vialMl, 2) + 'ml, a vial fills the 3ml cartridge ' + it.cartFills + ' times.' : ''}</div>` : null}</div>` : null}
       ${it.kind === 'listed' ? html`
         ${p.sizes ? html`<div class="stack g8"><div class="small" style="font-weight:600;color:var(--ink)">Vial size</div><${Pills} label="Vial size" value=${it.sizeIdx} options=${p.sizes.map((s, i) => ({ v: i, label: s }))} onPick=${i => set(s => ({ sizeIdx: Object.assign({}, s.sizeIdx, { [p.id]: i }) }))} /></div>` : null}
@@ -3996,7 +4064,7 @@ function Builder({ st, set, items, act }) {
       ${inj.length ? html`<div class="methodrow"><span class="small" style="font-weight:600;color:var(--ink)">Inject with</span>
         <div class="seg" role="group" aria-label="Inject every compound with"><button type="button" aria-pressed=${String(allMethod === 'syringe')} onClick=${() => act.methodAll('syringe')}>Syringe</button><button type="button" aria-pressed=${String(allMethod === 'pen')} onClick=${() => act.methodAll('pen')}>Peptide pen</button></div>
         ${allMethod === 'mixed' ? html`<span class="tiny muted">Some of each. Change one inside its card.</span>` : null}</div>` : null}
-      ${items.length ? html`<div class="stack g10">${items.map(it => html`<${ItemEditor} key=${it.key} it=${it} st=${st} set=${set} act=${act} />`)}</div>`
+      ${items.length ? html`<div class="stack g10">${items.map(it => html`<${ItemEditor} key=${it.key} it=${it} items=${items} st=${st} set=${set} act=${act} />`)}</div>`
         : html`<div class="empty">Nothing in the plan yet. Tap a compound above, add one from the catalogue, or add a custom compound.</div>`}
     </div></div>
 
@@ -4049,7 +4117,7 @@ function supplyPlan(items) {
       const w = it.week(wk);
       if (!w) continue;
       const n = w.days.length * (w.perDay || 1);
-      inj += n;
+      inj += n - sharedShots(it, wk);   // a compound drawn into another's syringe adds no injection of its own
       if (w.weekly > 0) amount += w.weekly + (it.pen ? n * (it.primeAmt || 0) : 0); else amountKnown = false;   // a pen primes before each dose
     }
     const vialAmt = it.kind === 'listed' ? (vialStrength(it.p, it.sizeIdx || 0) || {}).v : num(it.model && it.model.vial);
@@ -4164,7 +4232,7 @@ function Doc({ st, items }) {
       <${CardRows} head=${html`<h3 class="dh3">Your daily rhythm</h3>`} list=${groups} card=${g => html`<div class="mini"><h4>${g.label}</h4>${g.items.map(it => { const w = it.week(1); return html`<p><b style="color:var(--ink)">${it.name}</b> · ${w ? w.dose : ''}${w && unitsOf(w.draw) !== null ? ' · ' + doseVerb(it) + ' ' + String(w.draw).split(' · ')[0] : ''}<br /><span class="muted">${it.freqText}</span></p>`; })}</div>`} />
       <div class="keep"><h3 class="dh3">Week one</h3>
       <div class="tblwrap"><table class="tbl track"><thead><tr><th scope="col">Compound</th>${Array.from({ length: 7 }, (_, i) => html`<th scope="col">${dayHead(1, i)}</th>`)}</tr></thead>
-        <tbody>${items.map(it => { const w = it.week(1); return html`<tr><td>${it.name}</td>${Array.from({ length: 7 }, (_, i) => w && w.days.indexOf(i) > -1 ? html`<td class="on">${w.perDay > 1 ? 'AM + PM' : '●'}</td>` : html`<td></td>`)}</tr>`; })}</tbody></table></div></div>
+        <tbody>${items.map(it => { const w = it.week(1); return html`<tr><td>${it.name}</td>${Array.from({ length: 7 }, (_, i) => w && w.days.indexOf(i) > -1 ? html`<td class="on">${w.perDay === 2 ? 'AM + PM' : w.perDay > 2 ? w.perDay + '× a day' : '●'}</td>` : html`<td></td>`)}</tr>`; })}</tbody></table></div></div>
     </div>
 
     ${items.map(it => { const w1 = it.week(1); return html`<div class="dpage">
@@ -4173,6 +4241,7 @@ function Doc({ st, items }) {
       ${it.p && guideOf(it.p.id) ? html`<${GuideView} g=${guideOf(it.p.id)} goal=${it.goal} compact />` : it.desc ? html`<p class="small" style="margin:10px 0">${it.desc}</p>` : null}
       <dl class="kv"><div><dt>${it.vialLabel}</dt><dd>${it.vial || '—'}</dd></div>${it.ready ? html`<div><dt>Vial size</dt><dd>${it.vialMl ? trimNum(it.vialMl, 2) + 'ml, ready mixed' : 'Ready mixed'}</dd></div><div><dt>Strength</dt><dd>${it.conc || '—'}</dd></div>` : !it.oral ? html`<div><dt>Bac water</dt><dd>${it.water ? trimNum(it.water, 2) + 'ml' : '—'}</dd></div><div><dt>Strength once mixed</dt><dd>${it.conc || '—'}</dd></div>` : null}
         <div><dt>When</dt><dd>${it.timing || it.whenLabel}</dd></div><div><dt>How often</dt><dd>${it.freqText}</dd></div><div><dt>Site</dt><dd>${it.site}</dd></div>${it.pen ? html`<div><dt>Injected with</dt><dd>Peptide pen, 3ml cartridge</dd></div>` : null}${it.duration ? html`<div><dt>Duration</dt><dd>${it.duration}</dd></div>` : null}${protocolSupply(it).count ? html`<div><dt>${protocolSupply(it).label}</dt><dd>${protocolSupply(it).text}${protocolSupply(it).more ? ' (' + protocolSupply(it).more + ')' : ''}${protocolSupply(it).forText ? ' ' + protocolSupply(it).forText : ''}</dd></div>` : null}</dl>
+      ${syringeSentence(it) ? html`<div class="note"><b style="color:var(--ink)">Same syringe as ${syringeSentence(it).with}.</b> ${syringeSentence(it).text}</div>` : null}
       ${docLinks(it, st)}
       ${it.ready ? html`<div class="note"><b style="color:var(--ink)">Ready to use:</b> nothing is added to this vial. Swab the stopper before each draw.${it.vialStart ? ' One vial lasts about ' + weeksText(it.vialStart) + ' at the starting dose' + (it.vialTop && Math.abs(it.vialTop - it.vialStart) > 0.4 ? ' and ' + weeksText(it.vialTop) + ' at the top dose.' : '.') : ''}</div>` : null}
       ${!it.oral && it.water ? html`<div class="note"><b style="color:var(--ink)">To mix:</b> add ${trimNum(it.water, 2)}ml of bac water slowly down the inside wall of the vial. Roll gently, never shake.${it.pen ? (it.cartFills > 1 ? ' Then fill a 3ml pen cartridge from it, 3ml at a time, keeping the rest in the vial.' : ' Then fill a 3ml pen cartridge with it.') : ''} Write today's date on the label and refrigerate at 2–8°C.${it.vialStart ? ' One vial lasts about ' + weeksText(it.vialStart) + ' at the starting dose' + (it.vialTop && Math.abs(it.vialTop - it.vialStart) > 0.4 ? ' and ' + weeksText(it.vialTop) + ' at the top dose.' : '.') + ' Use a mixed vial within 4 weeks.' : ''}</div>` : null}</div>
@@ -4187,7 +4256,7 @@ function Doc({ st, items }) {
     <div class="dpage">
       ${[1, 2, 3, 4].map(wk => html`<div class="wkblock">${wk === 1 ? html`<h2 class="dh">Four-week tracker</h2><p class="dsub">Tick each dose as you take it. ${allPen ? 'The number is the clicks to dial on your pen.' : anyPen ? 'The number is the units to draw on a 1ml insulin syringe, or the clicks to dial on your pen.' : 'The number is what to draw on a 1ml insulin syringe.'} Write the site you used underneath if it helps you rotate.</p>` : null}<h3 class="dh3">Week ${wk}</h3>
         <div class="tblwrap"><table class="tbl track"><thead><tr><th scope="col">Compound</th>${Array.from({ length: 7 }, (_, i) => html`<th scope="col">${dayHead(wk, i)}</th>`)}</tr></thead>
-        <tbody>${items.map(it => { const w = it.week(wk); return html`<tr><td>${it.name}</td>${Array.from({ length: 7 }, (_, i) => w && w.days.indexOf(i) > -1 ? html`<td class="on"><span class="box"></span>${w.perDay > 1 ? html`<span class="box"></span>` : null}${shortDraw(w.draw)}</td>` : html`<td></td>`)}</tr>`; })}</tbody></table></div></div>`)}
+        <tbody>${items.map(it => { const w = it.week(wk); return html`<tr><td>${it.name}</td>${Array.from({ length: 7 }, (_, i) => w && w.days.indexOf(i) > -1 ? html`<td class="on">${Array.from({ length: w.perDay || 1 }, () => html`<span class="box"></span>`)}${shortDraw(w.draw)}</td>` : html`<td></td>`)}</tr>`; })}</tbody></table></div></div>`)}
     </div>
 
     <div class="dpage">
@@ -4276,6 +4345,19 @@ html:not(.js) .jsonly{display:none!important}
 .inplan a{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:4px 14px 4px 4px;border-radius:999px;background:rgba(255,255,255,.86);text-decoration:none;font-size:14.5px;font-weight:600;line-height:1.2;color:var(--ink);transition:background-color .15s ease}
 .inplan a:hover{background:#fff}
 .inplan img,.inplan .av{width:32px;height:32px;flex:none;font-size:12px}
+/* every day: the doses at a glance */
+.glance{border:1px solid var(--n200);border-radius:22px;overflow:hidden;background:#fff}
+.gl{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;padding:14px 16px;border-top:1px solid var(--n200);text-decoration:none;color:var(--ink)}
+.gl:first-child{border-top:0}
+.glb{display:flex;align-items:center}
+.glb img,.glb .av{width:38px;height:38px;flex:none;font-size:13px;border-radius:50%;box-shadow:0 0 0 2px #fff}
+.glb>*+*{margin-left:-6px}
+.gln{min-width:0}.gln b{display:block;font-size:16px;line-height:1.3}
+.gln small,.glq small{display:block;margin-top:2px;font-size:13.5px;color:var(--n600);line-height:1.35}
+.glq{text-align:right;max-width:46%}.glq b{display:block;font-size:22px;letter-spacing:-.02em;line-height:1.15;white-space:nowrap}
+.glnote{margin-top:10px;font-size:14px;color:var(--n600)}
+.inbox.mixb{background:var(--paper);color:var(--ink)}
+@media (max-width:420px){.gl{grid-template-columns:auto minmax(0,1fr);gap:4px 12px}.glb{grid-row:span 2;align-self:start}.glq{grid-column:2;text-align:left;max-width:none;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.glq small{margin:0}}
 .memo{margin:0;display:flex;gap:14px;align-items:flex-start;padding:18px 18px 20px;border-radius:22px;background:var(--paper)}
 .memo .av{width:40px;height:40px;flex:none;font-size:15px}
 .memo blockquote{margin:0;padding-top:7px;font-size:16.5px;line-height:1.6;color:var(--ink);white-space:pre-line}
@@ -4482,7 +4564,7 @@ footer .fine{border-top:1px solid rgba(255,255,255,.14);padding-top:18px;margin-
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .top,.cta,.jsonly,.prog{display:none!important}
   body{font-size:13.5px}section{padding-top:26px}
-  .first,.steps li,.item,.sup,.ck,.trow,.note,.warn,.inbox,.lad tr,.fact,.memo,.gd-part,.gd-uses li,.prow,.saving{break-inside:avoid}
+  .gl,.first,.steps li,.item,.sup,.ck,.trow,.note,.warn,.inbox,.lad tr,.fact,.memo,.gd-part,.gd-uses li,.prow,.saving{break-inside:avoid}
   footer{background:#fff;color:var(--n600);margin-top:24px;padding:16px 0}footer .mark{color:var(--ink)}footer .mark svg{filter:none}footer h2{display:none}footer .fine{color:var(--n600);border-color:var(--n200)}
 }
 `;
@@ -4552,7 +4634,8 @@ function WebDoc({ st, items, link, home, title }) {
     return { wk, rows, n: rows.reduce((a, r) => a + r.w.days.length * r.per, 0) };
   });
   const totalDoses = weeks.reduce((a, w) => a + w.n, 0);
-  const injTotal = weeks.reduce((a, w) => a + w.rows.reduce((b, r) => b + (r.it.oral ? 0 : r.w.days.length * r.per), 0), 0);
+  // Injections: a compound drawn into another's syringe adds none of its own.
+  const injTotal = weeks.reduce((a, w) => a + w.rows.reduce((b, r) => b + (r.it.oral ? 0 : r.w.days.length * r.per - sharedShots(r.it, w.wk)), 0), 0);
   const four = supplyPlan(items);
   // Vials for the whole run where the dose table lets us work it out, otherwise the first four weeks.
   const lines = items.map((it, i) => { const ps = sups[i]; const l4 = four.lines[i];
@@ -4575,8 +4658,22 @@ function WebDoc({ st, items, link, home, title }) {
   const anyPen = inj.some(i => i.pen), allPen = inj.length > 0 && inj.every(i => i.pen);
   const pp = planPrice(items, st);
   const lineSpan = l => l.full ? (l.ps.dur ? l.ps.dur.max + ' weeks' : 'the full protocol') : 'the first four weeks';
-  const slot = (per, n) => per === 2 ? (n === 0 ? 'Morning' : 'Evening') : 'Dose ' + (n + 1);
+  const slot = slotName;
   const one = items.length === 1 ? items[0] : null;
+  // The doses at a glance: one line per injection (compounds sharing a syringe make one line) or per capsule, at week 1.
+  const seenG = {}, glance = [];
+  items.forEach(it => {
+    if (seenG[it.key]) return;
+    const sd = syringeDraws(it.syringe), g = sd ? it.syringe : [it], w = g[0].week(1);
+    g.forEach(x => { seenG[x.key] = 1; });
+    if (!w) return;
+    const per = w.perDay || 1, slots = SLOT_NAMES[per];
+    const how = (per > 1 ? per + ' times a day' : w.days.length === 7 ? 'Once a day' : lower(g[0].freqText)) + (slots ? ': ' + slots.map(lower).join(', ').replace(/, ([^,]*)$/, ' and $1') : g[0].when && g[0].when !== 'any' ? ', ' + lower(g[0].whenLabel) : '');
+    const amount = sd ? fmtUnits(sd.total) + ' units' : unitsOf(w.draw) !== null ? drawOf(w) : (g[0].oral ? shortDraw(w.draw) : w.dose);
+    const sub = sd ? 'One syringe: ' + sd.parts.map((p, i) => (i ? 'then ' : '') + fmtUnits(p.u) + ' units ' + p.it.name).join(', ') : (w.dose && w.dose !== amount ? w.dose : '');
+    glance.push({ g, amount, how, sub, steps: g.some(x => new Set(x.rows.map(r => r.draw)).size > 1) });
+  });
+  const allDaily = glance.length > 0 && glance.every(e => { const w = e.g[0].week(1); return w && w.days.length === 7; });
   const headParts = st.client ? ['Protocol for ' + st.client.trim(), ''] : one ? parts(one) : ['Your protocol', ''];
 
   return html`<header class="top"><div class="wrap inner"><a class="mark" href=${home} aria-label="optml price list"><i data-mark="1"></i></a><a class="btn sm" href=${link}>Open live tracker</a></div></header>
@@ -4594,6 +4691,12 @@ function WebDoc({ st, items, link, home, title }) {
       <div class="cta"><a class="btn" href="#tracker">Start the tracker</a><button type="button" class="btn outline jsonly" data-print="1"><${Icon} name="print" size=${16} /> Print</button></div>
     </div>
 
+    ${glance.length ? html`<section id="daily" aria-labelledby="h-daily"><div class="sec-h"><h2 id="h-daily">${allDaily ? 'Every day' : 'Your doses'}</h2><p>${allDaily ? 'What to take each day, at a glance.' : 'What to take and how often, at a glance.'}</p></div>
+      <div class="glance">${glance.map(e => html`<a class="gl" href=${'#' + cid(e.g[0])}>
+        <span class="glb" aria-hidden="true">${e.g.map(x => badge(x))}</span>
+        <span class="gln"><b>${e.g.map(x => x.name).join(' + ')}</b>${e.sub ? html`<small>${e.sub}</small>` : null}</span>
+        <span class="glq"><b>${e.amount}</b><small>${e.how}</small></span></a>`)}</div>
+      ${glance.some(e => e.steps) ? html`<p class="glnote">These are the week 1 doses. Where a dose steps up, its section below has the weeks.</p>` : null}</section>` : null}
     ${st.notes ? html`<section><div class="sec-h"><h2>A note from ${st.by || 'your practitioner'}</h2></div><figure class="memo"><span class="av">${String(st.by || 'optml').trim().charAt(0).toUpperCase()}</span><blockquote>${st.notes}</blockquote></figure></section>` : null}
 
     ${pp ? html`<section id="price"><div class="sec-h"><h2>Your price</h2><p>${pp.save > 0 ? 'Your protocol pricing, and what it saves on the original price.' : 'What the protocol costs.'}</p></div>
@@ -4612,6 +4715,7 @@ function WebDoc({ st, items, link, home, title }) {
         ${it.p && guideOf(it.p.id) ? html`<${GuideView} g=${guideOf(it.p.id)} goal=${it.goal} />` : it.desc ? html`<p class="intro">${it.desc}</p>` : null}
         <div class="first"><div class="fl"><span class="lbl">${it.pen ? 'Dial on your pen' : 'Start with'}</span><b class=${'big' + (u === null && String(drawOf(w1)).length > 12 ? ' long' : '')}>${drawOf(w1)}</b><span class="how">${[w1 ? w1.dose : '', lower(it.freqText)].filter(Boolean).join(' · ')}</span></div>
           ${!it.oral && u !== null ? html`<div class="fr">${it.pen ? html`<${Pen} units=${u} />` : html`<${Syringe} units=${u} /><div class="syr-scale"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div>`}</div>` : null}</div>
+        ${syringeSentence(it) ? html`<div class="inbox mixb"><span class="ic"><${Icon} name="syringe" size=${18} /></span><span><b>Same syringe as ${syringeSentence(it).with}.</b> ${syringeSentence(it).text}</span></div>` : null}
         <h4 class="h4">Week by week</h4>
         <table class="lad"><thead><tr><th scope="col">Weeks</th><th scope="col">Dose</th><th scope="col">${it.oral ? 'Take' : it.pen ? 'Dial' : 'Draw'}</th></tr></thead><tbody>
           ${it.rows.map(r => { const d = String(r.draw).split(' · '); return html`<tr>
@@ -4645,7 +4749,7 @@ function WebDoc({ st, items, link, home, title }) {
           <span class="wks">${wkd.rows.length === 1 ? [wkd.rows[0].w.dose, unitsOf(wkd.rows[0].w.draw) !== null ? doseVerb(wkd.rows[0].it) + ' ' + drawOf(wkd.rows[0].w) : (wkd.rows[0].it.oral ? shortDraw(wkd.rows[0].w.draw) : '')].filter(Boolean).join(' · ') : wkd.rows.length ? wkd.rows.length + ' compounds' : 'Nothing scheduled'}</span>
           <span class="cnt">${wkd.n} dose${wkd.n === 1 ? '' : 's'}</span></summary>
         <div class="wkb">${wkd.rows.map(r => html`<div class="trow">
-          ${items.length > 1 ? html`<div class="tname"><span class="tn">${badge(r.it)}<b>${r.it.name}</b></span><span>${[r.w.dose, unitsOf(r.w.draw) !== null ? drawOf(r.w) : (r.it.oral ? shortDraw(r.w.draw) : '')].filter(Boolean).join(' · ')}</span></div>` : null}
+          ${items.length > 1 ? html`<div class="tname"><span class="tn">${badge(r.it)}<b>${r.it.name}</b></span><span>${[r.w.dose, unitsOf(r.w.draw) !== null ? drawOf(r.w) : (r.it.oral ? shortDraw(r.w.draw) : ''), r.it.syringe ? 'same syringe as ' + r.it.syringe.filter(x => x.key !== r.it.key).map(x => x.name).join(' and ') : ''].filter(Boolean).join(' · ')}</span></div>` : null}
           ${Array.from({ length: r.per }, (_, n) => html`${r.per > 1 ? html`<div class="slot">${slot(r.per, n)}</div>` : null}<div class="days">
             ${Array.from({ length: 7 }, (_, i) => { const dn = (wkd.wk - 1) * 7 + i + 1; return r.w.days.indexOf(i) > -1
               ? html`<label class="dbox" aria-label=${'Day ' + dn + (r.per > 1 ? ', ' + slot(r.per, n).toLowerCase() : '') + ', ' + r.it.name}>${dn}<input type="checkbox" data-k=${'t' + wkd.wk + '-' + i + '-' + cid(r.it) + '-' + n} /><i></i></label>`
@@ -4866,7 +4970,17 @@ function openProtocolPage() {
   if (inline && !id) { let p = null; try { p = decodePlan(inline); } catch (e) {} return p ? open(p, 'i' + hashKey(inline)) : fail("This protocol can't be opened", 'The link is incomplete. Ask whoever sent it to send it again.'); }
   if (!id) return fail('There is no protocol at this address', 'Open the link you were sent again, or ask for a new one.');
   let cached = null; try { cached = JSON.parse(localStorage.getItem('optml-doc-' + id) || 'null'); } catch (e) {}
-  if (cached) return open(cached, 'p' + id);   // a sent protocol never changes, so the copy kept on this phone opens at once, offline too
+  if (cached) {
+    // The copy kept on this phone opens at once, offline too. A link can be updated after it was sent, so the latest
+    // copy is fetched behind it and shown when it differs.
+    open(cached, 'p' + id);
+    posRpc('get_shared_protocol', { p_id: id }, 12000).then(p => {
+      if (!p || JSON.stringify(p) === JSON.stringify(cached)) return;
+      try { localStorage.setItem('optml-doc-' + id, JSON.stringify(p)); } catch (e) {}
+      open(p, 'p' + id);
+    }, () => {});
+    return;
+  }
   page(html`<div class="wl-wait" role="status"><i class="wl-spin"></i>Opening your protocol…</div>`);
   posRpc('get_shared_protocol', { p_id: id }, 12000).then(p => {
     if (!p) return fail("This protocol link isn't working", 'It may have lost its last few characters when it was copied. Ask whoever sent it to send it again.');
@@ -4877,7 +4991,7 @@ function openProtocolPage() {
 
 // Plan state for a hand-picked set of listed protocols (product page, All protocols), leaving My plan alone.
 function stForPicks(st, picks) {
-  return Object.assign({}, st, { order: picks.map(x => x[0]), customs: {}, own: {}, mode: {}, notes: '', inotes: {}, prices: {}, method: {}, start: '', sizeIdx: Object.assign({}, st.sizeIdx, picks.reduce((a, x) => { a[x[0]] = x[1]; return a; }, {})) });
+  return Object.assign({}, st, { order: picks.map(x => x[0]), customs: {}, own: {}, mode: {}, notes: '', inotes: {}, prices: {}, method: {}, mix: {}, start: '', sizeIdx: Object.assign({}, st.sizeIdx, picks.reduce((a, x) => { a[x[0]] = x[1]; return a; }, {})) });
 }
 
 // ================= Daily tracker, hero, box section, header, footer, root =================
@@ -4897,7 +5011,7 @@ function dosesOn(items, start, date) {
     if (!w || w.days.indexOf(dow) === -1) return;
     const n = w.perDay || 1;
     for (let s = 0; s < n; s++) {
-      out.push({ id: it.key + ':' + s, it, w, slot: n > 1 ? (s ? 'Evening' : 'Morning') : it.whenLabel, bucket: n > 1 ? (s ? 'pm' : 'am') : it.when, units: unitsOf(w.draw) });
+      out.push({ id: it.key + ':' + s, it, w, slot: n > 1 ? slotName(n, s) : it.whenLabel, bucket: n > 1 ? (s === 0 ? 'am' : s === n - 1 ? 'pm' : 'any') : it.when, units: unitsOf(w.draw) });
     }
   });
   return out.sort((a, b) => BUCKET_ORDER.indexOf(a.bucket) - BUCKET_ORDER.indexOf(b.bucket));
@@ -5349,7 +5463,7 @@ function App() {
       }
       return s.order.indexOf(id) > -1 ? { order: s.order.filter(x => x !== id) } : { order: s.order.concat([id]) };
     }),
-    remove: key => set(s => { const customs = Object.assign({}, s.customs); delete customs[key]; return { order: s.order.filter(x => x !== key), customs, openItem: s.openItem === key ? null : s.openItem }; }),
+    remove: key => set(s => { const customs = Object.assign({}, s.customs); delete customs[key]; const mix = {}; Object.keys(s.mix || {}).forEach(k => { if (k !== key && s.mix[k] !== key) mix[k] = s.mix[k]; }); return { order: s.order.filter(x => x !== key), customs, mix, openItem: s.openItem === key ? null : s.openItem }; }),
     addCustom: () => {
       set(s => { const id = 'x' + s.nextId; return { customs: Object.assign({}, s.customs, { [id]: blankCustom(id) }), order: s.order.concat([id]), nextId: s.nextId + 1, openItem: id }; });
       setTimeout(() => { const el = document.querySelector('.item:last-of-type'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 60);
@@ -5365,10 +5479,12 @@ function App() {
       return { mode, own: Object.assign({}, s.own, { [id]: model }) };
     }),
     model: (key, patch) => set(s => s.customs[key] ? { customs: Object.assign({}, s.customs, { [key]: Object.assign({}, s.customs[key], patch) }) } : { own: Object.assign({}, s.own, { [key]: Object.assign({}, s.own[key], patch) }) }),
-    clear: () => set({ order: [], customs: {}, own: {}, mode: {}, inotes: {}, prices: {}, method: {}, client: '', by: '', start: '', notes: '', shared: false, planId: Math.random().toString(36).slice(2, 10) }),
+    clear: () => set({ order: [], customs: {}, own: {}, mode: {}, inotes: {}, prices: {}, method: {}, mix: {}, client: '', by: '', start: '', notes: '', shared: false, planId: Math.random().toString(36).slice(2, 10) }),
     // syringe or peptide pen: one compound, or every compound in the plan (which clears the one-off choices)
     method: (key, m) => set(s => ({ method: Object.assign({}, s.method, { [key]: m }) })),
     methodAll: m => set({ method: { '*': m } }),
+    // Same syringe: `lead` is the compound whose syringe this one is drawn into ('' for its own syringe).
+    mix: (key, lead) => set(s => { const mix = Object.assign({}, s.mix); if (lead && lead !== key) mix[key] = lead; else delete mix[key]; Object.keys(mix).forEach(k => { if (mix[k] === key && lead === k) delete mix[k]; }); return { mix }; }),
     hasPrev: hasPrev && st.shared,
     restorePrev: () => { try { const prev = JSON.parse(localStorage.getItem('wpda-hub-prev')); localStorage.removeItem('wpda-hub-prev'); setHasPrev(false); set(Object.assign({}, prev, { shared: false })); } catch (e) {} }
   };

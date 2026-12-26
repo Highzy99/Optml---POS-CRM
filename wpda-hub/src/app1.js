@@ -32,28 +32,30 @@ function defaultState() {
     query: '', goal: 'all', sheet: null, sizeIdx: {}, bac: {}, chapter: 0, site: 'abdomen', view: 'front',
     calc: { strength: '10', water: '2', dose: '0.25' },
     order: [], customs: {}, own: {}, mode: {}, nextId: 1,
-    client: '', by: '', start: '', notes: '', inotes: {}, prices: {}, method: {}, openItem: null, preview: false, shared: false, planId: ''
+    client: '', by: '', start: '', notes: '', inotes: {}, prices: {}, method: {}, mix: {}, openItem: null, preview: false, shared: false, planId: ''
   };
 }
 
-const PERSIST = ['sizeIdx', 'bac', 'order', 'customs', 'own', 'mode', 'nextId', 'client', 'by', 'start', 'notes', 'inotes', 'prices', 'method', 'planId', 'cartAdded'];
+const PERSIST = ['sizeIdx', 'bac', 'order', 'customs', 'own', 'mode', 'nextId', 'client', 'by', 'start', 'notes', 'inotes', 'prices', 'method', 'mix', 'planId', 'cartAdded'];
 
 function planPayload(st) {
   const out = {
     v: 2, id: st.planId, n: st.client, b: st.by, d: st.start, t: st.notes, o: st.inotes,
     i: st.order.map(k => st.customs[k] ? ['c', st.customs[k]] : [k, st.sizeIdx[k] || 0, st.bac[k] || 2, st.mode[k] === 'own' ? st.own[k] : 0])
   };
-  // Prices (pr) and syringe-or-pen (me) only ride along when they're set, and only for compounds in the plan,
+  // Prices (pr), syringe-or-pen (me) and same-syringe pairs (sy) only ride along when they're set, and only for compounds in the plan,
   // so a plan without them makes exactly the link it always did.
   const only = (o, extra) => { const r = {}; Object.keys(o || {}).forEach(k => { if (st.order.indexOf(k) > -1 || k === extra) r[k] = o[k]; }); return r; };
   const pr = only(st.prices), me = only(st.method, '*');
   if (Object.keys(pr).length) out.pr = pr;
   if (Object.keys(me).length) out.me = me;
+  const sy = {}; Object.keys(st.mix || {}).forEach(k => { if (st.order.indexOf(k) > -1 && st.order.indexOf(st.mix[k]) > -1 && st.mix[k] !== k) sy[k] = st.mix[k]; });
+  if (Object.keys(sy).length) out.sy = sy;
   return out;
 }
 
 function stateFromPayload(p) {
-  const s = { order: [], customs: {}, own: {}, mode: {}, sizeIdx: {}, bac: {}, client: p.n || '', by: p.b || '', start: p.d || '', notes: p.t || '', inotes: p.o || {}, prices: p.pr || {}, method: p.me || {}, planId: p.id || '' };
+  const s = { order: [], customs: {}, own: {}, mode: {}, sizeIdx: {}, bac: {}, client: p.n || '', by: p.b || '', start: p.d || '', notes: p.t || '', inotes: p.o || {}, prices: p.pr || {}, method: p.me || {}, mix: p.sy || {}, planId: p.id || '' };
   let next = 1;
   (p.i || []).forEach(e => {
     if (e[0] === 'c' && e[1]) { const m = e[1]; s.customs[m.id] = m; s.order.push(m.id); next = Math.max(next, (parseInt(String(m.id).slice(1), 10) || 0) + 1); return; }
@@ -122,7 +124,8 @@ function dropTypedStart(st) {
 // field. Without this one bad value blanks the whole site, and it stays blank because the bad value is still saved.
 function cleanState(st) {
   const obj = v => !!v && typeof v === 'object' && !Array.isArray(v);
-  ['sizeIdx', 'bac', 'customs', 'own', 'mode', 'inotes', 'prices', 'method', 'cartAdded'].forEach(k => { if (!obj(st[k])) st[k] = {}; });
+  ['sizeIdx', 'bac', 'customs', 'own', 'mode', 'inotes', 'prices', 'method', 'mix', 'cartAdded'].forEach(k => { if (!obj(st[k])) st[k] = {}; });
+  Object.keys(st.mix).forEach(k => { if (typeof st.mix[k] !== 'string' || st.mix[k] === k) delete st.mix[k]; });
   Object.keys(st.prices).forEach(k => { const v = st.prices[k]; if (!obj(v)) { delete st.prices[k]; return; } ['n', 'was', 'now'].forEach(f => { if (v[f] !== undefined && typeof v[f] !== 'string') v[f] = String(v[f]); }); });
   Object.keys(st.method).forEach(k => { if (st.method[k] !== 'pen' && st.method[k] !== 'syringe') delete st.method[k]; });
   ['client', 'by', 'start', 'notes', 'planId'].forEach(k => { if (typeof st[k] !== 'string') st[k] = ''; });
@@ -249,7 +252,10 @@ function listedItem(p, st) {
 }
 
 function planItems(st) {
-  return st.order.map(k => st.customs[k] ? customItem(k, st.customs[k], null) : (PRODUCT[k] ? listedItem(PRODUCT[k], st) : null)).filter(Boolean).map(it => withMethod(it, st));
+  const list = st.order.map(k => st.customs[k] ? customItem(k, st.customs[k], null) : (PRODUCT[k] ? listedItem(PRODUCT[k], st) : null)).filter(Boolean).map(it => withMethod(it, st));
+  // Compounds drawn into one syringe carry their group (`syringe`), so the guides, trackers and supply counts can see it.
+  const groups = syringeGroups(list, st);
+  return list.map(it => groups[it.key] ? Object.assign({}, it, { syringe: groups[it.key] }) : it);
 }
 
 // ---------- Syringe or peptide pen ----------

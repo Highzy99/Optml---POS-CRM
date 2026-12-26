@@ -15,7 +15,7 @@ function dosesOn(items, start, date) {
     if (!w || w.days.indexOf(dow) === -1) return;
     const n = w.perDay || 1;
     for (let s = 0; s < n; s++) {
-      out.push({ id: it.key + ':' + s, it, w, slot: n > 1 ? (s ? 'Evening' : 'Morning') : it.whenLabel, bucket: n > 1 ? (s ? 'pm' : 'am') : it.when, units: unitsOf(w.draw) });
+      out.push({ id: it.key + ':' + s, it, w, slot: n > 1 ? slotName(n, s) : it.whenLabel, bucket: n > 1 ? (s === 0 ? 'am' : s === n - 1 ? 'pm' : 'any') : it.when, units: unitsOf(w.draw) });
     }
   });
   return out.sort((a, b) => BUCKET_ORDER.indexOf(a.bucket) - BUCKET_ORDER.indexOf(b.bucket));
@@ -467,7 +467,7 @@ function App() {
       }
       return s.order.indexOf(id) > -1 ? { order: s.order.filter(x => x !== id) } : { order: s.order.concat([id]) };
     }),
-    remove: key => set(s => { const customs = Object.assign({}, s.customs); delete customs[key]; return { order: s.order.filter(x => x !== key), customs, openItem: s.openItem === key ? null : s.openItem }; }),
+    remove: key => set(s => { const customs = Object.assign({}, s.customs); delete customs[key]; const mix = {}; Object.keys(s.mix || {}).forEach(k => { if (k !== key && s.mix[k] !== key) mix[k] = s.mix[k]; }); return { order: s.order.filter(x => x !== key), customs, mix, openItem: s.openItem === key ? null : s.openItem }; }),
     addCustom: () => {
       set(s => { const id = 'x' + s.nextId; return { customs: Object.assign({}, s.customs, { [id]: blankCustom(id) }), order: s.order.concat([id]), nextId: s.nextId + 1, openItem: id }; });
       setTimeout(() => { const el = document.querySelector('.item:last-of-type'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 60);
@@ -483,10 +483,12 @@ function App() {
       return { mode, own: Object.assign({}, s.own, { [id]: model }) };
     }),
     model: (key, patch) => set(s => s.customs[key] ? { customs: Object.assign({}, s.customs, { [key]: Object.assign({}, s.customs[key], patch) }) } : { own: Object.assign({}, s.own, { [key]: Object.assign({}, s.own[key], patch) }) }),
-    clear: () => set({ order: [], customs: {}, own: {}, mode: {}, inotes: {}, prices: {}, method: {}, client: '', by: '', start: '', notes: '', shared: false, planId: Math.random().toString(36).slice(2, 10) }),
+    clear: () => set({ order: [], customs: {}, own: {}, mode: {}, inotes: {}, prices: {}, method: {}, mix: {}, client: '', by: '', start: '', notes: '', shared: false, planId: Math.random().toString(36).slice(2, 10) }),
     // syringe or peptide pen: one compound, or every compound in the plan (which clears the one-off choices)
     method: (key, m) => set(s => ({ method: Object.assign({}, s.method, { [key]: m }) })),
     methodAll: m => set({ method: { '*': m } }),
+    // Same syringe: `lead` is the compound whose syringe this one is drawn into ('' for its own syringe).
+    mix: (key, lead) => set(s => { const mix = Object.assign({}, s.mix); if (lead && lead !== key) mix[key] = lead; else delete mix[key]; Object.keys(mix).forEach(k => { if (mix[k] === key && lead === k) delete mix[k]; }); return { mix }; }),
     hasPrev: hasPrev && st.shared,
     restorePrev: () => { try { const prev = JSON.parse(localStorage.getItem('wpda-hub-prev')); localStorage.removeItem('wpda-hub-prev'); setHasPrev(false); set(Object.assign({}, prev, { shared: false })); } catch (e) {} }
   };

@@ -12,8 +12,12 @@ const FREQS = [
   { v: '3.5', label: 'Every other day',  short: 'every 2nd day', n: 3.5, days: [0, 2, 4, 6] },
   { v: '5',   label: '5 days on, 2 off', short: '5× week',   n: 5,   days: [0, 1, 2, 3, 4] },
   { v: '7',   label: 'Daily',            short: 'daily',     n: 7,   days: [0, 1, 2, 3, 4, 5, 6] },
-  { v: '14',  label: 'Twice daily',      short: '2× day',    n: 14,  days: [0, 1, 2, 3, 4, 5, 6], perDay: 2 }
+  { v: '14',  label: 'Twice daily',      short: '2× day',    n: 14,  days: [0, 1, 2, 3, 4, 5, 6], perDay: 2 },
+  { v: '28',  label: '4 times daily',    short: '4× day',    n: 28,  days: [0, 1, 2, 3, 4, 5, 6], perDay: 4 }
 ];
+// The doses of a day, by how many there are: what each one is called in the trackers.
+const SLOT_NAMES = { 2: ['Morning', 'Evening'], 3: ['Morning', 'Afternoon', 'Evening'], 4: ['Morning', 'Midday', 'Afternoon', 'Evening'] };
+const slotName = (per, n) => (SLOT_NAMES[per] || [])[n] || 'Dose ' + (n + 1);
 const FREQ = Object.fromEntries(FREQS.map(f => [f.v, f]));
 
 const WHENS = [
@@ -402,4 +406,55 @@ function decodePlan(s) {
   let b64 = s.replace(/-/g, '+').replace(/_/g, '/');
   while (b64.length % 4) b64 += '=';
   return JSON.parse(decodeURIComponent(escape(atob(b64))));
+}
+
+// ---------- Same syringe ----------
+// st.mix maps a compound to the one whose syringe it is drawn into. Only injections on a syringe (not capsules, not a
+// pen) given on the same days, the same number of times a day, can share one; any other pairing is left out. Gives each
+// compound in a group its group, in plan order: the first one is drawn first.
+function syringeGroups(items, st) {
+  const mix = (st && st.mix) || {}, byKey = {};
+  items.forEach(it => { byKey[it.key] = it; });
+  const sched = it => { const w = it.week(1); return w && w.days && w.days.length ? w.days.join(',') + '/' + (w.perDay || 1) : null; };
+  const ok = it => !!it && !it.oral && !it.pen && sched(it) !== null && unitsOf((it.week(1) || {}).draw) !== null;
+  const root = k => { const seen = {}; let r = k; while (mix[r] && byKey[mix[r]] && mix[r] !== r && !seen[r]) { seen[r] = 1; r = mix[r]; } return r; };
+  const sets = {};
+  items.forEach(it => {
+    const r = root(it.key);
+    if (r === it.key || !ok(byKey[r]) || !ok(it) || sched(byKey[r]) !== sched(it)) return;
+    (sets[r] = sets[r] || {})[r] = 1; sets[r][it.key] = 1;
+  });
+  const out = {};
+  Object.keys(sets).forEach(r => { const g = items.filter(it => sets[r][it.key]); if (g.length > 1) g.forEach(it => { out[it.key] = g; }); });
+  return out;
+}
+// What goes into a shared syringe at the first dose: each draw and the running total the syringe should read after it.
+// `changes` when any of them steps up or down later, so the totals change too.
+function syringeDraws(g) {
+  let tot = 0; const parts = [];
+  for (const it of g || []) {
+    const w = it.week(1), u = w ? unitsOf(w.draw) : null;
+    if (u === null) return null;
+    tot += u; parts.push({ it, u, tot, dose: w.dose });
+  }
+  const changes = (g || []).some(it => new Set(it.rows.map(r => r.units)).size > 1);
+  return parts.length > 1 ? { parts, total: tot, changes } : null;
+}
+// For a compound that shares a syringe: who with, and the draws in order with the total to read after each. Or null.
+function syringeSentence(it) {
+  const d = syringeDraws(it && it.syringe);
+  if (!d) return null;
+  const others = it.syringe.filter(x => x.key !== it.key).map(x => x.name);
+  const with_ = others.length > 1 ? others.slice(0, -1).join(', ') + ' and ' + others[others.length - 1] : others[0];
+  const steps = d.parts.map((p, i) => (i === 0 ? 'Draw ' : 'then ') + p.it.name + ' to ' + fmtUnits(p.tot) + ' units').join(', ');
+  return { with: with_, text: steps + '.'
+    + (d.total > 100 ? ' Together that is more than a 1ml syringe holds, so split it across two.' : '')
+    + (d.changes ? ' When a dose changes, add the new draws together the same way.' : '') };
+}
+// Injections a compound shares with the first compound in its syringe in a given week (counted once, as the first's).
+function sharedShots(it, wk) {
+  const g = it.syringe;
+  if (!g || g[0].key === it.key) return 0;
+  const w = it.week(wk), w0 = g[0].week(wk);
+  return w && w0 && w.days.join() === w0.days.join() && (w.perDay || 1) === (w0.perDay || 1) ? w.days.length * (w.perDay || 1) : 0;
 }

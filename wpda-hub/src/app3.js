@@ -100,8 +100,12 @@ function CostStep({ items, st, set }) {
   </div>`;
 }
 
-function ItemEditor({ it, st, set, act }) {
+function ItemEditor({ it, items, st, set, act }) {
   const open = st.openItem === it.key;
+  // Compounds it can share a syringe with: injected on a syringe on the same days, the same times a day.
+  const sched = x => { const w = x.week(1); return w && w.days ? w.days.join(',') + '/' + (w.perDay || 1) : ''; };
+  const mates = it.oral || it.pen || !sched(it) ? [] : (items || []).filter(x => x.key !== it.key && !x.oral && !x.pen && sched(x) === sched(it) && unitsOf((x.week(1) || {}).draw) !== null);
+  const sd = syringeDraws(it.syringe);
   const p = it.p;
   const w1 = it.week(1) || {};
   const summary = [it.vial && (it.vialLabel === 'Vial' ? it.vial + ' vial' : it.vial), it.water ? trimNum(it.water, 2) + 'ml water' : null, w1.dose && w1.dose !== '—' ? 'starts ' + w1.dose + (unitsOf(w1.draw) !== null ? ' → ' + doseVerb(it) + ' ' + String(w1.draw).split(' · ')[0] : '') : null, it.unitWord && w1.draw && w1.draw !== '—' ? w1.draw + ' ' + String(it.freqText).split(',')[0].toLowerCase() : null, it.pen ? 'pen' : null].filter(Boolean).join(' · ');
@@ -118,6 +122,9 @@ function ItemEditor({ it, st, set, act }) {
       ${p && !it.oral ? html`<div class="seg" role="group" aria-label="Dosing"><button type="button" aria-pressed=${String(it.kind !== 'own')} onClick=${() => act.own(p.id, false)}>Standard ladder</button><button type="button" aria-pressed=${String(it.kind === 'own')} onClick=${() => act.own(p.id, true)}>My own titration</button></div>` : null}
       ${!it.oral ? html`<div class="stack g8"><div class="small" style="font-weight:600;color:var(--ink)">Injected with</div>
         <div class="seg" role="group" aria-label=${'How ' + it.name + ' is injected'}><button type="button" aria-pressed=${String(!it.pen)} onClick=${() => act.method(it.key, 'syringe')}>Syringe</button><button type="button" aria-pressed=${String(!!it.pen)} onClick=${() => act.method(it.key, 'pen')}>Peptide pen</button></div>
+        ${mates.length ? html`<label class="field"><span>Syringe</span><select class="select" aria-label=${'Syringe for ' + it.name} value=${(st.mix || {})[it.key] || ''} onChange=${e => act.mix(it.key, e.target.value)}>
+          <option value="">Its own syringe</option>${mates.map(x => html`<option value=${x.key}>Same syringe as ${x.name}</option>`)}</select></label>` : null}
+        ${sd ? html`<div class="okbox">One syringe: ${sd.parts.map((p, i) => (i ? ', then ' : '') + p.it.name + ' to ' + fmtUnits(p.tot))} units.${sd.total > 100 ? ' Over 100 units, so it needs two syringes.' : ''}</div>` : null}
         ${it.pen ? html`<div class="tiny muted">Doses show as clicks to dial on a 3ml pen: 1 click is 0.01ml, the same as 1 unit on a syringe, up to ${PEN_MAX} clicks a dose. Each dose primes ${PEN_PRIME} clicks first, and the vial count allows for it.${it.cartFills > 1 ? ' Mixed with ' + trimNum(it.water || it.vialMl, 2) + 'ml, a vial fills the 3ml cartridge ' + it.cartFills + ' times.' : ''}</div>` : null}</div>` : null}
       ${it.kind === 'listed' ? html`
         ${p.sizes ? html`<div class="stack g8"><div class="small" style="font-weight:600;color:var(--ink)">Vial size</div><${Pills} label="Vial size" value=${it.sizeIdx} options=${p.sizes.map((s, i) => ({ v: i, label: s }))} onPick=${i => set(s => ({ sizeIdx: Object.assign({}, s.sizeIdx, { [p.id]: i }) }))} /></div>` : null}
@@ -175,7 +182,7 @@ function Builder({ st, set, items, act }) {
       ${inj.length ? html`<div class="methodrow"><span class="small" style="font-weight:600;color:var(--ink)">Inject with</span>
         <div class="seg" role="group" aria-label="Inject every compound with"><button type="button" aria-pressed=${String(allMethod === 'syringe')} onClick=${() => act.methodAll('syringe')}>Syringe</button><button type="button" aria-pressed=${String(allMethod === 'pen')} onClick=${() => act.methodAll('pen')}>Peptide pen</button></div>
         ${allMethod === 'mixed' ? html`<span class="tiny muted">Some of each. Change one inside its card.</span>` : null}</div>` : null}
-      ${items.length ? html`<div class="stack g10">${items.map(it => html`<${ItemEditor} key=${it.key} it=${it} st=${st} set=${set} act=${act} />`)}</div>`
+      ${items.length ? html`<div class="stack g10">${items.map(it => html`<${ItemEditor} key=${it.key} it=${it} items=${items} st=${st} set=${set} act=${act} />`)}</div>`
         : html`<div class="empty">Nothing in the plan yet. Tap a compound above, add one from the catalogue, or add a custom compound.</div>`}
     </div></div>
 
